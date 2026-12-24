@@ -27,6 +27,7 @@ func _ready() -> void:
 	_glow.shader = TOON
 	_glow.set_shader_parameter(&"glow", 1.0)
 	paint($Skyline)
+	paint($Statue)
 	build()
 
 

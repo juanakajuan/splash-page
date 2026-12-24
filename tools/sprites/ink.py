@@ -119,13 +119,13 @@ def lookup(name):
     raise KeyError(name)
 
 
-def cel(ps, parts, lw_units, w_out=3.0, w_in=1.7, w_thin=1.1, sticker=0.0, S=4, jump=0.07, dot=None, ink=INK, rough=None, spot=0.0, hatch=None):
-    """Returns premultiplied RGBA at supersampled size. Widths are in output pixels; S is supersampling."""
+def cel(ps, parts, lw_units, w_out=3.0, w_in=1.7, w_thin=1.1, sticker=0.0, S=4, jump=0.07, dot=None, ink=INK, rough=None, spot=0.0, hatch=None, res=1):
+    """Returns premultiplied RGBA at supersampled size. Widths are in output pixels; S is supersampling. res scales the clean-up filters and the pencil texture."""
     pid = ps["pid"]; h, w = pid.shape; on = pid > 0
     ndl = ps["n"] @ ps["light"]
     vis = ps["lit"] > np.maximum(ndl, 0) * 0.5
     vis |= ndl < 0.06                                     # terminator acne: the band threshold decides there
-    vis = nd.uniform_filter(vis.astype(np.float32), 2 * S - 1) > 0.5
+    vis = nd.uniform_filter(vis.astype(np.float32), 2 * S * res - 1) > 0.5
     tone = np.ones((h, w), int); col = np.zeros((h, w), int); line = np.zeros((h, w), bool); flat = np.zeros((h, w), bool)
     groups = {}; gmap = np.zeros(len(parts) + 1, int)
     for i, p in enumerate(parts): gmap[i + 1] = groups.setdefault(p.group, len(groups) + 1)
@@ -149,11 +149,11 @@ def cel(ps, parts, lw_units, w_out=3.0, w_in=1.7, w_thin=1.1, sticker=0.0, S=4, 
             tn = np.where(v & (n >= th) & (band < 1) & dots(xx / S, yy / S, dot[0], 0.62 * (1 - band)), 0, tn)
         if spot > 0 and th > -5: P.line = P.line | (n < th - spot); line.ravel()[ii] = P.line
         tone.ravel()[ii] = tn
-    tone[(tone == 2) & (nd.uniform_filter((tone == 2).astype(np.float32), 5 * S) < 0.4)] = 1      # no highlight slivers
+    tone[(tone == 2) & (nd.uniform_filter((tone == 2).astype(np.float32), 5 * S * res) < 0.4)] = 1      # no highlight slivers
     tone[flat] = 1
     rgb = TONES[col, tone]
     if hatch is not None:                                 # pencil scribble instead of a flat shadow
-        yy, xx = np.mgrid[0:h, 0:w] / S
+        yy, xx = np.mgrid[0:h, 0:w] / (S * res)
         hh = ((xx + yy * 0.75 + 1.2 * np.sin(yy * 0.5)) % hatch) < 0.95
         rgb[(tone == 0) & on & hh & ~flat] = TONES[IDX["pgrey"], 1]
     g = gmap[pid]; z = ps["z"]
@@ -175,7 +175,7 @@ def cel(ps, parts, lw_units, w_out=3.0, w_in=1.7, w_thin=1.1, sticker=0.0, S=4, 
         d, (iy, ix) = nd.distance_transform_edt(~on, return_indices=True)
         yy, xx = np.mgrid[0:h, 0:w]; dx, dy = xx - ix, yy - iy; r = np.hypot(dx, dy) + 1e-6
         wo = w_out * (1 + 0.16 * (dx * 0.6 + dy * 0.8) / r)          # brush weight: heavier away from the light
-        if rough is not None: wo = wo * rough(xx / S, yy / S)
+        if rough is not None: wo = wo * rough(xx / (S * res), yy / (S * res))
         o = ~on & (d <= wo * S); rgb[o] = ink; alpha[o] = 1
         if sticker > 0:
             s = ~on & ~o & (d <= (w_out + sticker) * S); rgb[s] = 1; alpha[s] = 1

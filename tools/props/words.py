@@ -1,4 +1,4 @@
-"""python3 words.py [names...]   hand-lettered sound effects, assets/words/*.png (512 x 320, supersampled 4x)."""
+"""python3 words.py [names...]   hand-lettered sound effects, assets/words/*.png (on a 512 x 320 grid, saved at twice that)."""
 from __future__ import annotations
 
 import math
@@ -12,7 +12,7 @@ import numpy as np
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 
-from contract import FONT, WORDS, WORDS_DIR
+from contract import FONT, WORD_SCALE, WORDS, WORDS_DIR
 from ink2d import Canvas, Path, ell, mix, poly, smooth, star, sticker
 from palette import *
 
@@ -178,7 +178,7 @@ def fracture(c: Canvas) -> None:
 
 def draw(name: str) -> Canvas:
     st = STYLES[name]
-    c = Canvas(W, H, 4)
+    c = Canvas(W, H, 6)
     if st.back:
         st.back(c)
     c.c.translate(W / 2, H / 2)
@@ -349,4 +349,4 @@ STYLES["biff"].back = two_bursts(STYLES["biff"], spikes(13, 17, inner=0.74, wild
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or WORDS:
-        sticker(draw(name), 0, 4).save(WORDS_DIR / f"{name}.png")
+        sticker(draw(name), 0, 4, WORD_SCALE).save(WORDS_DIR / f"{name}.png")

@@ -8,7 +8,7 @@ from contract import *
 import geo, ink, render
 from cast import CHARS, STYLE
 
-PITCH = 35.0; YAW = {"front": 48.0, "back": 132.0}; SS = 4
+PITCH = 35.0; YAW = {"front": 48.0, "back": 132.0}; SS = 4; STICKER_W = 3 * RES
 
 def world(view):
     a = math.radians(YAW[view]); M = np.eye(4)
@@ -28,7 +28,7 @@ def push(name):
             for f in range(COLS):
                 for p in CHARS[name](clip, f / COLS, view):
                     V = p.xf(W).V; lo = min(lo, (V[:, 1] * s + V[:, 2] * c).min())
-        room = (GROUND - 1.5 - st.get("w_out", 2.8) * 1.17 - (3 if name in STICKER else 0)) / PPM
+        room = (GROUND - 3 - st.get("w_out", 2.6) * RES * 1.17 - (STICKER_W if name in STICKER else 0)) / PPM
         _push[name] = max(0.0, -lo - room) / s
         print(f"PUSH {name} {_push[name] * s * PPM:.1f}px", flush=True)
     return _push[name]
@@ -40,8 +40,8 @@ def cell_image(stage, name, row, f, cell):
     for p in parts: p.xf(W)
     stage.camera(sprite_camera(cell), ortho=cell / PPM)
     ps = stage.render(parts, cell * SS, cell * SS)
-    pm = ink.cel(ps, parts, lw_units=st.get("w_paint", 1.5) / PPM, w_out=st.get("w_out", 2.8), w_in=st.get("w_in", 1.7), w_thin=st.get("w_thin", 1.2),
-                 sticker=3.0 if name in STICKER else 0.0, S=SS, jump=st.get("jump", 0.07), **st.get("cel", {}))
+    pm = ink.cel(ps, parts, lw_units=st.get("w_paint", 1.3) * RES / PPM, w_out=st.get("w_out", 2.6) * RES, w_in=st.get("w_in", 1.45) * RES, w_thin=st.get("w_thin", .95) * RES,
+                 sticker=STICKER_W if name in STICKER else 0.0, S=SS, res=RES, jump=st.get("jump", 0.07), **st.get("cel", {}))
     return ink.down(pm, SS)
 
 def pack(name):

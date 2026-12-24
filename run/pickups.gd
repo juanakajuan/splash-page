@@ -7,6 +7,8 @@ enum Kind { INK, COIN, HOTDOG, BOX }
 const INK_CAP := 420
 const STRIDE := 20
 const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox"}
+## Width in metres.
+const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1}
 
 
 class Item:
@@ -69,7 +71,7 @@ func drop(kind: Kind, at: Vector2) -> void:
 	var s := Sprite3D.new()
 	s.texture = Defs.icon(ICONS[kind])
 	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	s.pixel_size = [0.0, 0.0072, 0.0125, 0.0165][kind]
+	s.pixel_size = SIZES[kind] / s.texture.get_width()
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.position = Vector3(at.x, 1.0, at.y)
 	add_child(s)

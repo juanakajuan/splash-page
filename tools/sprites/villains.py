@@ -45,7 +45,7 @@ def ninja(clip, t, view, hi=False, pose=None):
         out.append(ribbon(trail(nk + (0, -.08, .02), (.12 * (i * 2 - 1), -1, .12 + .10 * i), .92 - .22 * i, .13, t, ph=.22 * i, droop=.18), [(0, .050), (.5, .085), (1, .10)], .02, "nj_scarf", side=(.35, 0, 1), group=f"scarf{i}"))
     for k in (-1, 1):
         Q = r.arm_path(k)
-        out.append(limb(Q, [(0, .055), (.15, .070), (.5, .052), (1, .046)], "c:green", f"arm{k}", 0, .72, nu=18)); out.append(limb(Q, .056, "c:purple", f"cuff{k}", .62, 1, nu=16, cap0=.3)); out += fist(r.hand(k), .066, "c:green", f"fist{k}", k=k, detail=hi)
+        out.append(limb(Q, [(0, .055), (.15, .070), (.5, .052), (1, .046)], "c:green", f"arm{k}", 0, .72, nu=18)); out.append(limb(Q, .056, "c:purple", f"cuff{k}", .62, 1, nu=16, cap0=.3)); out += fist(r.hand(k), .066, "c:green", f"fist{k}", k=k, detail=True)
         Q = r.leg_path(k)
         out.append(limb(Q, [(0, .098), (.35, .092), (.6, .078), (1, .05)], "c:green", f"leg{k}", 0, .78, nu=20)); out.append(limb(Q, [(.6, .070), (1, .056)], "c:purple", f"wrap{k}", .62, 1, nu=16, cap0=.3))
         out += boot(r.footM[k], "c:ink", L=.24, W=.060, ah=.07, H=.055, group=f"foot{k}")
@@ -145,7 +145,7 @@ def jetgoon(clip, t, view, hi=False, pose=None):
         out.append(tube(Q, [(0, .7 * w), (.28, w), (.65, .55 * w), (1, .01)], "jetflame", nu=16, group=f"fl{k}"))
         Qa = r.arm_path(k)
         out.append(limb(Qa, [(0, .085), (.12, .105), (.5, .080), (1, .070)], "c:purple", f"arm{k}", 0, .72, nu=20)); out.append(limb(Qa, [(.58, .095), (.7, .090), (1, .070)], "c:orange", f"cuff{k}", .6, 1, nu=18, cap0=.2))
-        hm = r.hand(k); out += fist(hm, .088, "c:orange", f"fist{k}", k=k, detail=hi)
+        hm = r.hand(k); out += fist(hm, .088, "c:orange", f"fist{k}", k=k, detail=True)
         if k == far:
             G = frame(at(hm, (0, 0, .08)), hm[:3, 2] + np.array([0, .1, .1])) @ T(0, .06, 0)
             out += [tube([(0, 0, -.06), (0, 0, .16)], [(0, .065), (1, .075)], "c:steel", nu=16, group="gun", cap0=.8, cap1=.1).xf(G), tube([(0, 0, .16), (0, 0, .19)], .098, "c:green", nu=18, group="gunr", cap0=.05, cap1=.05).xf(G), tube([(0, 0, .19), (0, 0, .30)], [(0, .040), (1, .030)], "c:steel", nu=12, group="gunb").xf(G), ball((0, 0, .32), .044, "f:lime", group="guntip", nu=12, nv=8).xf(G)]

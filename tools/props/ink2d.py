@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 
 import cairo
@@ -166,6 +166,7 @@ class Canvas:
             shifted(1)
             self.fill(p, col)
             self.c.restore()
+            self._screen(p, sh or shade_of(col), shifted, abs(d[0]) + abs(d[1]))
             if hi:
                 self.c.push_group()
                 self.fill(p, hi)
@@ -178,6 +179,25 @@ class Canvas:
                 self.c.paint()
         if w > 0:
             self.line(p, None, w)
+
+    def _screen(self, p: Path, col: str, shifted: Callable[[float], None], reach: float) -> None:
+        """Ben-Day dots that carry the shadow of a large shape into its lit side, shrinking as they go."""
+        self.trace(p)
+        x0, y0, x1, y1 = self.c.path_extents()
+        ux, uy = self.c.user_to_device_distance(x1 - x0, y1 - y0)
+        if reach <= 0 or min(abs(ux), abs(uy)) < 26 * self.ss:
+            return
+        pitch = 3.4 * self.ss / math.sqrt(abs(self.c.get_matrix().xx * self.c.get_matrix().yy - self.c.get_matrix().xy * self.c.get_matrix().yx))
+        for far, r in ((3.0, 0.24), (2.1, 0.36)):
+            self.c.push_group()
+            self.dots(p, col, pitch, pitch * r, pitch * r)
+            self.c.save()
+            shifted(far)
+            self.c.set_operator(cairo.OPERATOR_DEST_OUT)
+            self.fill(p, "#000000")
+            self.c.restore()
+            self.c.pop_group_to_source()
+            self.c.paint()
 
     def dots(self, p: Path, col: str, pitch: float, r0: float, r1: float, ang: float = 45, axis: float = 90, alpha: float = 1) -> None:
         """Ben-Day dots clipped to p; the radius runs from r0 to r1 along `axis` degrees."""
@@ -205,8 +225,8 @@ class Canvas:
         return a[..., [2, 1, 0, 3]].astype(np.float32) / 255
 
 
-def sticker(cv: Canvas, ink: float, white: float) -> Image.Image:
-    """Grow an ink rim and a white border around everything drawn, then box-filter down to the final size."""
+def sticker(cv: Canvas, ink: float, white: float, scale: int = 1) -> Image.Image:
+    """Grow an ink rim and a white border around everything drawn, then box-filter down to `scale` pixels per canvas unit."""
     src = cv.pixels()
     a = src[..., 3]
     dist = distance_transform_edt(a < 0.5) / cv.ss
@@ -216,7 +236,7 @@ def sticker(cv: Canvas, ink: float, white: float) -> Image.Image:
             m = np.clip((rim - dist) * cv.ss + 0.5, 0, 1)[..., None] if rim else a[..., None]
             out = out * (1 - m) + np.array([*col, 1.0], np.float32) * m
     out = out * (1 - a[..., None]) + src
-    return shrink(out, cv.ss)
+    return shrink(out, cv.ss // scale)
 
 
 def shrink(premul: np.ndarray, ss: int) -> Image.Image:

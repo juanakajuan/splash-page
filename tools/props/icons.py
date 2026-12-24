@@ -1,4 +1,4 @@
-"""python3 icons.py [names...]   draws assets/icons/*.png (128 px, supersampled 8x)."""
+"""python3 icons.py [names...]   draws assets/icons/*.png (on a 128 grid, saved at 512 px)."""
 from __future__ import annotations
 
 import math
@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 
-from contract import ICONS, ICONS_DIR
+from contract import ICON_SCALE, ICONS, ICONS_DIR
 from ink2d import Canvas, Path, Pt, ell, mix, poly, rr, shade_of, smooth, star, sticker, svg
 from palette import *
 
@@ -811,7 +811,7 @@ def render(name: str) -> Canvas:
     ys, xs = np.nonzero(probe.pixels()[..., 3] > 0.5)
     x0, x1, y0, y1 = xs.min() / 4 - 32, (xs.max() + 1) / 4 - 32, ys.min() / 4 - 32, (ys.max() + 1) / 4 - 32
     s = (128 - 2 * (RIM_INK + RIM_WHITE + 1.7)) / max(x1 - x0, y1 - y0)
-    cv = Canvas(128, 128)
+    cv = Canvas(128, 128, 12)
     with cv.at(64 - s * (x0 + x1) / 2, 64 - s * (y0 + y1) / 2, 0, s):
         DRAW[name](cv)
     return cv
@@ -819,4 +819,4 @@ def render(name: str) -> Canvas:
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or ICONS:
-        sticker(render(name), RIM_INK, RIM_WHITE).save(ICONS_DIR / f"{name}.png")
+        sticker(render(name), RIM_INK, RIM_WHITE, ICON_SCALE).save(ICONS_DIR / f"{name}.png")

@@ -43,39 +43,39 @@ World scale: 1 unit = 1 m. The camera looks down at about 50 degrees; roughly 40
 
 ### Sprites: `assets/sprites/<name>.png`
 
-RGBA atlas, 64 px per metre, smooth antialiased edges, straight alpha, colour bled under transparent edge pixels
+RGBA atlas, 128 px per metre (one 4K screen pixel or better at play distance), smooth antialiased edges, straight alpha, colour bled under transparent edge pixels
 (no dark or white fringes when mipmapped). 8 columns = 8 looping frames, rows as listed.
 The character always faces screen-RIGHT; the game mirrors for left. "front" = 3/4 view moving right and towards the
 camera; "back" = 3/4 view moving right and away. Orthographic render pitched 35 degrees down. The ground contact point is
-at pixel (cell/2, cell-16) in every frame. Shading is baked: flat two- or three-tone cel shading, light from the upper
-left, ink outlines about 3 px outside and thinner inside lines. No cast shadow in the image.
-Heroes also get a 3 px white sticker outline outside the ink.
+at pixel (cell/2, cell-32) in every frame. Shading is baked: flat two- or three-tone cel shading, light from the upper
+left, ink outlines about 5 px outside and thinner inside lines. No cast shadow in the image.
+Heroes also get a 6 px white sticker outline outside the ink.
 
 | name | cell px | rows | subject |
 |---|---|---|---|
-| halftone | 192 | walk front, walk back, idle front, idle back | Captain Halftone: classic caped powerhouse, big chin, red suit, gold gloves, boots and belt, white cape printed with cyan Ben-Day dots, "H" made of dots on the chest |
-| ampere | 192 | same 4 | Lady Ampere: electric hero, cyan and white suit with yellow bolt lines, swept-up lightning-shaped yellow hair, crackling fists |
-| moth | 192 | same 4 | The Night Moth: masked detective in cream and rust, feathery antennae, scalloped moth-wing cape with eyespots, glowing goggles |
-| granite | 192 | same 4 | Gran Granite: tiny old lady made of stone, huge rocky fists, hair bun, cardigan in gold, reading glasses, slippers |
-| goon | 192 | walk front, walk back | hired thug, domino mask, purple striped shirt, flat cap, club |
-| ninja | 160 | 2 | small fast acid-green ninja, trailing scarf, running lean |
-| robot | 192 | 2 | boxy tin henchbot, one orange eye, stompy, ray-gun arm |
-| jetgoon | 192 | 2 | goon in orange helmet with a jetpack, hovering 0.8 m up, flame flicker |
-| slime | 160 | 2 | acid-green toxic blob with grumpy eyes, hopping squash and stretch |
-| fuse | 160 | 2 | round walking bomb-man, orange and black, lit fuse, panicked eyes |
-| brute | 256 | 2 | 3 m purple mutant wrestler, tiny head, giant arms, orange trunks and mask |
-| blank | 192 | 2 | unfinished pencil-sketch humanoid: paper white, blue construction lines, scribbled hatching, no face, only an X-guideline |
-| civilian | 192 | cower loop front, cheer loop front | ordinary citizen in a hat and coat, waving for help / cheering |
-| sidekick | 128 | walk front, walk back | tiny caped kid hero, too-big helmet, slingshot |
-| primate | 384 | walk front, walk back, attack front | Professor Primate, boss: 4.5 m cyborg gorilla in a lab coat, glass brain dome, tesla gauntlets |
-| tyrant | 384 | same 3 | The Tin Tyrant, boss: 5 m art-deco robot king, riveted purple and brass, crown of antennae, furnace grin |
-| editor | 448 | same 3 | The Editor, final boss: 6 m towering gaunt man in a black suit and visor, sleeve garters, giant blue pencil as a lance, pink eraser block in the other hand, red ink stains, cruel smile |
+| halftone | 384 | walk front, walk back, idle front, idle back | Captain Halftone: classic caped powerhouse, big chin, red suit, gold gloves, boots and belt, white cape printed with cyan Ben-Day dots, solid block "H" on the chest |
+| ampere | 384 | same 4 | Lady Ampere: electric hero, cyan and white suit with yellow bolt lines, swept-up lightning-shaped yellow hair, crackling fists |
+| moth | 384 | same 4 | The Night Moth: masked detective in cream and rust, feathery antennae, scalloped moth-wing cape with eyespots, glowing goggles |
+| granite | 384 | same 4 | Gran Granite: tiny old lady made of stone, huge rocky fists, hair bun, cardigan in gold, reading glasses, slippers |
+| goon | 384 | walk front, walk back | hired thug, domino mask, purple striped shirt, flat cap, club |
+| ninja | 320 | 2 | small fast acid-green ninja, trailing scarf, running lean |
+| robot | 384 | 2 | boxy tin henchbot, one orange eye, stompy, ray-gun arm |
+| jetgoon | 384 | 2 | goon in orange helmet with a jetpack, hovering 0.8 m up, flame flicker |
+| slime | 320 | 2 | acid-green toxic blob with grumpy eyes, hopping squash and stretch |
+| fuse | 320 | 2 | round walking bomb-man, orange and black, lit fuse, panicked eyes |
+| brute | 512 | 2 | 3 m purple mutant wrestler, tiny head, giant arms, orange trunks and mask |
+| blank | 384 | 2 | unfinished pencil-sketch humanoid: paper white, blue construction lines, scribbled hatching, no face, only an X-guideline |
+| civilian | 384 | cower loop front, cheer loop front | ordinary citizen in a hat and coat, waving for help / cheering |
+| sidekick | 256 | walk front, walk back | tiny caped kid hero, too-big helmet, slingshot |
+| primate | 768 | walk front, walk back, attack front | Professor Primate, boss: 4.5 m cyborg gorilla in a lab coat, glass brain dome, tesla gauntlets |
+| tyrant | 768 | same 3 | The Tin Tyrant, boss: 5 m art-deco robot king, riveted purple and brass, crown of antennae, furnace grin |
+| editor | 896 | same 3 | The Editor, final boss: 6 m towering gaunt man in a black suit and visor, sleeve garters, giant blue pencil as a lance, pink eraser block in the other hand, red ink stains, cruel smile |
 
 ### Portraits: `assets/portraits/<name>.png`
 
-1024x1024 RGBA, transparent background, dramatic three-quarter hero or villain bust-to-thigh pose from the same models,
+2048x2048 RGBA, transparent background, dramatic three-quarter hero or villain bust-to-thigh pose from the same models,
 same cel shading and ink, for: halftone, ampere, moth, granite, primate, tyrant, editor.
-Plus `cover.png`, 1920x1080, opaque: title-screen key art. Captain Halftone leaping towards the viewer with cape out,
+Plus `cover.png`, 3840x2160, opaque: title-screen key art. Captain Halftone leaping towards the viewer with cape out,
 the other three heroes behind, The Editor looming huge above the skyline, radiating sunburst and Ben-Day dots.
 Leave the left 40 percent calmer for the title and menu. No text in the image.
 
@@ -108,7 +108,7 @@ bold colour blocking and no fine noise. Materials whose name contains `glow` are
 
 ### Icons: `assets/icons/<name>.png`
 
-128x128 RGBA, transparent, comic style: bold ink outline, flat cel colours, thin white sticker border, readable at 44 px.
+512x512 RGBA, transparent, comic style: bold ink outline, flat cel colours, thin white sticker border, readable at 44 px.
 
 - weapons: punch, laser, bolt, disc, shield, stomp, inkbomb, sidekick
 - evolutions (a grander version of the same thing): knockout, redeye, thunderhead, swarm, bulwark, tectonic, blackflood, duo
@@ -121,7 +121,7 @@ bold colour blocking and no fine noise. Materials whose name contains `glow` are
 
 ### Words: `assets/words/<name>.png`
 
-512x320 RGBA, transparent: hand-lettered comic sound effects on a jagged burst, using `assets/fonts/Bangers-Regular.ttf`
+1024x640 RGBA, transparent: hand-lettered comic sound effects on a jagged burst, using `assets/fonts/Bangers-Regular.ttf`
 warped, skewed and outlined, each different: pow, bam, zap, krak, wham, thoom, biff, splat, fwoosh, crunch, kaboom, rescued.
 
 ### Audio: `assets/audio/music/*.ogg`, `assets/audio/sfx/*.wav`

@@ -1,4 +1,4 @@
-"""python3 icon_sheet.py OUT.png [names...]   128 px and 44 px on both UI backgrounds."""
+"""python3 icon_sheet.py OUT.png [names...]   as seen at 128 px and 44 px on both UI backgrounds."""
 import sys
 
 from PIL import Image, ImageDraw
@@ -17,8 +17,7 @@ for size, cell in ((128, big), (44, small)):
         d.rectangle((0, y, sheet.width, y + rows * cell), bg)
         for i, n in enumerate(names):
             im = Image.open(ICONS_DIR / f"{n}.png").convert("RGBA")
-            if size != 128:
-                im = im.resize((size, size), Image.Resampling.LANCZOS)
+            im = im.resize((size, size), Image.Resampling.LANCZOS)
             x = (i % cols) * cell + 2
             sheet.paste(im, (x, y + (i // cols) * cell + 2), im)
         y += rows * cell

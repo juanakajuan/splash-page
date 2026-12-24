@@ -166,6 +166,7 @@ func show_notes(page: int, notes: Array[Defs.NoteDef], pick: Callable) -> void:
 	for n: Defs.NoteDef in notes:
 		var c := CoverCard.new()
 		c.custom_minimum_size = Vector2(350, 480)
+		c.art_part = 0.55
 		c.masthead = "PAGE %d" % page
 		c.title = n.title
 		c.blurb = n.boon
@@ -213,9 +214,11 @@ func show_results(pay: int, news: Array[String]) -> void:
 	var art := TextureRect.new()
 	art.texture = load("res://assets/portraits/%s.png" % (hero.def.id if _run.won else &"editor")) as Texture2D
 	art.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	art.anchor_left = 0.48
+	art.anchor_left = 0.46
+	# Capes run off the left of a portrait. Turned round, they run off the screen instead.
+	art.flip_h = _run.won
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	root.add_child(art)
 	var p := PanelContainer.new()
 	p.custom_minimum_size.x = 640

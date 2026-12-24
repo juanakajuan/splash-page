@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, shadows_disabled, alpha_to_coverage;
 #include "panel.gdshaderinc"
 
 // Paper cut-outs. INSTANCE_CUSTOM = frame, row, flip (+-1), flash. COLOR = tint, alpha is dissolve.
@@ -21,23 +21,31 @@ void vertex() {
 	vec3 right = MAIN_CAM_INV_VIEW_MATRIX[0].xyz;
 	vec3 up = MAIN_CAM_INV_VIEW_MATRIX[1].xyz;
 	vec3 back = MAIN_CAM_INV_VIEW_MATRIX[2].xyz;
+	if (IN_SHADOW_PASS) {
+		// The sun sees the cut-out standing upright, so the shadow starts at the feet.
+		up = vec3(0.0, 0.92, 0.0);
+	}
 	vec3 at = origin + right * VERTEX.x * s * INSTANCE_CUSTOM.z + up * ((VERTEX.y + 0.5) * s * squash - foot);
 	ground = origin.xz;
 	flash = INSTANCE_CUSTOM.w;
 	tint = COLOR;
 	UV = (UV + vec2(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y)) / grid;
-	// Same place on screen, but nearer in depth, so props do not swallow the character.
 	mat4 view_projection = PROJECTION_MATRIX * VIEW_MATRIX;
 	vec4 clip = view_projection * vec4(at, 1.0);
-	vec4 near = view_projection * vec4(at + back * bias, 1.0);
-	clip.z = near.z / near.w * clip.w;
+	if (!IN_SHADOW_PASS) {
+		// Same place on screen, but nearer in depth, so props do not swallow the character.
+		vec4 near = view_projection * vec4(at + back * bias, 1.0);
+		clip.z = near.z / near.w * clip.w;
+	}
 	POSITION = clip;
 }
 
 void fragment() {
 	vec4 t = texture(atlas, UV);
 	ALPHA = t.a * step(fract(sin(dot(floor(FRAGCOORD.xy / 3.0), vec2(12.9, 78.2))) * 4375.5), tint.a);
-	ALPHA_SCISSOR_THRESHOLD = 0.4;
+	ALPHA_SCISSOR_THRESHOLD = 0.1;
+	ALPHA_ANTIALIASING_EDGE = 0.5;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(atlas, 0));
 	vec3 col = t.rgb * tint.rgb;
 	float lum = dot(t.rgb, vec3(0.3, 0.6, 0.1));
 	vec3 drawn = mix(PENCIL * 0.8, PAPER, smoothstep(0.02, 0.09, lum));

@@ -39,7 +39,6 @@ size = Vector2(420, 420)
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_jank4"]
 render_priority = -120
 shader = ExtResource("13_v3bey")
-shader_parameter/thickness = 1.25
 
 [sub_resource type="QuadMesh" id="QuadMesh_l508e"]
 size = Vector2(2, 2)
@@ -69,10 +68,11 @@ script = ExtResource("2_m7qnn")
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1580081196]
 transform = Transform3D(0.7880108, 0.48514786, -0.37903908, 0, 0.6156615, 0.7880107, 0.6156615, -0.62096095, 0.4851479, 0, 0, 0)
 shadow_enabled = true
-shadow_normal_bias = 1.0
-shadow_blur = 0.0
+shadow_bias = 0.14
+shadow_normal_bias = 2.0
+shadow_blur = 1.6
 directional_shadow_mode = 0
-directional_shadow_max_distance = 110.0
+directional_shadow_max_distance = 82.0
 
 [node name="Paper" type="WorldEnvironment" parent="." unique_id=190222381]
 environment = SubResource("Environment_yqp7j")

@@ -374,7 +374,7 @@ func _tick_kids(delta: float) -> void:
 					shot.knock = 5.0
 				Sfx.play(&"star", -11.0, 1.0, 60, 0.1)
 		_kid_batch.push(Vector3(k.pos.x, 0, k.pos.y), 1.0, int(k.phase) % 8, k.row, k.flip, 0.0, Color.WHITE)
-		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(k.pos.x, 0.035, k.pos.y), 0.0, Vector2(0.9, 0.6), Color.BLACK, 0.0)
+		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(k.pos.x, 0.035, k.pos.y), 0.0, Vector2(0.6, 0.4), Color.BLACK, 0.0)
 	_kid_batch.finish()
 
 

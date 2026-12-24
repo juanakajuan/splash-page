@@ -1,4 +1,4 @@
-"""blender -b -P portraits.py -- name ... [ss=2]: 1024 px transparent hero and villain portraits from the sprite models."""
+"""blender -b -P portraits.py -- name ... [ss=2]: 2048 px transparent hero and villain portraits from the sprite models."""
 import sys, os, math, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import numpy as np
@@ -33,17 +33,17 @@ SHOTS = {
                      arm={-1: dict(to=(-.50, .40, .40), pole=(-1, -.3, -.3), local=True), 1: dict(to=(.50, .40, .34), pole=(1, -.4, .1), local=True)}, foot={1: (.1, 0, 0), -1: (-.1, 0, 0)})),
 }
 
-def shot(stage, parts, W, H, SS, cam, fov, px, dots=(9.0, .30), light=(-.62, .52, .58), w_out=7.0, w_in=4.6, w_thin=3.0, w_paint=4.4, jump=.05, spot=0.0):
+def shot(stage, parts, W, H, SS, cam, fov, px, dots=(16.0, .30), light=(-.62, .52, .58), w_out=13.0, w_in=8.2, w_thin=5.2, w_paint=7.6, jump=.05, spot=0.0):
     """px is metres per output pixel at the subject."""
     stage.camera(cam, fov=fov, light=light); ps = stage.render(parts, W * SS, H * SS)
-    pm = ink.cel(ps, parts, lw_units=w_paint * px, w_out=w_out, w_in=w_in, w_thin=w_thin, S=SS, jump=jump, dot=dots, spot=spot)
+    pm = ink.cel(ps, parts, lw_units=w_paint * px, w_out=w_out, w_in=w_in, w_thin=w_thin, S=SS, res=2, jump=jump, dot=dots, spot=spot)
     return ink.down(pm, SS)
 
 if __name__ == "__main__":
-    a = sys.argv[sys.argv.index("--") + 1:]; SS = int(next((x[3:] for x in a if x.startswith("ss=")), 3)); t0 = time.time()
+    a = sys.argv[sys.argv.index("--") + 1:]; SS = int(next((x[3:] for x in a if x.startswith("ss=")), 2)); t0 = time.time()
     stage = render.Stage(f"{WORK}/tmp/p{os.getpid()}", threads=4)
     for n in [x for x in a if "=" not in x]:
         s = SHOTS[n]; parts = CHARS[n]("idle" if n not in ("primate", "tyrant", "editor") else "walk", s["pose"].t, "front", hi=True, pose=s["pose"])
-        W = yaw(s["yaw"]); [p.xf(W) for p in parts]; px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / 1024
-        im = shot(stage, parts, 1024, 1024, SS, look((s["at"][0], 0, s["at"][1]), s["dist"], s["elev"], s["roll"]), math.radians(s["fov"]), px, jump=.05 * (1.6 if n in ("primate", "tyrant", "editor") else 1))
+        W = yaw(s["yaw"]); [p.xf(W) for p in parts]; px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / PORTRAIT_PX
+        im = shot(stage, parts, PORTRAIT_PX, PORTRAIT_PX, SS, look((s["at"][0], 0, s["at"][1]), s["dist"], s["elev"], s["roll"]), math.radians(s["fov"]), px, jump=.05 * (1.6 if n in ("primate", "tyrant", "editor") else 1))
         Image.fromarray(ink.straight(im), "RGBA").save(f"{PORTRAITS}/{n}.png", optimize=True); print(f"PORTRAIT {n} {time.time() - t0:.1f}s", flush=True)

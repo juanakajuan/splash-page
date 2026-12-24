@@ -1,4 +1,4 @@
-"""blender -b -P cover.py -- [ss=2]: 1920x1080 title key art, composited from separately lit character shots."""
+"""blender -b -P cover.py -- [ss=2]: 3840x2160 title key art, composited from separately lit character shots."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import numpy as np
@@ -11,14 +11,15 @@ from rig import Pose
 from cast import CHARS
 from portraits import yaw, look
 
-W, H = 1920, 1080
-SS = int(next((x[3:] for x in sys.argv if x.startswith("ss=")), 3))
+W, H = 1920, 1080                                         # layout units; K output pixels to each
+K = 2
+SS = int(next((x[3:] for x in sys.argv if x.startswith("ss=")), 2))
 CX, CY = 1290, 560                                        # sunburst centre
 
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 def background():
-    k = 2; yy, xx = np.mgrid[0:H * k, 0:W * k] / k; dx, dy = xx - CX, yy - CY; r = np.hypot(dx, dy); a = np.arctan2(dy, dx)
+    k = 2; yy, xx = np.mgrid[0:H * K * k, 0:W * K * k] / (K * k); dx, dy = xx - CX, yy - CY; r = np.hypot(dx, dy); a = np.arctan2(dy, dx)
     ray = (np.floor(a / (2 * math.pi) * 36 + .25) % 2) == 0
     im = np.where(ray[..., None], hexc("ffd12e"), hexc("ffb31f"))
     # the burst burns out into orange, magenta and night purple through growing Ben-Day dots
@@ -27,11 +28,11 @@ def background():
     night = smooth(860, 470, xx + .18 * (yy - 540)); base = np.where(ray[..., None], hexc("3a2470"), hexc("341f66"))
     m = ink.dots(xx, yy, 17, .86 * night); im[m] = base[m]
     top = smooth(330, -120, yy) * smooth(900, 1200, xx); m = ink.dots(xx, yy, 17, .60 * top); im[m] = hexc("e8317a")
-    return im.reshape(H, k, W, k, 3).mean((1, 3))
+    return im.reshape(H * K, k, W * K, k, 3).mean((1, 3))
 
 def skyline(seed, base, hmin, hmax, wmin, wmax, col, lit, edge, taper=0.0, win=.35):
     """Deco towers as flat shapes with lit windows; returns premultiplied RGBA."""
-    k = 3; g = np.random.default_rng(seed); im = Image.new("RGBA", (W * k, H * k), (0, 0, 0, 0)); d = ImageDraw.Draw(im); x = -40
+    k = 2 * K; g = np.random.default_rng(seed); im = Image.new("RGBA", (W * k, H * k), (0, 0, 0, 0)); d = ImageDraw.Draw(im); x = -40
     while x < W + 40:
         w = int(g.uniform(wmin, wmax)); h = g.uniform(hmin, hmax) * (1 - taper * math.exp(-((x - 300) / 420) ** 2)); y = base - h
         R = lambda x0, y0, x1, y1, c, o=edge, wd=3: d.rectangle([x0 * k, y0 * k, x1 * k, y1 * k], fill=c, outline=o, width=wd * k)
@@ -44,13 +45,13 @@ def skyline(seed, base, hmin, hmax, wmin, wmax, col, lit, edge, taper=0.0, win=.
             for j in range(int((H - y) / 24)):
                 if g.random() < win: d.rectangle([(x + 9 + i * cw) * k, (y + 14 + j * 24) * k, (x + 5 + (i + .72) * cw) * k, (y + 26 + j * 24) * k], fill=lit)
         x += w + int(g.uniform(-4, 10))
-    a = np.asarray(im, float) / 255; a[..., :3] *= a[..., 3:]; return a.reshape(H, k, W, k, 4).mean((1, 3))
+    a = np.asarray(im, float) / 255; a[..., :3] *= a[..., 3:]; return a.reshape(H * K, 2, W * K, 2, 4).mean((1, 3))
 
 def over(bg, fg, x=0, y=0):
-    h, w = fg.shape[:2]; x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W), min(y + h, H); f = fg[y0 - y:y1 - y, x0 - x:x1 - x]
+    h, w = fg.shape[:2]; x, y = x * K, y * K; x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, W * K), min(y + h, H * K); f = fg[y0 - y:y1 - y, x0 - x:x1 - x]
     bg[y0:y1, x0:x1] = bg[y0:y1, x0:x1] * (1 - f[..., 3:]) + f[..., :3]; return bg
 
-# canvas (w, h) and paste (x, y) in final pixels; at = subject point centred in the canvas
+# canvas (w, h) and paste (x, y) in layout units; at = subject point centred in the canvas
 FULL = Pose
 LAYERS = {
     "editor": dict(size=(1300, 1080), pos=(690, -86), yaw=14, at=(.0, 3.75), dist=5.6, fov=50, elev=-9, roll=0, light=(-.30, -.10, .86), sticker=0, w=(8, 5, 3.4, 5),
@@ -68,9 +69,9 @@ LAYERS = {
 
 def layer(stage, n):
     s = LAYERS[n]; P = s["pose"]; w, h = s["size"]; parts = CHARS[n]("walk" if n == "editor" else "idle", P.t, "front", hi=True, pose=P); M = yaw(s["yaw"]); [p.xf(M) for p in parts]
-    px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / w; a, b, c, d = s["w"]
-    stage.camera(look((s["at"][0], 0, s["at"][1]), s["dist"], s["elev"], s["roll"]), fov=math.radians(s["fov"]), light=s["light"]); ps = stage.render(parts, w * SS, h * SS)
-    return ink.down(ink.cel(ps, parts, lw_units=d * px, w_out=a, w_in=b, w_thin=c, sticker=s["sticker"], S=SS, jump=.05 if n != "editor" else .09, dot=(9.0, .30)), SS)
+    px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / w; a, b, c, d = s["w"]; a, b, c = a * K, b * K * .92, c * K * .9
+    stage.camera(look((s["at"][0], 0, s["at"][1]), s["dist"], s["elev"], s["roll"]), fov=math.radians(s["fov"]), light=s["light"]); ps = stage.render(parts, w * K * SS, h * K * SS)
+    return ink.down(ink.cel(ps, parts, lw_units=d * px, w_out=a, w_in=b, w_thin=c, sticker=s["sticker"] * K, S=SS, res=K, jump=.05 if n != "editor" else .09, dot=(16.0, .30)), SS)
 
 if __name__ == "__main__":
     only = [x[5:].split(",") for x in sys.argv if x.startswith("only=")]; stage = render.Stage(f"{WORK}/tmp/cover", threads=6); os.makedirs(f"{WORK}/cover", exist_ok=True)
@@ -81,7 +82,7 @@ if __name__ == "__main__":
     im = background(); E = L["editor"]
     # the villain sits back in the picture: pushed towards night purple, with a hot rim where the burst wraps him
     e = E.copy(); a = E[..., 3:]; tint = np.where(((E[..., 0] > .8) & (E[..., 1] > .45) & (E[..., 2] < .4))[..., None], 1.0, np.array([.84, .72, 1.0])); e[..., :3] = E[..., :3] * tint + a * hexc("2a1650") * .06
-    glow = np.clip(nd.binary_dilation(E[..., 3] > .5, iterations=8).astype(float) - E[..., 3], 0, 1); glow = nd.gaussian_filter(glow, .8)
+    glow = np.clip(nd.binary_dilation(E[..., 3] > .5, iterations=8 * K).astype(float) - E[..., 3], 0, 1); glow = nd.gaussian_filter(glow, .8)
     im = over(im, np.dstack([glow[..., None] * hexc("fff6b8"), glow]), *LAYERS["editor"]["pos"]); im = over(im, e, *LAYERS["editor"]["pos"])
     im = over(im, skyline(3, H + 30, 190, 380, 70, 130, "#6b3fa0", "#b98be0", "#2a1650", .55, .22)); im = over(im, skyline(8, H + 40, 110, 250, 90, 170, "#2b1a5c", "#ffd12e", "#14121f", .45, .30))
     for n in ("moth", "granite", "halftone", "ampere"): im = over(im, L[n], *LAYERS[n]["pos"])

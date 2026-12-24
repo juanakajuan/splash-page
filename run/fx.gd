@@ -124,7 +124,7 @@ func splat(pos: Vector2, size: float, colour: Color) -> void:
 	m.pos = Vector3(pos.x, 0.02, pos.y)
 	m.size = Vector2(size, size)
 	m.colour = colour
-	m.colour.a = 0.85
+	m.colour.a = 0.92
 	m.life = 9.0
 	m.spin = randf()
 	m.angle = randf() * TAU
@@ -222,7 +222,7 @@ func finish(delta: float) -> void:
 			_word_age[i] += delta
 			var t := _word_age[i] / 0.75
 			var pop := 1.0 + 0.35 * maxf(1.0 - t * 5.0, 0.0) if t > 0.06 else t * 22.0
-			_words[i].pixel_size = 0.0078 * _word_size[i] * pop
+			_words[i].pixel_size = 4.0 / _words[i].texture.get_width() * _word_size[i] * pop
 			_words[i].modulate.a = 1.0 - smoothstep(0.75, 1.0, t)
 			if t >= 1.0:
 				_words[i].visible = false

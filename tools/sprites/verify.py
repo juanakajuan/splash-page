@@ -23,5 +23,5 @@ for n, (c, rows) in ATLAS.items():
     soft = len(np.unique(A[..., 3])); check(soft > 12, f"{n} aliased")
     print(f"{n:10s} {im.size} lowest px below contact {foot}  loop ratio {[round(x, 2) for x in loop]}")
 for n in PORTRAIT_NAMES:
-    im = Image.open(f"{PORTRAITS}/{n}.png"); a = np.asarray(im)[..., 3]; check(im.size == (1024, 1024) and im.mode == "RGBA" and a[:5, :5].max() == 0 and a.max() == 255, f"portrait {n}")
-im = Image.open(f"{PORTRAITS}/cover.png"); check(im.size == (1920, 1080) and im.mode == "RGB", "cover"); print("FAILURES", bad); sys.exit(bad > 0)
+    im = Image.open(f"{PORTRAITS}/{n}.png"); a = np.asarray(im)[..., 3]; check(im.size == (PORTRAIT_PX, PORTRAIT_PX) and im.mode == "RGBA" and a[:5, :5].max() == 0 and a.max() == 255, f"portrait {n}")
+im = Image.open(f"{PORTRAITS}/cover.png"); check(im.size == COVER_PX and im.mode == "RGB", "cover"); print("FAILURES", bad); sys.exit(bad > 0)

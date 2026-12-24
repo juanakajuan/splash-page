@@ -238,4 +238,4 @@ func _draw(delta: float) -> void:
 	_batch.push(Vector3(pos.x, y, pos.y), 1.0, int(_phase) % 8, row, _flip, 1.0 if _flash > 0.0 else 0.0, tint, squash)
 	_batch.finish()
 	_run.fx.draw_shape(Fx.Mode.AURA, Vector3(pos.x, 0.05, pos.y), 0.0, Vector2(1.9, 1.9), Color(1, 1, 1, 0.9), 0.0, 0.0)
-	_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(pos.x, 0.04, pos.y), 0.0, Vector2(1.5, 1.0) * (1.0 - y * 0.2), Color.BLACK, 0.0)
+	_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(pos.x, 0.04, pos.y), 0.0, Vector2(0.95, 0.62) * (1.0 - y * 0.2), Color.BLACK, 0.0)

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode ambient_light_disabled, specular_disabled, cull_disabled;
+render_mode ambient_light_disabled, specular_disabled;
 #include "panel.gdshaderinc"
 
 uniform float glow = 0.0;
@@ -18,14 +18,22 @@ vec2 plane_uv() {
 
 void fragment() {
 	float outside = step(0.0, panel_sd(world.xz));
-	ALBEDO = COLOR.rgb * (1.0 - outside) * (1.0 - glow);
+	// Things sit in their own shade where they meet the street.
+	float foot = mix(0.74, 1.0, smoothstep(0.0, 0.45, world.y));
+	ALBEDO = COLOR.rgb * foot * (1.0 - outside) * (1.0 - glow);
 	EMISSION = PAPER * outside + COLOR.rgb * 1.5 * glow * (1.0 - outside);
 	ROUGHNESS = 1.0;
 }
 
 void light() {
-	float n = dot(NORMAL, LIGHT) * step(0.5, ATTENUATION);
-	float d = dots(plane_uv(), 0.42, 0.34);
-	float shade = n > 0.55 ? 1.0 : (n > 0.12 ? mix(0.84, 0.66, d) : mix(0.52, 0.34, d));
-	DIFFUSE_LIGHT += vec3(shade) * mix(vec3(0.8, 0.8, 1.12), vec3(1.0), step(0.12, n));
+	float n = dot(NORMAL, LIGHT) * smoothstep(0.4, 0.6, ATTENUATION);
+	float d = dots(plane_uv(), 0.3, 0.34);
+	float lit = smoothstep(0.10, 0.13, n);
+	float full = smoothstep(0.50, 0.53, n);
+	float shade = mix(mix(0.56, 0.42, d), mix(0.88, 0.74, d), lit);
+	shade = mix(shade, 1.0, full);
+	// A hard white glint where a curved, painted surface turns through the light. Leaves stay matt.
+	float paint = step(ALBEDO.g, max(ALBEDO.r, ALBEDO.b) * 1.5);
+	shade += 0.45 * paint * smoothstep(0.975, 0.985, dot(NORMAL, normalize(LIGHT + VIEW))) * full * step(0.002, length(fwidth(face)));
+	DIFFUSE_LIGHT += vec3(shade) * mix(vec3(0.8, 0.8, 1.12), vec3(1.0), lit);
 }

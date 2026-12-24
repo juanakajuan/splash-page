@@ -4,7 +4,6 @@ from ink import *
 from faces import *
 
 # ================================================================= Captain Halftone
-H_DOTS = [(-2, 2), (-2, 1), (-2, 0), (-2, -1), (-2, -2), (2, 2), (2, 1), (2, 0), (2, -1), (2, -2), (-1, 0), (0, 0), (1, 0)]
 
 @mat("ht_torso", "red")
 def _(P):
@@ -17,11 +16,10 @@ def _(P):
     for k in (-1, 1): line(P, f, [(k * .17, .40), (k * .15, .30), (k * .12, .19)], .9)
     b = P.y < 0
     line(P, b, [(0, .62), (0, .40), (0, .2)], 1.0)
-    # emblem: white disc, H built of dots
-    big = P.lw > .022                                       # at game scale the H is seven fat dots, up close it is thirteen
-    d = np.where(f, ell(P.x, P.z, 0, .560, .190, .172), 1); P.fill(d < 0, "white")
-    D, q, r = ([(i, j) for i in (-1, 1) for j in (-1, 0, 1)] + [(0, 0)], .082, .049) if big else (H_DOTS, .050, .0265)
-    for i, j in D: P.fill(np.where(f, np.hypot(P.x - i * q, P.z - .560 - j * q * .98) - r, 1) < 0, "blue", True)
+    # emblem: white disc, solid block H
+    d = np.where(f, ell(P.x, P.z, 0, .560, .200, .180), 1); P.fill(d < 0, "white")
+    x, z = np.abs(P.x), np.abs(P.z - .560)
+    P.fill(f & (((np.abs(x - .078) < .030) & (z < .100)) | ((x < .08) & (z < .028))), "blue", True)
     P.ink(np.abs(d) < P.lw * .7)
     # trunks and belt
     P.fill(P.z < .150, "gold"); P.ink(np.abs(P.z - .150) < P.lw * .6)
@@ -33,7 +31,7 @@ def _(P):
 def _(P):
     u, v = P.x, P.y
     fr = np.clip(.15 + .36 * v ** 1.2, 0, .52)
-    k = 1.0 if P.lw > .022 else .62; P.fill(dots(u * .70, v * 1.32, .105 * k, fr), "cyan")
+    k = 1.0 if P.lw > .019 else .62; P.fill(dots(u * .70, v * 1.32, .105 * k, fr), "cyan")
     P.fill((v > .955), "gold"); P.ink(np.abs(v - .955) < P.lw * .45)
 
 @mat("ht_head", "skin", shade=-0.05, vis=False)
@@ -107,7 +105,7 @@ def halftone(clip, t, view, hi=False, pose=None):
         Q = r.arm_path(k)
         out.append(limb(Q, ARM, "c:red", f"arm{k}", 0, .70, nu=26))
         out.append(limb(Q, [(.60, .118), (.665, .112), (.67, .112), (.9, .082), (1, .082)], "ht_glove", f"cuff{k}", .60, 1.0, nu=26, cap0=.15))
-        out += fist(r.hand(k), .125, "c:gold", f"fist{k}", k=k, detail=hi)
+        out += fist(r.hand(k), .125, "c:gold", f"fist{k}", k=k, detail=True)
         Q = r.leg_path(k)
         out.append(limb(Q, LEG, "c:red", f"leg{k}", 0, .75, nu=26))
         out.append(limb(Q, [(.52, .128), (.575, .134), (.68, .128), (.9, .086), (1, .09)], "ht_boot", f"boot{k}", .52, 1.0, nu=26, cap0=.15))
@@ -170,7 +168,7 @@ def goon(clip, t, view, hi=False, pose=None):
         Q = r.arm_path(k)
         out.append(limb(Q, [(0, .095), (.12, .125), (.35, .105), (.5, .085), (.62, .10)], "goon_sleeve", f"arm{k}", 0, .60, nu=22))
         out.append(limb(Q, [(.5, .075), (.66, .088), (1, .062)], "c:skin2", f"fore{k}", .5, 1, nu=20))
-        H = r.hand(k); out += fist(H, .110, "c:skin2", f"fist{k}", k=k, detail=hi)
+        H = r.hand(k); out += fist(H, .110, "c:skin2", f"fist{k}", k=k, detail=True)
         if k == cs: out += club(frame(at(H, (0, 0, .085)), (cs * .25, -.18 + .22 * sin(t), 1)))
         Q = r.leg_path(k)
         out.append(limb(Q, [(0, .145), (.3, .125), (.5, .105), (.85, .105), (1, .098)], "c:darkpurple", f"leg{k}", 0, .97, nu=22))

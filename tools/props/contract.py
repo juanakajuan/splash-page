@@ -19,13 +19,13 @@ class Prop(NamedTuple):
     y: Range
     z: Range
     origin: Literal["ground", "centre"] = "ground"
-    budget: int = 1500
+    budget: int = 4500
     nodes: tuple[str, ...] = ()
     glow: bool = False
 
 
 # Buildings keep a 12 x 10 m body; cornices, stoops and awnings may overhang the pavement a little.
-_B = dict(x=(11.9, 13.4), z=(9.9, 12.7), budget=4000, glow=True)
+_B = dict(x=(11.9, 13.4), z=(9.9, 12.7), budget=9000, glow=True)
 _CAR = dict(y=(1.3, 2.0), glow=True)
 
 PROPS: dict[str, Prop] = {
@@ -51,8 +51,8 @@ PROPS: dict[str, Prop] = {
     "barrier": Prop((1.6, 2.4), (0.9, 1.4), (0.4, 0.9), glow=True),
     "dumpster": Prop((1.8, 2.6), (1.2, 2.0), (1.0, 1.7)),
     "trafficlight": Prop((0.4, 3.4), (3.6, 5.2), (0.4, 1.2), glow=True),
-    "planter": Prop((1.2, 2.2), (0.8, 1.5), (0.7, 2.0)),
-    "tree_a": Prop((1.8, 3.6), (3.0, 4.2), (1.8, 3.6)),
+    "planter": Prop((1.2, 2.2), (0.8, 1.5), (0.7, 2.0), budget=6000),
+    "tree_a": Prop((1.8, 3.6), (3.0, 4.2), (1.8, 3.6), budget=13000),
     "tree_b": Prop((1.5, 3.6), (3.0, 4.2), (1.5, 3.6)),
     "longbox": Prop((0.6, 1.5), (0.5, 1.1), (0.6, 1.5), nodes=("lid",)),
     "disc": Prop((0.6, 0.8), (0.04, 0.25), (0.4, 0.8), "centre"),
@@ -73,5 +73,7 @@ heart ink hotdog longbox skull lock coin leap ult civilian star_full star_empty
 """.split()
 
 WORDS: list[str] = "pow bam zap krak wham thoom biff splat fwoosh crunch kaboom rescued".split()
-ICON_SIZE = (128, 128)
-WORD_SIZE = (512, 320)
+# Drawn on a small grid, saved larger: a card shows an icon about 520 px wide on a 4K screen.
+ICON_SCALE, WORD_SCALE = 4, 2
+ICON_SIZE = (128 * ICON_SCALE, 128 * ICON_SCALE)
+WORD_SIZE = (512 * WORD_SCALE, 320 * WORD_SCALE)

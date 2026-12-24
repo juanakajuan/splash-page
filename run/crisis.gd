@@ -41,7 +41,6 @@ func setup(run: Run) -> void:
 	_batch.setup(load("res://assets/sprites/civilian.png") as Texture2D, 192, 2, 12, 5.0)
 	_plate = Sprite3D.new()
 	_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_plate.pixel_size = 0.017
 	_plate.visible = false
 	_plate.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_plate)
@@ -63,6 +62,7 @@ func open_page(amount: int, with_plate: bool) -> void:
 	if plate_id != &"":
 		plate_pos = _run.city.open_spot(_run.hero.pos, 26.0, 44.0)
 		_plate.texture = Defs.icon(plate_id)
+		_plate.pixel_size = 2.2 / _plate.texture.get_width()
 		_plate.visible = true
 		for i: int in 5:
 			_run.swarm.spawn(&"goon" if _run.page < 4 else &"robot", plate_pos + Vector2.from_angle(i * TAU / 5.0) * 3.5)
@@ -108,7 +108,7 @@ func tick(delta: float) -> void:
 			elif not close and fmod(c.phase, 40.0) < delta * 9.0:
 				Sfx.play(&"help", -12.0, 1.0, 2500)
 		_batch.push(Vector3(c.pos.x, 0, c.pos.y), 1.0, int(c.phase) % 8, row, 1.0, 0.0, Color.WHITE)
-		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(c.pos.x, 0.035, c.pos.y), 0.0, Vector2(1.3, 0.85), Color.BLACK, 0.0)
+		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(c.pos.x, 0.035, c.pos.y), 0.0, Vector2(0.95, 0.62), Color.BLACK, 0.0)
 		civilians[keep] = c
 		keep += 1
 	civilians.resize(keep)

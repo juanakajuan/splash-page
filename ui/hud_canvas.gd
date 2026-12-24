@@ -2,6 +2,14 @@ class_name HudCanvas
 extends Control
 ## The in-game overlay, drawn by hand so it reads like comic lettering.
 
+## Where each hero's face is on the 2048 pixel portrait.
+const FACES: Dictionary[StringName, Rect2] = {
+	&"halftone": Rect2(660, 190, 780, 780),
+	&"ampere": Rect2(610, 280, 900, 900),
+	&"moth": Rect2(700, 380, 760, 760),
+	&"granite": Rect2(560, 250, 800, 800),
+}
+
 var run: Run
 var caption_text := ""
 var caption_age := 99.0
@@ -15,6 +23,7 @@ var hurt := 0.0
 
 var _hp_shown := 1.0
 var _ult_shown := 0.0
+var _portrait: Texture2D
 
 
 func _process(delta: float) -> void:
@@ -34,6 +43,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if run == null:
 		return
+	if _portrait == null:
+		_portrait = load("res://assets/portraits/%s.png" % run.hero.def.id) as Texture2D
 	_edges()
 	_pointers()
 	_vitals()
@@ -118,16 +129,20 @@ func _vitals() -> void:
 	draw_rect(Rect2(0, 0, size.x * clampf(h.ink / Defs.ink_for_level(h.level), 0.0, 1.0), 11), Defs.CYAN)
 	draw_rect(Rect2(0, 0, size.x * clampf(h.ink / Defs.ink_for_level(h.level), 0.0, 1.0), 4), Color(1, 1, 1, 0.45))
 	var back := Color("4a2230")
-	var r := Rect2(92, 40, 300, 30)
+	var r := Rect2(100, 38, 300, 32)
 	_bar(r, _hp_shown, Color.WHITE, back)
 	var part := clampf(h.hp / h.max_hp(), 0.0, 1.0)
 	_bar(r, minf(part, _hp_shown), Defs.RED if h.shielded <= 0.0 else Defs.YELLOW, Color(back, 0.0) if _hp_shown > part else back)
-	_text(Look.TITLE, Vector2(96, 64), "%d / %d" % [ceili(h.hp), roundi(h.max_hp())], 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 300, 7)
-	_slab(Rect2(18, 28, 60, 54), h.def.colour, 8)
-	_text(Look.TITLE, Vector2(16, 52), "LVL", 18, Defs.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 70, 5)
-	_text(Look.TITLE, Vector2(16, 78), str(h.level), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 70, 7)
+	_text(Look.TITLE, Vector2(104, 63), "%d / %d" % [ceili(h.hp), roundi(h.max_hp())], 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 300, 7)
+	var face := Rect2(16, 26, 76, 76)
+	draw_rect(Rect2(face.position + Vector2(5, 6), face.size), Defs.INK)
+	draw_rect(face, h.def.colour.lightened(0.45))
+	draw_texture_rect_region(_portrait, face, FACES[h.def.id])
+	draw_rect(face, Defs.INK, false, 4.0)
+	_slab(Rect2(98, 78, 88, 26), h.def.colour, 6, 3.0)
+	_text(Look.TITLE, Vector2(100, 98), "LEVEL %d" % h.level, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 90, 6)
 	for i: int in h.revives:
-		draw_texture_rect(Defs.icon(&"sequel"), Rect2(410 + i * 36, 36, 36, 36), false)
+		draw_texture_rect(Defs.icon(&"sequel"), Rect2(418 + i * 36, 36, 36, 36), false)
 
 
 func _clock() -> void:

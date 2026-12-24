@@ -31,7 +31,6 @@ func setup(atlas: Texture2D, cell: int, rows: int, capacity: int, bias: float = 
 	multimesh.instance_count = capacity
 	multimesh.visible_instance_count = 0
 	custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 60, 400))
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func mark_as_hero() -> void:

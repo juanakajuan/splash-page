@@ -351,9 +351,9 @@ func _draw() -> void:
 			tint = Color(1.0, 0.95, 0.55)
 		var squash := 1.0 + clampf(f.flash, 0.0, 0.1) * 1.6
 		_batches[f.def.id].push(f.ground(), f.size, int(f.phase) % 8, f.row, f.flip, 0.6 if f.flash > 0.03 else 0.0, tint, squash)
-		var wide := f.radius * 2.5
+		var wide := f.radius * 1.7 * (1.0 if f.def.brain != Defs.Brain.FLY else 0.7)
 		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(f.pos.x, 0.035, f.pos.y), 0.0, Vector2(wide, wide * 0.66), Color.BLACK, 0.0)
 		if f.elite or f.brain:
-			_run.fx.draw_shape(Fx.Mode.AURA, Vector3(f.pos.x, 0.05, f.pos.y), 0.0, Vector2(wide, wide) * 1.35, Defs.RED, 0.0, clampf(f.hp / f.max_hp, 0.0, 1.0) if f.elite else 0.0)
+			_run.fx.draw_shape(Fx.Mode.AURA, Vector3(f.pos.x, 0.05, f.pos.y), 0.0, Vector2(f.radius, f.radius) * 3.4, Defs.RED, 0.0, clampf(f.hp / f.max_hp, 0.0, 1.0) if f.elite else 0.0)
 	for id: StringName in _batches:
 		_batches[id].finish()

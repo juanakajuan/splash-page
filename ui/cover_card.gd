@@ -2,6 +2,8 @@ class_name CoverCard
 extends Button
 ## A choice drawn as a small comic cover: masthead, art on dots, title, blurb.
 
+const FOOT := 36.0
+
 var masthead := "NEW!"
 var title := ""
 var blurb := ""
@@ -12,14 +14,15 @@ var pips := 0
 var pips_full := 0
 var footnote := ""
 var badge: Texture2D
-var art_part := 0.5
+var art_part := 0.6
 
 var _dots: ColorRect
+var _stock: ColorRect
 var _lift := 0.0
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(300, 430)
+	custom_minimum_size = Vector2(300, 460)
 	for s: String in ["normal", "hover", "pressed", "focus", "disabled"] as Array[String]:
 		add_theme_stylebox_override(s, StyleBoxEmpty.new())
 
@@ -29,6 +32,10 @@ func _ready() -> void:
 	_dots.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_dots.show_behind_parent = true
 	add_child(_dots)
+	_stock = Look.dots(Defs.PAPER, Defs.PAPER, Vector2(0.5, 1.5), 9.0, 0.8)
+	_stock.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_stock.show_behind_parent = true
+	add_child(_stock)
 	pivot_offset = custom_minimum_size * 0.5
 
 
@@ -40,6 +47,12 @@ func _process(delta: float) -> void:
 	pivot_offset = size * 0.5
 	_dots.position = Vector2(10, 46)
 	_dots.size = Vector2(size.x - 20, size.y * art_part - 40)
+	_stock.position = Vector2(0, _dots.position.y + _dots.size.y)
+	_stock.size = Vector2(size.x, size.y - _stock.position.y)
+	var paper := Defs.YELLOW if has_focus() else Defs.PAPER
+	var stock := _stock.material as ShaderMaterial
+	stock.set_shader_parameter(&"base", paper)
+	stock.set_shader_parameter(&"ink", paper.lerp(colour, 0.35))
 	queue_redraw()
 
 
@@ -47,14 +60,17 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var drop := 8.0 + _lift * 8.0
 	var frame := Defs.YELLOW if has_focus() else Defs.PAPER
-	# The dots sit behind this control, so leave a hole where the art goes.
+	# The dots sit behind this control, so leave holes where the art and the text go.
 	draw_rect(Rect2(r.position + Vector2(size.x, drop), Vector2(drop, size.y)), Defs.INK)
 	draw_rect(Rect2(Vector2(drop, size.y), Vector2(size.x, drop)), Defs.INK)
 	var hole := Rect2(_dots.position, _dots.size)
 	draw_rect(Rect2(0, 0, size.x, hole.position.y), frame)
-	draw_rect(Rect2(0, hole.end.y, size.x, size.y - hole.end.y), frame)
-	draw_rect(Rect2(0, 0, hole.position.x, size.y), frame)
-	draw_rect(Rect2(hole.end.x, 0, size.x - hole.end.x, size.y), frame)
+	draw_rect(Rect2(0, 0, hole.position.x, hole.end.y), frame)
+	draw_rect(Rect2(hole.end.x, 0, size.x - hole.end.x, hole.end.y), frame)
+	if footnote != "":
+		draw_rect(Rect2(0, size.y - FOOT, size.x, FOOT), colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25))
+		draw_line(Vector2(0, size.y - FOOT), Vector2(size.x, size.y - FOOT), Defs.INK, 4.0)
+		draw_string(Look.BODY, Vector2(12, size.y - 11), footnote, HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, 18, Defs.PAPER)
 	draw_rect(r, Defs.INK, false, 5.0)
 	draw_rect(hole, Defs.INK, false, 4.0)
 	draw_string(Look.TITLE, Vector2(14, 35), masthead, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 28, colour.darkened(0.15))
@@ -72,8 +88,7 @@ func _draw() -> void:
 	while Look.TITLE.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > size.x - 26 and title_size > 18:
 		title_size -= 1
 	draw_string(Look.TITLE, Vector2(8, y), title, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, title_size, Defs.INK)
-	draw_multiline_string(Look.BODY, Vector2(18, y + 32), blurb, HORIZONTAL_ALIGNMENT_CENTER, size.x - 36, 20, 4, Defs.INK)
+	var body_size := 19 if size.x < 280.0 else 22
+	draw_multiline_string(Look.BODY, Vector2(16, y + 32), blurb, HORIZONTAL_ALIGNMENT_CENTER, size.x - 32, body_size, 5, Defs.INK)
 	if catch_text != "":
-		draw_multiline_string(Look.BODY, Vector2(18, y + 98), "BUT: " + catch_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 36, 20, 4, Defs.RED.darkened(0.15))
-	if footnote != "":
-		draw_string(Look.BODY, Vector2(12, size.y - 14), footnote, HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, 17, Defs.BLUE)
+		draw_multiline_string(Look.BODY, Vector2(16, y + 98), "BUT: " + catch_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 32, body_size, 4, Defs.RED.darkened(0.15))

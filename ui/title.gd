@@ -157,18 +157,18 @@ func show_help() -> void:
 	var p := PanelContainer.new()
 	var inner := Look.column(10)
 	inner.add_child(Look.label("HOW TO PLAY", 60, Defs.RED))
-	var lines: Array[String] = [
-		"The Editor is cancelling your comic. Survive all eight pages and beat him.",
-		"SPLASH PAGE: the whole city is open. Rescue civilians, find long boxes and colour plates.",
-		"TIGHT PANEL: the page is cut to one small panel. Outside it you are erased.",
-		"Your powers fire by themselves. Collect ink to level up and pick new ones.",
-		"A level 5 power evolves in a long box if you carry its matching gear.",
-		"Editor's Notes change the next page. Each one has a catch.",
-	]
-	for line: String in lines:
-		var l := Look.label(line, 24, Defs.INK, false)
-		l.custom_minimum_size.x = 980
-		inner.add_child(l)
+	inner.add_child(Look.label("The Editor is cancelling your comic. Survive all eight pages and beat him.", 26, Defs.INK, false))
+	var tips := GridContainer.new()
+	tips.columns = 2
+	tips.add_theme_constant_override("h_separation", 34)
+	tips.add_theme_constant_override("v_separation", 14)
+	tips.add_child(_tip(&"civilian", "Splash page", "The whole city is open. Rescue civilians, find long boxes and colour plates."))
+	tips.add_child(_tip(&"tectonic", "Tight panel", "The page is cut to one small panel. Outside it you are erased."))
+	tips.add_child(_tip(&"punch", "Powers", "They fire by themselves. Collect ink to level up and pick new ones."))
+	tips.add_child(_tip(&"longbox", "Long boxes", "A level 5 power evolves in one if you carry its matching gear."))
+	tips.add_child(_tip(&"villains", "Editor's Notes", "They change the next page. Each one has a catch."))
+	tips.add_child(_tip(&"ult", "Ultimate", "Fills up as you fight. Let it go when the page gets crowded."))
+	inner.add_child(tips)
 	inner.add_child(Look.label("MOVE  WASD / arrows / left stick      LEAP  Shift / A      ULTIMATE  Space / X      PAUSE  Esc / Start", 26, Defs.BLUE))
 	var b := Look.button("Back", _back, 300)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -176,3 +176,22 @@ func show_help() -> void:
 	p.add_child(inner)
 	v.add_child(p)
 	b.grab_focus.call_deferred()
+
+
+func _tip(icon: StringName, heading: String, text: String) -> HBoxContainer:
+	var r := Look.row(16)
+	var art := TextureRect.new()
+	art.texture = Defs.icon(icon)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.custom_minimum_size = Vector2(96, 96)
+	r.add_child(art)
+	var words := Look.column(0)
+	var head := Look.label(heading.to_upper(), 32, Defs.BLUE)
+	var body := Look.label(text, 22, Defs.INK, false)
+	for l: Label in [head, body] as Array[Label]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		words.add_child(l)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size.x = 430
+	r.add_child(words)
+	return r

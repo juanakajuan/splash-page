@@ -2,6 +2,7 @@
 from rig import *
 from ink import *
 from faces import *
+from geo import _skin_rings as skin_rings
 
 def zigzag(y, amp, n, ph=0.0):
     """Triangle wave used for bolt piping."""
@@ -57,16 +58,19 @@ SPIKES = [  # base (y, z), direction of travel, length, width, x offset
     ((.07, .11), (-.45, 1.0), .24, .070, .03), ((.02, .13), (-1.0, .50), .44, .095, -.02), ((-.05, .11), (-1.0, .10), .58, .100, .03),
     ((-.09, .05), (-1.0, -.20), .50, .095, -.02), ((-.10, -.03), (-1.0, -.55), .34, .080, .02)]
 
+# One lightning lock as (across, along) pairs up its left and right edges: a barb on each side, then the point.
+LOCK = np.array([((-.90, 0), (.90, 0)), ((-.52, .47), (1.12, .36)), ((-.52, .50), (.52, .44)), ((-.92, .62), (.34, .66)), ((.02, .99), (.10, 1.0))])
+
 def bolt_spike(b, d, L, w, x, wob=0.0, fan=None):
     """One jagged lock; fan gives a full 3D direction whose flat side faces forward, else it lies in the profile plane."""
     b = np.array([x, b[0], b[1]])
     if fan is None: d = norm((0, d[0], d[1])); q = np.array([0, -d[2], d[1]])
     else: d = norm(fan); q = norm(np.cross(d, (0, 1, 0)))
-    k = np.array([0, .36, .34, .70, .67, 1.0]) * L; o = np.array([0, .16, -.10, .10, -.08, .02 + wob]) * L * .75
-    Q = np.array([b + d * a + q * c for a, c in zip(k, o)]); 
-    # sharp corners: duplicate samples instead of smoothing
-    Q = np.array([Q[i] * (1 - f) + Q[i + 1] * f for i in range(5) for f in (0.02, .5, .98)])
-    return ribbon(Q, [(0, w), (.35, w * .95), (.40, w * .75), (.7, w * .6), (.74, w * .45), (1, .004)], .075 if fan is None else .045, "am_hair", side=q, group=f"spike{b[0]:.2f}{b[1]:.2f}")
+    P = LOCK.reshape(-1, 2); N = np.cross(q, d) * (.0375 if fan is None else .0225)
+    V = (b + d * (P[:, 1:] * L) + q * (P[:, :1] * w + wob * L * P[:, 1:] ** 2)).reshape(-1, 2, 3)
+    rings = np.stack([V[:, 0] - N, V[:, 1] - N, V[:, 1] + N, V[:, 0] + N], 1); C = np.c_[P, np.zeros(len(P))].reshape(-1, 2, 3)
+    V, F = skin_rings(rings)
+    return Part(V, F, np.vstack([C[:, [0, 1, 1, 0]].reshape(-1, 3), [0, 0, 0], [0, 1, 0]]), mat="am_hair", group=f"spike{b[0]:.2f}{b[1]:.2f}{b[2]:.2f}", flat=True)
 
 def head_ampere(M, t=0.0, hi=False):
     out = [loft([(-.165, .030, .050, .02, 0, .045), (-.14, .062, .085, .04, 0, .025, 2.2), (-.07, .100, .098, .09, 0, .01, 2.2), (.02, .118, .105, .125), (.10, .115, .098, .125), (.165, .08, .07, .09)], "am_head", nu=48, sub=5, group="head")]
@@ -108,7 +112,7 @@ def ampere(clip, t, view, hi=False, pose=None):
         Q = r.arm_path(k)
         out.append(limb(Q, [(0, .062), (.1, .082), (.3, .066), (.48, .054), (.62, .064), (1, .045)], "am_limb", f"arm{k}", 0, .72, nu=24))
         out.append(limb(Q, [(.6, .094), (.67, .090), (.9, .060), (1, .058)], "am_glove", f"cuff{k}", .60, 1, nu=22, cap0=.15))
-        H = r.hand(k); out += fist(H, .088, "c:cyan", f"fist{k}", k=k, detail=hi)
+        H = r.hand(k); out += fist(H, .088, "c:cyan", f"fist{k}", k=k, detail=True)
         out += crackle(at(H, (0, 0, .075)), .085 if hi else .11, t + .25 * (k > 0), f"spark{k}")
         Q = r.leg_path(k)
         out.append(limb(Q, [(0, .128), (.15, .132), (.42, .090), (.52, .074), (.64, .088), (1, .05)], "am_leg", f"leg{k}", 0, .75, nu=26))
@@ -193,7 +197,7 @@ def moth(clip, t, view, hi=False, pose=None):
         Q = r.arm_path(k)
         out.append(limb(Q, [(0, .070), (.1, .090), (.3, .072), (.5, .058), (.62, .068), (1, .05)], "c:rust", f"arm{k}", 0, .74, nu=22))
         out.append(limb(Q, [(.58, .092), (.7, .082), (1, .058)], "c:cream", f"cuff{k}", .60, 1, nu=20, cap0=.2))
-        out += fist(r.hand(k), .085, "c:cream", f"fist{k}", k=k, detail=hi)
+        out += fist(r.hand(k), .085, "c:cream", f"fist{k}", k=k, detail=True)
         Q = r.leg_path(k)
         out.append(limb(Q, [(0, .112), (.15, .118), (.42, .086), (.52, .074), (.64, .086), (1, .05)], "c:rust", f"leg{k}", 0, .75, nu=22))
         out.append(limb(Q, [(.52, .100), (.6, .096), (.9, .064), (1, .068)], "c:cream", f"boot{k}", .53, 1, nu=20, cap0=.2))
@@ -312,7 +316,7 @@ def sidekick(clip, t, view, hi=False, pose=None):
     for k in (-1, 1):
         Q = r.arm_path(k, sm=2)
         out.append(limb(Q, [(0, .042), (1, .036)], "c:red", f"arm{k}", 0, .7, nu=14)); out.append(limb(Q, .046, "c:gold", f"cuff{k}", .62, 1, nu=14, cap0=.3))
-        hm = r.hand(k); out += fist(hm, .058, "c:gold", f"fist{k}", k=k, detail=hi)
+        hm = r.hand(k); out += fist(hm, .058, "c:gold", f"fist{k}", k=k, detail=True)
         if k == cs: out += slingshot(frame(at(hm, (0, 0, .045)), (cs * .15, .1, 1), ref=(0, 1, 0)), 1.35)
         Q = r.leg_path(k, sm=2); out.append(limb(Q, [(0, .068), (1, .045)], "c:red", f"leg{k}", 0, .8, nu=14)); out.append(limb(Q, .058, "c:gold", f"boot{k}", .55, 1, nu=14, cap0=.3))
         out += boot(r.footM[k], "c:gold", L=.20, W=.056, ah=.06, H=.055, group=f"foot{k}")

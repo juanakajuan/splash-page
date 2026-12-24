@@ -182,7 +182,7 @@ def building_a(m: Model) -> None:
     m.box(-2.3, H, -2.6, 3.0, 0.4, 2.0, WOOD, hide="b")  # roof garden
     m.quad([(-3.65, H + 0.41, -3.45), (-0.95, H + 0.41, -3.45), (-0.95, H + 0.41, -1.75), (-3.65, H + 0.41, -1.75)], (0, 1, 0), BROWN)
     for i in range(6):
-        m.blob(-3.25 + (i % 3) * 0.95, H + 0.62, -3.0 + (i // 3) * 0.85, 0.36, (LEAF_LIT, LEAF, LEAF_DARK), sub=1, seed=i)
+        m.blob(-3.25 + (i % 3) * 0.95, H + 0.62, -3.0 + (i // 3) * 0.85, 0.36, (LEAF_LIT, LEAF), sub=2, seed=i, puffs=10)
         if i % 2 == 0:
             m.ball(-3.2 + (i % 3) * 0.95, H + 0.98, -2.9 + (i // 3) * 0.85, 0.14, RED, 6, 4)
     skylight(m, 2.3, H, -2.6, 2.8, 2.0, "#1f7a6d")

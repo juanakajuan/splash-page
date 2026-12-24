@@ -22,6 +22,14 @@ def star(points: int, r: float, inner: float, phase: float = 0) -> list[V2]:
              (r if i % 2 == 0 else inner) * math.cos(math.pi * (i / points + phase))) for i in range(points * 2)]
 
 
+SMOOTH = math.radians(32)  # softer bends than this are shaded round; sharper ones stay an edge and get an ink line
+
+
+def round_seg(seg: int) -> int:
+    """Round shapes are asked for in few sides and built with enough that no facet shows on a 4K screen."""
+    return min(max(seg * 2, 14), 32) if seg >= 5 else seg
+
+
 def linear(hex_colour: Colour) -> tuple[float, float, float, float]:
     """glTF defines COLOR_0 as linear, so convert the palette's sRGB hex here."""
     h = hex_colour.lstrip("#")
@@ -148,6 +156,7 @@ class Model:
     def lathe(self, x: float, y: float, z: float, prof: Sequence[V2], colour: Colour | Sequence[Colour], seg: int = 12,
               glow: bool = False, phase: float = 0.5, squash: float = 1, hide: str = "") -> None:
         """Revolve (radius, height) pairs, bottom to top, about Y. colour may be given per band. hide 'b'/'t' drops caps."""
+        seg = round_seg(seg)
         n = len(prof)
         vs: list[V3] = []
         rings: list[list[int]] = []
@@ -191,6 +200,7 @@ class Model:
 
     def ball(self, x: float, y: float, z: float, r: float, colour: Colour, seg: int = 10, rings: int = 6, s: V3 = (1, 1, 1),
              glow: bool = False) -> None:
+        rings = min(rings * 2, 14)
         prof = [(r * math.sin(math.pi * i / rings), -r * math.cos(math.pi * i / rings)) for i in range(rings + 1)]
         prof[0], prof[-1] = (0.0, -r), (0.0, r)
         with self.at(x, y, z, s=s):
@@ -213,6 +223,7 @@ class Model:
 
     def tube(self, path: Sequence[V3], r: float | Sequence[float], colour: Colour, seg: int = 6, glow: bool = False,
              caps: bool = True) -> None:
+        seg = round_seg(seg)
         ps = [Vector(p) for p in path]
         rs = [r] * len(ps) if isinstance(r, (int, float)) else list(r)
         vs: list[V3] = []
@@ -241,31 +252,47 @@ class Model:
 
     def loft(self, secs: Sequence[tuple[float, float, float, float, float]], colour: Colour | Sequence[Colour],
              glow: bool = False) -> None:
-        """Body along Z through chamfered-rectangle sections (z, half width, y bottom, y top, chamfer)."""
+        """Body along Z through rounded-rectangle sections (z, half width, y bottom, y top, corner radius)."""
         vs: list[V3] = []
         for z, hw, y0, y1, c in secs:
             c = min(c, hw * 0.95, (y1 - y0) * 0.48)
-            vs += [(-hw + c, y0, z), (hw - c, y0, z), (hw, y0 + c, z), (hw, y1 - c, z), (hw - c, y1, z), (-hw + c, y1, z),
-                   (-hw, y1 - c, z), (-hw, y0 + c, z)]
+            for cx, cy, turn in ((hw - c, y0 + c, 0), (hw - c, y1 - c, 1), (-hw + c, y1 - c, 2), (-hw + c, y0 + c, 3)):
+                for q in range(4):  # quarter round in three steps
+                    a = math.pi / 2 * (turn + q / 3)
+                    vs.append((cx + c * math.sin(a), cy - c * math.cos(a), z))
         n = len(secs)
-        fs: list[Face] = [(i * 8 + k, i * 8 + (k + 1) % 8, i * 8 + 8 + (k + 1) % 8, i * 8 + 8 + k) for i in range(n - 1) for k in range(8)]
+        fs: list[Face] = [(i * 16 + k, i * 16 + (k + 1) % 16, i * 16 + 16 + (k + 1) % 16, i * 16 + 16 + k) for i in range(n - 1) for k in range(16)]
         band = [colour] * (n - 1) if isinstance(colour, str) else list(colour)
-        cols = [band[i] for i in range(n - 1) for _ in range(8)] + [band[0], band[-1]]
-        fs += [tuple(range(8))[::-1], tuple(range(8 * n - 8, 8 * n))]
+        cols = [band[i] for i in range(n - 1) for _ in range(16)] + [band[0], band[-1]]
+        fs += [tuple(range(16))[::-1], tuple(range(16 * n - 16, 16 * n))]
         self.solid(vs, fs, cols, glow)
 
-    def blob(self, x: float, y: float, z: float, r: float, tones: tuple[Colour, Colour, Colour], s: V3 = (1, 1, 1), sub: int = 2,
-             seed: int = 0, jitter: float = 0.1) -> None:
-        """Faceted foliage or rock ball coloured by how far each face looks up: (top, middle, underside)."""
+    def blob(self, x: float, y: float, z: float, r: float, tones: tuple[Colour, Colour], s: V3 = (1, 1, 1), sub: int = 3,
+             seed: int = 0, puffs: int = 26, depth: float = 0.13) -> None:
+        """Cartoon foliage or a stuffed bag: a ball of overlapping puffs, (body, underside). The light does the modelling."""
         bm = bmesh.new()
-        bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+        bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
         rng = random.Random(seed)
-        vs = [tuple(c * k for c, k in zip(v.co * (1 + rng.uniform(-jitter, jitter)), s, strict=True)) for v in bm.verts]
+        spin = rng.uniform(0, math.tau)
+        heads = []
+        for i in range(puffs):  # even spread over the ball, then nudged so it never looks regular
+            h = 1 - 2 * (i + 0.5) / puffs
+            a = spin + i * 2.399963 + rng.uniform(-0.25, 0.25)
+            w = math.sqrt(1 - h * h)
+            heads.append((Vector((w * math.cos(a), h, w * math.sin(a))), rng.uniform(0.85, 1.12)))
+        reach = 2.6 / math.sqrt(puffs)
+        for v in bm.verts:
+            n = v.co.normalized()
+            bulge = max(k * (1 - (n - p).length_squared / reach**2) for p, k in heads)
+            v.co = n * r * (1 - depth + 2 * depth * max(bulge, 0.0))
+            v.co = Vector((v.co.x * s[0], v.co.y * s[1], v.co.z * s[2]))
+        bm.normal_update()
         fs = [tuple(v.index for v in f.verts) for f in bm.faces]
-        cols = [tones[0] if f.normal.y > 0.45 else tones[1] if f.normal.y > -0.25 else tones[2] for f in bm.faces]
+        cols = [tones[0] if f.calc_center_median().y > -0.35 * r else tones[1] for f in bm.faces]
+        vs = [(v.co.x, v.co.y, v.co.z) for v in bm.verts]
         bm.free()
         with self.at(x, y, z):
-            self.solid([(a, b, c) for a, b, c in vs], fs, cols)
+            self.solid(vs, fs, cols)
 
     def disc(self, x: float, y: float, z: float, r: float, colour: Colour, seg: int = 12, glow: bool = False, facing: V3 = (0, 0, 1),
              phase: float = 0.0) -> None:
@@ -295,10 +322,11 @@ class Model:
         attr = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
         for poly, (_, col, glow) in zip(me.polygons, self.faces, strict=True):
             poly.material_index = slots.index(glow)
-            poly.use_smooth = False
+            poly.use_smooth = True
             rgba = linear(col)
             for li in poly.loop_indices:
                 attr.data[li].color = rgba
+        me.set_sharp_from_angle(angle=SMOOTH)
         me.color_attributes.active_color = attr
         me.color_attributes.render_color_index = 0
         ob = bpy.data.objects.new(self.name, me)

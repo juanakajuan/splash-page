@@ -50,6 +50,14 @@ static func theme() -> Theme:
 	var fill_hot := fill.duplicate() as StyleBoxFlat
 	fill_hot.bg_color = Defs.YELLOW
 	t.set_stylebox("grabber_area_highlight", "HSlider", fill_hot)
+	# Drawn as a vector at four times its size, so the handle stays sharp on a 4K screen.
+	var knob := Image.new()
+	knob.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='24' height='34'><rect x='2' y='2' width='20' height='30' rx='3' fill='#%s' stroke='#%s' stroke-width='4'/></svg>" % [Defs.YELLOW.to_html(false), Defs.INK.to_html(false)], 4.0)
+	knob.generate_mipmaps()
+	var handle := ImageTexture.create_from_image(knob)
+	handle.set_size_override(Vector2i(24, 34))
+	for state: String in ["grabber", "grabber_highlight", "grabber_disabled"] as Array[String]:
+		t.set_icon(state, "HSlider", handle)
 	return t
 
 
