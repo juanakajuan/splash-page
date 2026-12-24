@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROPS_DIR = ROOT / "assets/props"
 ICONS_DIR = ROOT / "assets/icons"
 WORDS_DIR = ROOT / "assets/words"
+BRAND_DIR = ROOT / "assets/brand"
 FONT = ROOT / "assets/fonts/Bangers-Regular.ttf"
 
 Range = tuple[float, float]

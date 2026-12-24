@@ -79,6 +79,13 @@ Plus `cover.png`, 1920x1080, opaque: title-screen key art. Captain Halftone leap
 the other three heroes behind, The Editor looming huge above the skyline, radiating sunburst and Ben-Day dots.
 Leave the left 40 percent calmer for the title and menu. No text in the image.
 
+### Brand: `assets/brand/<name>.png`
+
+RGBA, transparent, white sticker outline. Built by `tools/props/logo.py`.
+- `logo` (1600x980): SPLASH in yellow bursting out of a comic panel, PAGE in red on the paper below it, a turning page
+  corner and a magenta ink splash behind.
+- `icon` (512x512): the same page with only the S. App and window icon.
+
 ### Props: `assets/props/<name>.glb`
 
 Low poly, flat shaded, vertex colours only (exported as COLOR_0), no textures, origin at ground contact centre, front

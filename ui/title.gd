@@ -28,7 +28,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
-	_logo.rotation = -0.05 + sin(t * 1.3) * 0.008
+	_logo.rotation = sin(t * 1.3) * 0.008
 	_logo.scale = Vector2.ONE * (1.0 + sin(t * 2.1) * 0.008)
 
 

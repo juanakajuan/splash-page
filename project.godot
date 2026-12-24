@@ -14,6 +14,7 @@ config/name="Splash Page"
 config/description="A superhero survivors roguelike inside a comic book that is being cancelled."
 run/main_scene="res://ui/title.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://assets/brand/icon.png"
 
 [autoload]
 
