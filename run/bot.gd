@@ -1,0 +1,104 @@
+class_name Bot
+extends RefCounted
+## Plays the game by itself for balance checks: godot --path . res://run/run.tscn -- --bot
+
+var _run: Run
+var _log: Array[String] = []
+var _page := 0
+var _started := Time.get_ticks_msec()
+
+
+func _init(run: Run) -> void:
+	_run = run
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--speed="):
+			Engine.time_scale = arg.get_slice("=", 1).to_float()
+
+
+func steer() -> void:
+	var hero := _run.hero
+	if _page != _run.page:
+		_page = _run.page
+		_log.append("p%d t=%d hp=%d lvl=%d kills=%d taken=%d dealt=%d" % [_page, _run.time, hero.hp, hero.level, _run.swarm.kills, hero.damage_taken, _run.damage_dealt])
+	var want := Vector2.ZERO
+	var crowd := 0
+	for f: Foe in _run.swarm.in_circle(hero.pos, 5.5):
+		var away := hero.pos - f.pos
+		want += away.normalized() * (5.5 / maxf(away.length() - f.radius, 0.4)) * 0.32
+		crowd += 1
+	for s: Shots.Shot in _run.shots.list:
+		if s.kind == Shots.Kind.ORB and s.pos.distance_to(hero.pos) < 4.0:
+			var side := s.vel.normalized().orthogonal()
+			want += side * signf((hero.pos - s.pos).dot(side) + 0.01) * 1.6
+	want += _dodge(hero.pos)
+	var goal := hero.pos
+	var pull := 1.0
+	if _run.panel.is_announced() or _run.panel.is_tight:
+		var edge := _run.panel.distance_to_target(hero.pos)
+		goal = _run.panel.target_centre()
+		pull = 6.0 if edge > -2.0 else 0.7
+	elif not _run.pointers.is_empty():
+		var best := INF
+		for p: Run.Pointer in _run.pointers:
+			var d := p.at.distance_to(hero.pos)
+			if p.icon != &"skull" and d < best:
+				best = d
+				goal = p.at
+		pull = 1.5
+	if goal.distance_to(hero.pos) > 1.5:
+		want += (goal - hero.pos).normalized() * pull
+	var nearest_ink := INF
+	var ink_at := hero.pos
+	for item: Pickups.Item in _run.pickups.items:
+		var d := item.pos.distance_to(hero.pos)
+		if d < nearest_ink:
+			nearest_ink = d
+			ink_at = item.pos
+	if nearest_ink < 12.0:
+		want += (ink_at - hero.pos).normalized() * 0.9
+	want += Vector2.from_angle(_run.time * 0.6) * 0.3
+	hero.steer = hero.steer.lerp(want.limit_length(1.0), 0.25)
+	if crowd > 9 or (hero.in_gutter and hero.gutter_time > 0.4):
+		hero.leap()
+	if hero.ult >= 1.0 and (crowd > 6 or not _run.swarm.bosses.is_empty()):
+		_run.unleash()
+
+
+## Steps out of telegraphed circles, lanes and sweeping beams, as a player watching the screen would.
+func _dodge(at: Vector2) -> Vector2:
+	var out := Vector2.ZERO
+	for m: Fx.Mark in _run.fx.marks():
+		var rel := at - Vector2(m.pos.x, m.pos.z)
+		if m.mode == Fx.Mode.DANGER and m.size.x > 3.0:
+			var reach := m.size.x * 0.5 + 0.9
+			if rel.length() < reach:
+				out += (rel + Vector2(0.01, 0)).normalized() * 3.0
+		elif m.mode == Fx.Mode.LANE:
+			var local := rel.rotated(-m.angle)
+			if absf(local.x) < m.size.x * 0.5 + 0.6 and absf(local.y) < m.size.y * 0.5 + 0.8:
+				out += Vector2(0, signf(local.y + 0.001)).rotated(m.angle) * 3.0
+	for f: Foe in _run.swarm.bosses:
+		out += f.brain.escape(at)
+	return out
+
+
+func boss_event(what: String) -> void:
+	_log.append("   %s t=%d hp=%d lvl=%d" % [what, _run.time, _run.hero.hp, _run.hero.level])
+
+
+func choose(offers: Array[Draft.Offer]) -> Draft.Offer:
+	for o: Draft.Offer in offers:
+		if o.level > 1 and o.kind == Draft.Kind.POWER:
+			return o
+	return offers[randi() % offers.size()]
+
+
+func report() -> void:
+	var hero := _run.hero
+	print("BOT hero=%s printing=%d won=%s page=%d time=%d level=%d kills=%d rescued=%d coins=%d wall=%ds" % [
+		hero.def.id, Save.printing, _run.won, _run.page, _run.time, hero.level, _run.swarm.kills, _run.crisis.rescued, _run.coins,
+		(Time.get_ticks_msec() - _started) / 1000.0])
+	print("BOT powers=%s gear=%s" % [hero.powers, hero.gear])
+	for line: String in _log:
+		print("BOT   " + line)
+	_run.get_tree().quit()

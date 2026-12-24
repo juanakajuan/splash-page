@@ -1,0 +1,178 @@
+class_name Title
+extends Control
+## Title screen, hero select, the comic shop and settings.
+
+@onready var _main: VBoxContainer = %MainMenu
+@onready var _page: Control = %Page
+@onready var _logo: Control = %Logo
+
+
+func _ready() -> void:
+	theme = Look.theme()
+	RenderingServer.global_shader_parameter_set(&"plates", Vector4.ONE)
+	Sfx.music(&"menu")
+	var play := Look.button("Start a new issue", show_heroes, 420)
+	_main.add_child(play)
+	_main.add_child(Look.button("Comic shop", show_shop, 420))
+	_main.add_child(Look.button("How to play", show_help, 420))
+	_main.add_child(Look.button("Settings", show_settings, 420))
+	_main.add_child(Look.button("Quit", get_tree().quit, 420))
+	if Save.best_page > 0:
+		var best := "Best: page %d of %d, %d villains" % [Save.best_page, Defs.PAGES, Save.best_kills]
+		_main.add_child(Look.label(best + (", %d issues saved" % Save.wins if Save.wins > 0 else ""), 20, Defs.PAPER, false, 6))
+	play.grab_focus.call_deferred()
+	# Lets an exported build be soak-tested: ./splash-page.x86_64 --headless -- --bot
+	if OS.get_cmdline_user_args().has("--bot"):
+		get_tree().change_scene_to_file.call_deferred("res://run/run.tscn")
+
+
+func _process(_delta: float) -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	_logo.rotation = -0.05 + sin(t * 1.3) * 0.008
+	_logo.scale = Vector2.ONE * (1.0 + sin(t * 2.1) * 0.008)
+
+
+func _back() -> void:
+	Save.store()
+	for c: Node in _page.get_children():
+		c.queue_free()
+	_page.visible = false
+	_main.visible = true
+	_logo.visible = true
+	(_main.get_child(0) as Control).grab_focus()
+
+
+func _open(base: Color, ink: Color) -> VBoxContainer:
+	for c: Node in _page.get_children():
+		_page.remove_child(c)
+		c.queue_free()
+	_page.visible = true
+	_main.visible = false
+	_logo.visible = false
+	_page.add_child(Look.dots(base, ink, Vector2(1.0, 1.0), 18.0, 1.1, 0.25))
+	var v := Look.column(18)
+	Look.centred(_page, v)
+	var esc := EscapeListener.new()
+	esc.action = _back
+	_page.add_child(esc)
+	return v
+
+
+func show_heroes() -> void:
+	var v := _open(Color("8fd6ea"), Defs.CYAN)
+	v.add_child(Look.label("WHO'S ON THE COVER?", 66, Defs.PAPER, true, 16))
+	var r := Look.row(26)
+	var first: CoverCard = null
+	for id: StringName in Defs.heroes:
+		var def := Defs.heroes[id]
+		var open: bool = Save.unlocked.get(id, false)
+		var c := CoverCard.new()
+		c.custom_minimum_size = Vector2(340, 610)
+		c.art_part = 0.62
+		c.masthead = "STARRING" if open else "COMING SOON"
+		c.title = def.title if open else "???"
+		c.blurb = def.tagline + "\n" + def.trait_text if open else "To unlock: " + def.unlock_text
+		c.colour = def.colour if open else Color("77727f")
+		c.art = load("res://assets/portraits/%s.png" % id) as Texture2D if open else Defs.icon(&"lock")
+		c.badge = Defs.icon(def.power) if open else null
+		c.footnote = Defs.powers[def.power].title + "  /  " + def.ult_title if open else ""
+		c.disabled = not open
+		c.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
+		if open:
+			Look.wire(c, func() -> void:
+				Save.hero_id = id
+				Save.seen_intro = true
+				Save.store()
+				get_tree().change_scene_to_file("res://run/run.tscn"))
+			if first == null or id == Save.hero_id:
+				first = c
+		r.add_child(c)
+	v.add_child(r)
+	var bottom := Look.row(20)
+	if Save.top_printing > 1:
+		var print_button := Look.button("", func() -> void: pass, 420)
+		var refresh := func() -> void:
+			print_button.text = "Printing %d  (+%d%% royalties)" % [Save.printing, (Save.printing - 1) * 25]
+		refresh.call()
+		print_button.pressed.connect(func() -> void:
+			Save.printing = Save.printing % Save.top_printing + 1
+			refresh.call())
+		bottom.add_child(print_button)
+	bottom.add_child(Look.button("Back", _back, 200))
+	v.add_child(bottom)
+	first.grab_focus.call_deferred()
+
+
+func show_shop(focus_id: StringName = &"training") -> void:
+	var v := _open(Color("ffd98a"), Defs.ORANGE)
+	v.add_child(Look.label("THE COMIC SHOP", 66, Defs.PAPER, true, 16))
+	v.add_child(Look.label("%d royalties to spend. Upgrades last forever." % Save.coins, 28, Defs.INK, false))
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 22)
+	for id: StringName in Defs.shop:
+		var def := Defs.shop[id]
+		var c := CoverCard.new()
+		c.custom_minimum_size = Vector2(250, 290)
+		var full := Save.rank(id) >= def.ranks
+		c.masthead = "SOLD OUT" if full else "%d" % Save.price(def)
+		c.title = def.title
+		c.blurb = def.blurb
+		c.art = Defs.icon(id)
+		c.pips = def.ranks
+		c.pips_full = Save.rank(id)
+		c.colour = Defs.GREEN.darkened(0.3) if full else (Defs.RED if Save.coins >= Save.price(def) else Color("77727f"))
+		Look.wire(c, func() -> void:
+			if Save.buy(def):
+				Sfx.play(&"buy")
+				show_shop(id))
+		grid.add_child(c)
+		if id == focus_id:
+			c.grab_focus.call_deferred()
+	v.add_child(grid)
+	var r := Look.row(20)
+	r.add_child(Look.button("Refund everything", func() -> void:
+		Save.refund()
+		show_shop(), 340))
+	r.add_child(Look.button("Back", _back, 200))
+	v.add_child(r)
+
+
+func show_settings() -> void:
+	var v := _open(Color("b8a5dd"), Defs.PURPLE)
+	var p := PanelContainer.new()
+	var inner := Look.column(16)
+	inner.add_child(Look.label("SETTINGS", 60, Defs.RED))
+	inner.add_child(Look.settings())
+	var b := Look.button("Back", _back, 520)
+	inner.add_child(b)
+	p.add_child(inner)
+	v.add_child(p)
+	b.grab_focus.call_deferred()
+
+
+func show_help() -> void:
+	var v := _open(Color("f3a5c4"), Defs.MAGENTA)
+	var p := PanelContainer.new()
+	var inner := Look.column(10)
+	inner.add_child(Look.label("HOW TO PLAY", 60, Defs.RED))
+	var lines: Array[String] = [
+		"The Editor is cancelling your comic. Survive all eight pages and beat him.",
+		"SPLASH PAGE: the whole city is open. Rescue civilians, find long boxes and colour plates.",
+		"TIGHT PANEL: the page is cut to one small panel. Outside it you are erased.",
+		"Your powers fire by themselves. Collect ink to level up and pick new ones.",
+		"A level 5 power evolves in a long box if you carry its matching gear.",
+		"Editor's Notes change the next page. Each one has a catch.",
+	]
+	for line: String in lines:
+		var l := Look.label(line, 24, Defs.INK, false)
+		l.custom_minimum_size.x = 980
+		inner.add_child(l)
+	inner.add_child(Look.label("MOVE  WASD / arrows / left stick      LEAP  Shift / A      ULTIMATE  Space / X      PAUSE  Esc / Start", 26, Defs.BLUE))
+	var b := Look.button("Back", _back, 300)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	inner.add_child(b)
+	p.add_child(inner)
+	v.add_child(p)
+	b.grab_focus.call_deferred()

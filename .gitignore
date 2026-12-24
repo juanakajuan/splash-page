@@ -1,0 +1,7 @@
+.godot/
+/builds/
+__pycache__/
+*.blend1
+tools/**/out/
+tools/**/build/
+tools/**/renders/

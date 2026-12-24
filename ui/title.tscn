@@ -1,0 +1,90 @@
+[gd_scene format=3 uid="uid://c70artj6uy2n"]
+
+[ext_resource type="Script" uid="uid://u02rjiy0ebwr" path="res://ui/title.gd" id="1_5w2xo"]
+[ext_resource type="Texture2D" uid="uid://bmol4scib8650" path="res://assets/portraits/cover.png" id="2_8lx1x"]
+[ext_resource type="FontFile" uid="uid://bls247m3ov0ud" path="res://assets/fonts/Bangers-Regular.ttf" id="3_k1m56"]
+
+[node name="Title" type="Control" unique_id=220670605]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_5w2xo")
+
+[node name="Cover" type="TextureRect" parent="." unique_id=662460734]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("2_8lx1x")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Logo" type="Control" parent="." unique_id=1936268513]
+unique_name_in_owner = true
+anchors_preset = 0
+offset_left = 70.0
+offset_top = 70.0
+offset_right = 690.0
+offset_bottom = 330.0
+rotation = -0.05
+pivot_offset = Vector2(310, 130)
+
+[node name="SplashDrop" type="Label" parent="Logo" unique_id=1135469773]
+layout_mode = 0
+offset_left = 12.0
+offset_top = -18.0
+theme_override_colors/font_color = Color(0.09803922, 0.70980394, 0.8784314, 1)
+theme_override_colors/font_outline_color = Color(0.078431375, 0.07058824, 0.12156863, 1)
+theme_override_constants/outline_size = 34
+theme_override_fonts/font = ExtResource("3_k1m56")
+theme_override_font_sizes/font_size = 170
+text = "SPLASH"
+
+[node name="Splash" type="Label" parent="Logo" unique_id=1925519534]
+layout_mode = 0
+offset_top = -30.0
+theme_override_colors/font_color = Color(1, 0.81960785, 0.18039216, 1)
+theme_override_colors/font_outline_color = Color(0.078431375, 0.07058824, 0.12156863, 1)
+theme_override_constants/outline_size = 34
+theme_override_fonts/font = ExtResource("3_k1m56")
+theme_override_font_sizes/font_size = 170
+text = "SPLASH"
+
+[node name="PageDrop" type="Label" parent="Logo" unique_id=152178835]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 112.0
+theme_override_colors/font_color = Color(0.09803922, 0.70980394, 0.8784314, 1)
+theme_override_colors/font_outline_color = Color(0.078431375, 0.07058824, 0.12156863, 1)
+theme_override_constants/outline_size = 34
+theme_override_fonts/font = ExtResource("3_k1m56")
+theme_override_font_sizes/font_size = 170
+text = "PAGE"
+
+[node name="PageWord" type="Label" parent="Logo" unique_id=741779523]
+layout_mode = 0
+offset_left = 140.0
+offset_top = 100.0
+theme_override_colors/font_color = Color(0.8980392, 0.19607843, 0.1764706, 1)
+theme_override_colors/font_outline_color = Color(0.078431375, 0.07058824, 0.12156863, 1)
+theme_override_constants/outline_size = 34
+theme_override_fonts/font = ExtResource("3_k1m56")
+theme_override_font_sizes/font_size = 170
+text = "PAGE"
+
+[node name="MainMenu" type="VBoxContainer" parent="." unique_id=1144814471]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 110.0
+offset_top = 400.0
+offset_right = 530.0
+offset_bottom = 780.0
+theme_override_constants/separation = 16
+
+[node name="Page" type="Control" parent="." unique_id=442442233]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0

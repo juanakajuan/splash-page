@@ -1,0 +1,243 @@
+[gd_scene format=3 uid="uid://8w860ig6q1fw"]
+
+[ext_resource type="Script" uid="uid://cm8m7cae827o8" path="res://run/run.gd" id="1_5phry"]
+[ext_resource type="Script" uid="uid://pj1h17crad31" path="res://run/panel.gd" id="2_m7qnn"]
+[ext_resource type="Script" uid="uid://kk1kjee23idu" path="res://run/city.gd" id="3_h66rn"]
+[ext_resource type="Shader" uid="uid://cpi76j1k6m30j" path="res://shaders/ground.gdshader" id="4_0qkiq"]
+[ext_resource type="PackedScene" uid="uid://buhmcjrv7ua7h" path="res://assets/props/building_a.glb" id="5_668nx"]
+[ext_resource type="PackedScene" uid="uid://cajev12yimrbf" path="res://assets/props/building_f.glb" id="6_v07iw"]
+[ext_resource type="PackedScene" uid="uid://cfhr2j7nn3jvo" path="res://assets/props/building_e.glb" id="7_epsuh"]
+[ext_resource type="PackedScene" uid="uid://cc34rekilxyd8" path="res://assets/props/building_d.glb" id="8_yp3ka"]
+[ext_resource type="PackedScene" uid="uid://bfjibtiaclwf2" path="res://assets/props/building_c.glb" id="9_escb1"]
+[ext_resource type="PackedScene" uid="uid://x6s1y6iredji" path="res://assets/props/building_b.glb" id="10_7lesf"]
+[ext_resource type="PackedScene" uid="uid://bt43rfncwxwim" path="res://assets/props/statue.glb" id="11_qcgll"]
+[ext_resource type="Script" uid="uid://c5a870n27askt" path="res://run/camera_rig.gd" id="12_giqk6"]
+[ext_resource type="Shader" uid="uid://duqg2itxp0tcv" path="res://shaders/post.gdshader" id="13_v3bey"]
+[ext_resource type="Script" uid="uid://ckbsgng1bk5uc" path="res://run/fx.gd" id="14_w7ygg"]
+[ext_resource type="Script" uid="uid://buu0toxprcjy5" path="res://run/hero.gd" id="15_0t1vr"]
+[ext_resource type="Script" uid="uid://f1kvcowi12a0" path="res://run/sprite_batch.gd" id="16_kha3f"]
+[ext_resource type="Script" uid="uid://dqxemuhx0pwx3" path="res://run/swarm.gd" id="17_6csj7"]
+[ext_resource type="Script" uid="uid://drtimughm55ca" path="res://run/shots.gd" id="18_65fks"]
+[ext_resource type="Script" uid="uid://cufw1e7ed54xa" path="res://run/powers.gd" id="19_dbr1l"]
+[ext_resource type="Script" uid="uid://cvonmsp2a7kbe" path="res://run/pickups.gd" id="20_pds38"]
+[ext_resource type="Script" uid="uid://cfv2vktbpknd0" path="res://run/crisis.gd" id="21_uxn3n"]
+[ext_resource type="Script" uid="uid://dfko1uuawpbwy" path="res://ui/hud.gd" id="22_rplfo"]
+[ext_resource type="Script" uid="uid://d2v6cg04l1udk" path="res://ui/hud_canvas.gd" id="23_i6rcc"]
+
+[sub_resource type="Environment" id="Environment_yqp7j"]
+background_mode = 1
+background_color = Color(0.95686275, 0.91764706, 0.8235294, 1)
+ambient_light_source = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3yglj"]
+render_priority = 0
+shader = ExtResource("4_0qkiq")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_unkxt"]
+size = Vector2(420, 420)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jank4"]
+render_priority = -120
+shader = ExtResource("13_v3bey")
+shader_parameter/thickness = 1.25
+
+[sub_resource type="QuadMesh" id="QuadMesh_l508e"]
+size = Vector2(2, 2)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_l88aj"]
+particle_flag_rotate_y = true
+angular_velocity_min = -500.0
+angular_velocity_max = 500.0
+gravity = Vector3(0, -16, 0)
+scale_min = 0.6
+scale_max = 1.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_43j64"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_jch4f"]
+material = SubResource("StandardMaterial3D_43j64")
+size = Vector3(0.17, 0.17, 0.17)
+
+[node name="Run" type="Node3D" unique_id=923291318]
+script = ExtResource("1_5phry")
+
+[node name="Panel" type="Node" parent="." unique_id=466556222]
+script = ExtResource("2_m7qnn")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1580081196]
+transform = Transform3D(0.7880108, 0.48514786, -0.37903908, 0, 0.6156615, 0.7880107, 0.6156615, -0.62096095, 0.4851479, 0, 0, 0)
+shadow_enabled = true
+shadow_normal_bias = 1.0
+shadow_blur = 0.0
+directional_shadow_mode = 0
+directional_shadow_max_distance = 110.0
+
+[node name="Paper" type="WorldEnvironment" parent="." unique_id=190222381]
+environment = SubResource("Environment_yqp7j")
+
+[node name="City" type="Node3D" parent="." unique_id=855714232]
+script = ExtResource("3_h66rn")
+
+[node name="Ground" type="MeshInstance3D" parent="City" unique_id=780987485]
+material_override = SubResource("ShaderMaterial_3yglj")
+mesh = SubResource("PlaneMesh_unkxt")
+
+[node name="Skyline" type="Node3D" parent="City" unique_id=593239803]
+
+[node name="Building01" parent="City/Skyline" unique_id=230290476 instance=ExtResource("5_668nx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -58.5, 0, -66)
+
+[node name="Building02" parent="City/Skyline" unique_id=128900850 instance=ExtResource("6_v07iw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.5, 0, -66)
+
+[node name="Building03" parent="City/Skyline" unique_id=1722661316 instance=ExtResource("7_epsuh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 0, -66)
+
+[node name="Building04" parent="City/Skyline" unique_id=971823816 instance=ExtResource("8_yp3ka")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.5, 0, -66)
+
+[node name="Building05" parent="City/Skyline" unique_id=1277389440 instance=ExtResource("9_escb1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, -66)
+
+[node name="Building06" parent="City/Skyline" unique_id=544786657 instance=ExtResource("10_7lesf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -66)
+
+[node name="Building07" parent="City/Skyline" unique_id=1699496175 instance=ExtResource("10_7lesf")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 0, -66)
+
+[node name="Building08" parent="City/Skyline" unique_id=703795244 instance=ExtResource("5_668nx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.5, 0, -66)
+
+[node name="Building09" parent="City/Skyline" unique_id=1893682600 instance=ExtResource("6_v07iw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 0, -66)
+
+[node name="Building10" parent="City/Skyline" unique_id=1429666916 instance=ExtResource("7_epsuh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.5, 0, -66)
+
+[node name="Building11" parent="City/Skyline" unique_id=515376671 instance=ExtResource("8_yp3ka")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, -52)
+
+[node name="Building12" parent="City/Skyline" unique_id=122833202 instance=ExtResource("9_escb1")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, -52)
+
+[node name="Building13" parent="City/Skyline" unique_id=1923703924 instance=ExtResource("9_escb1")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, -39)
+
+[node name="Building14" parent="City/Skyline" unique_id=1988798684 instance=ExtResource("10_7lesf")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, -39)
+
+[node name="Building15" parent="City/Skyline" unique_id=953254080 instance=ExtResource("5_668nx")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, -26)
+
+[node name="Building16" parent="City/Skyline" unique_id=216338560 instance=ExtResource("6_v07iw")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, -26)
+
+[node name="Building17" parent="City/Skyline" unique_id=1600226146 instance=ExtResource("7_epsuh")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, -13)
+
+[node name="Building18" parent="City/Skyline" unique_id=1782406327 instance=ExtResource("8_yp3ka")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, -13)
+
+[node name="Building19" parent="City/Skyline" unique_id=806758747 instance=ExtResource("8_yp3ka")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, 0)
+
+[node name="Building20" parent="City/Skyline" unique_id=2076475751 instance=ExtResource("9_escb1")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, 0)
+
+[node name="Building21" parent="City/Skyline" unique_id=1459759578 instance=ExtResource("10_7lesf")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, 13)
+
+[node name="Building22" parent="City/Skyline" unique_id=771066788 instance=ExtResource("5_668nx")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, 13)
+
+[node name="Building23" parent="City/Skyline" unique_id=1980958479 instance=ExtResource("6_v07iw")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, 26)
+
+[node name="Building24" parent="City/Skyline" unique_id=963808651 instance=ExtResource("7_epsuh")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, 26)
+
+[node name="Building25" parent="City/Skyline" unique_id=157450645 instance=ExtResource("7_epsuh")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, 39)
+
+[node name="Building26" parent="City/Skyline" unique_id=1761918799 instance=ExtResource("8_yp3ka")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, 39)
+
+[node name="Building27" parent="City/Skyline" unique_id=1126136593 instance=ExtResource("9_escb1")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -67, 0, 52)
+
+[node name="Building28" parent="City/Skyline" unique_id=536249897 instance=ExtResource("10_7lesf")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 67, 0, 52)
+
+[node name="Furniture" type="Node3D" parent="City" unique_id=990988853]
+
+[node name="Statue" parent="City" unique_id=1908096113 instance=ExtResource("11_qcgll")]
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1332198329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 6)
+script = ExtResource("12_giqk6")
+
+[node name="Camera" type="Camera3D" parent="CameraRig" unique_id=685702663]
+transform = Transform3D(1, 0, 0, 0, 0.6156615, 0.7880107, 0, -0.7880107, 0.6156615, 0, 31.5, 24.6)
+current = true
+fov = 30.0
+near = 1.0
+far = 260.0
+
+[node name="Print" type="MeshInstance3D" parent="CameraRig/Camera" unique_id=691927716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
+material_override = SubResource("ShaderMaterial_jank4")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+mesh = SubResource("QuadMesh_l508e")
+
+[node name="Fx" type="Node3D" parent="." unique_id=1102376111]
+script = ExtResource("14_w7ygg")
+
+[node name="Shapes" type="MultiMeshInstance3D" parent="Fx" unique_id=311890902]
+cast_shadow = 0
+
+[node name="Debris" type="GPUParticles3D" parent="Fx" unique_id=1271771255]
+cast_shadow = 0
+emitting = false
+amount = 900
+lifetime = 0.7
+visibility_aabb = AABB(-200, -10, -200, 400, 60, 400)
+process_material = SubResource("ParticleProcessMaterial_l88aj")
+draw_pass_1 = SubResource("BoxMesh_jch4f")
+
+[node name="Hero" type="Node3D" parent="." unique_id=194278879]
+script = ExtResource("15_0t1vr")
+
+[node name="Batch" type="MultiMeshInstance3D" parent="Hero" unique_id=787334458]
+script = ExtResource("16_kha3f")
+
+[node name="Swarm" type="Node3D" parent="." unique_id=326077538]
+script = ExtResource("17_6csj7")
+
+[node name="Shots" type="Node3D" parent="." unique_id=1635994963]
+script = ExtResource("18_65fks")
+
+[node name="Powers" type="Node3D" parent="." unique_id=1753967430]
+script = ExtResource("19_dbr1l")
+
+[node name="Pickups" type="Node3D" parent="." unique_id=109440583]
+script = ExtResource("20_pds38")
+
+[node name="Crisis" type="Node3D" parent="." unique_id=196116095]
+script = ExtResource("21_uxn3n")
+
+[node name="Hud" type="CanvasLayer" parent="." unique_id=1838764135]
+process_mode = 3
+script = ExtResource("22_rplfo")
+
+[node name="Canvas" type="Control" parent="Hud" unique_id=840125390]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("23_i6rcc")

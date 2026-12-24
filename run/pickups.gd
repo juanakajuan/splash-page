@@ -1,0 +1,171 @@
+class_name Pickups
+extends Node3D
+## Ink drops, coins, hot dogs and long boxes.
+
+enum Kind { INK, COIN, HOTDOG, BOX }
+
+const INK_CAP := 420
+const STRIDE := 20
+const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox"}
+
+
+class Item:
+	extends RefCounted
+	var kind: Kind
+	var pos: Vector2
+	var vel := Vector2.ZERO
+	var value := 1.0
+	var phase := 0.0
+	var pulled := false
+	var node: Sprite3D
+
+
+var items: Array[Item] = []
+var vacuum := false
+
+var _run: Run
+var _drops: MultiMeshInstance3D
+var _data := PackedFloat32Array()
+var _ink_count := 0
+var _pitch := 0.0
+
+
+func setup(run: Run) -> void:
+	_run = run
+	_drops = MultiMeshInstance3D.new()
+	var quad := QuadMesh.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/drop.gdshader")
+	quad.material = mat
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = quad
+	mm.instance_count = INK_CAP
+	mm.visible_instance_count = 0
+	_drops.multimesh = mm
+	_drops.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 20, 400))
+	_drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_drops)
+	_data.resize(INK_CAP * STRIDE)
+
+
+func drop_ink(at: Vector2, value: float) -> void:
+	if value <= 0.0:
+		return
+	if _ink_count >= INK_CAP - 1:
+		for i: Item in items:
+			if i.kind == Kind.INK:
+				i.value += value
+				return
+	var item := _add(Kind.INK, at)
+	item.value = value
+	_ink_count += 1
+
+
+func drop(kind: Kind, at: Vector2) -> void:
+	var item := _add(kind, at)
+	var s := Sprite3D.new()
+	s.texture = Defs.icon(ICONS[kind])
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.pixel_size = [0.0, 0.0072, 0.0125, 0.0165][kind]
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	s.position = Vector3(at.x, 1.0, at.y)
+	add_child(s)
+	item.node = s
+
+
+func boxes() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i: Item in items:
+		if i.kind == Kind.BOX:
+			out.append(i.pos)
+	return out
+
+
+func _add(kind: Kind, at: Vector2) -> Item:
+	var item := Item.new()
+	item.kind = kind
+	item.pos = at.clamp(Vector2(-City.HALF, -City.HALF), Vector2(City.HALF, City.HALF))
+	item.vel = Vector2.from_angle(randf() * TAU) * randf_range(1.0, 4.0)
+	item.phase = randf()
+	items.append(item)
+	return item
+
+
+func tick(delta: float) -> void:
+	_pitch = maxf(_pitch - delta * 1.2, 0.0)
+	var hero := _run.hero.pos
+	var reach := Hero.PICKUP * (1.0 + _run.hero.stat(Defs.Stat.MAGNET))
+	var keep := 0
+	var n := 0
+	for item: Item in items:
+		var to := hero - item.pos
+		var dist := to.length()
+		if dist < reach or vacuum:
+			item.pulled = true
+		if item.pulled:
+			item.vel = item.vel.lerp(to / maxf(dist, 0.01) * 19.0, minf(delta * 7.0, 1.0))
+			if vacuum:
+				item.vel = item.vel.normalized() * maxf(item.vel.length(), dist * 3.5)
+		else:
+			item.vel *= maxf(1.0 - delta * 5.0, 0.0)
+		item.pos += item.vel * delta
+		if dist < 0.9 or (vacuum and dist < item.vel.length() * delta * 1.5):
+			_collect(item)
+			continue
+		items[keep] = item
+		keep += 1
+		if item.kind == Kind.INK:
+			if n < INK_CAP:
+				_write_ink(n, item)
+				n += 1
+		else:
+			item.phase += delta
+			item.node.position = Vector3(item.pos.x, 0.9 + sin(item.phase * 3.5) * 0.12, item.pos.y)
+			var size := 2.6 if item.kind == Kind.BOX else 1.1
+			_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(item.pos.x, 0.035, item.pos.y), 0.0, Vector2(size, size * 0.6) * 0.7, Color.BLACK, 0.0)
+			if item.kind == Kind.BOX:
+				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Defs.YELLOW, 0.0)
+	items.resize(keep)
+	_ink_count = n
+	_drops.multimesh.buffer = _data
+	_drops.multimesh.visible_instance_count = n
+
+
+func _write_ink(index: int, item: Item) -> void:
+	var i := index * STRIDE
+	var big := item.value >= 8.0
+	var size := 1.15 if big else (0.92 if item.value >= 3.0 else 0.72)
+	var c := (Defs.YELLOW if big else (Defs.MAGENTA if item.value >= 3.0 else Defs.CYAN)).srgb_to_linear()
+	_data[i] = size
+	_data[i + 3] = item.pos.x
+	_data[i + 5] = size
+	_data[i + 7] = 0.15
+	_data[i + 10] = size
+	_data[i + 11] = item.pos.y
+	_data[i + 12] = c.r
+	_data[i + 13] = c.g
+	_data[i + 14] = c.b
+	_data[i + 15] = 1.0
+	_data[i + 16] = item.phase
+
+
+func _collect(item: Item) -> void:
+	match item.kind:
+		Kind.INK:
+			_run.hero.gain_ink(item.value * _run.note.ink)
+			_pitch = minf(_pitch + 0.06, 0.9)
+			Sfx.play(&"ink", -13.0, 0.85 + _pitch, 35, 0.0)
+		Kind.COIN:
+			_run.add_coins(1)
+			Sfx.play(&"coin", -9.0, 1.0, 50)
+		Kind.HOTDOG:
+			_run.hero.heal(30.0)
+			Sfx.play(&"heal", -4.0)
+			_run.fx.ring(_run.hero.pos, 2.0, Defs.GREEN)
+		Kind.BOX:
+			_run.open_box()
+	if item.node:
+		item.node.queue_free()

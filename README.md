@@ -1,0 +1,42 @@
+# Splash Page
+
+A 2.5D superhero survivors roguelike, made in Godot 4.8. You play inside a comic book that is being cancelled.
+
+The comic panel is the arena. On a **splash page** the whole city is open: rescue civilians, find long boxes and colour
+plates. Then the page is cut to a **tight panel**, and anything outside it gets erased. Survive eight pages and beat The Editor.
+
+## Play
+
+Run `builds/splash-page.x86_64`, or open the project in Godot and press F5.
+
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move | WASD or arrows | Left stick |
+| Leap | Shift, J or right click | A |
+| Ultimate | Space, K or left click | X |
+| Pause | Esc or P | Start |
+| Fullscreen | F11 | |
+
+Attacks are automatic. A level 5 power evolves the next time you open a long box, if you carry its matching gear.
+
+## Project layout
+
+- `core/defs.gd`: every hero, power, villain, page, Editor's Note and shop item. Balance changes go here.
+- `run/`: the game itself. `run.gd` owns the page loop and updates everything in a fixed order.
+- `shaders/`: the comic print. `panel.gdshaderinc` decides what is inked, and `post.gdshader` draws ink lines and CMYK.
+- `ui/`: title, cards, heads-up display, results.
+- `tools/`: scripts that generate the sprites, props, icons and audio.
+
+## Checks
+
+```sh
+# Every script compiles (strict typing is an error in this project)
+godot --headless --path . res://tests/compile.tscn
+
+# A bot plays a full run in about a minute and prints how it went. It never touches your save.
+godot --headless --path . res://run/run.tscn -- --bot --speed=14 --hero=halftone --printing=1
+```
+
+Heroes: `halftone`, `ampere`, `moth`, `granite`. Printing 1 to 5 sets the difficulty.
+
+Fonts: Bangers and Comic Neue, both under the SIL Open Font License (see `assets/fonts`). Everything else was generated for this project.
