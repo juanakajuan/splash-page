@@ -3,10 +3,12 @@ extends Node
 ##   tests/gallery.sh <out folder> [width] [height] [only,these,names]
 
 const SETTLE := 0.7
+const FAST_SCALE := 10.0
 
 var _out := ""
 var _only: PackedStringArray = []
 var _run: Run
+var _save_tasks: Array[int] = []
 
 
 func _ready() -> void:
@@ -28,6 +30,8 @@ func _ready() -> void:
 	await _menus()
 	await _pages()
 	await _interrupts()
+	for task: int in _save_tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
 	get_tree().quit()
 
 
@@ -39,8 +43,17 @@ func _any(ids: Array[String]) -> bool:
 	return ids.any(_wanted)
 
 
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds, true, false, true).timeout
+func _frames(count: int = 2) -> void:
+	for i: int in count:
+		await get_tree().process_frame
+
+
+## Advances scaled time (tweens and game timers) quickly without sleeping in real time.
+func _settle(seconds: float) -> void:
+	Engine.time_scale = FAST_SCALE
+	await get_tree().create_timer(seconds, true, false, false).timeout
+	Engine.time_scale = 1.0
+	await _frames(2)
 
 
 func _snap(id: String) -> void:
@@ -48,8 +61,11 @@ func _snap(id: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	var image := get_viewport().get_texture().get_image()
-	var err := image.save_png("%s/%s.png" % [_out, id])
-	print("GALLERY %s %s %s" % [id, image.get_size(), error_string(err)])
+	var path := "%s/%s.png" % [_out, id]
+	var task := WorkerThreadPool.add_task(func() -> void:
+		var err := image.save_png(path)
+		print("GALLERY %s %s %s" % [id, image.get_size(), error_string(err)]))
+	_save_tasks.append(task)
 
 
 func _menus() -> void:
@@ -57,7 +73,7 @@ func _menus() -> void:
 		return
 	var title := (load("res://ui/title.tscn") as PackedScene).instantiate() as Title
 	add_child(title)
-	await _wait(SETTLE)
+	await _frames(3)
 	await _snap("title")
 	var screens: Dictionary[String, Callable] = {
 		"heroes": title.show_heroes, "ultimate": title.show_ultimate.bind(&"granite"),
@@ -66,7 +82,10 @@ func _menus() -> void:
 	for id: String in screens:
 		if _wanted(id):
 			screens[id].call()
-			await _wait(SETTLE)
+			if id == "ultimate":
+				await _wait_video(title)
+			else:
+				await _frames(3)
 			await _snap(id)
 	for i: int in range(1, SettingsPanel.TABS.size()):
 		var id := "settings_" + SettingsPanel.TABS[i].to_lower()
@@ -74,17 +93,26 @@ func _menus() -> void:
 			title.show_settings()
 			var panel := title.find_children("*", "SettingsPanel", true, false)[0] as SettingsPanel
 			panel._show(i)
-			await _wait(SETTLE)
+			await _frames(3)
 			await _snap(id)
 	title.queue_free()
-	await _wait(0.1)
+	await _frames(1)
+
+
+func _wait_video(root: Node) -> void:
+	var players := root.find_children("*", "VideoStreamPlayer", true, false)
+	var player := players[0] as VideoStreamPlayer if players.size() == 1 else null
+	var deadline := Time.get_ticks_msec() + 2000
+	while player and player.stream_position <= 0.15 and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	await _frames(2)
 
 
 ## A fresh run on `page`, played by the bot, with a loadout that suits it.
 func _start(hero: StringName, page: int, plates: int) -> void:
 	if _run:
 		_run.queue_free()
-		await _wait(0.05)
+		await _frames(1)
 	get_tree().paused = false
 	Save.hero_id = hero
 	_run = (load("res://run/run.tscn") as PackedScene).instantiate() as Run
@@ -110,16 +138,31 @@ func _start(hero: StringName, page: int, plates: int) -> void:
 
 
 func _play(seconds: float) -> void:
-	Engine.time_scale = 3.0
-	await _wait(seconds / 3.0)
-	Engine.time_scale = 1.0
-	await _wait(0.2)
+	var canvas := _run.hud.get_node("Canvas") as HudCanvas
+	var steps := roundi(seconds / 0.05)
+	_run.set_process(false)
+	for i: int in steps:
+		_run._process(0.05)
+		_run.panel._process(0.05)
+		canvas._process(0.05)
+		if get_tree().paused:
+			get_tree().paused = false
+	_run.set_process(true)
+	await _frames(2)
+
+
+func _clear_banners() -> void:
+	var canvas := _run.hud.get_node("Canvas") as HudCanvas
+	canvas.title_age = 99.0
+	canvas.caption_age = 99.0
+	canvas.boss_age = 99.0
+	canvas.queue_redraw()
 
 
 func _pages() -> void:
 	if _any(["open", "early"]):
 		await _start(&"halftone", 1, 0)
-		await _wait(0.9)
+		await _play(0.9)
 		await _snap("open")
 		await _play(9.0)
 		await _snap("early")
@@ -127,10 +170,11 @@ func _pages() -> void:
 		await _start(&"ampere", 3, 1)
 		await _play(10.0)
 		_run.phase_left = 0.0
-		await _wait(1.6)
+		await _play(1.6)
 		await _snap("warning")
 		_run.phase_left = 0.0
-		await _wait(0.4)
+		await _play(0.05)
+		await _settle(0.8)
 		_run.phase_left = 25.0
 		await _play(7.0)
 		await _snap("tight")
@@ -143,7 +187,7 @@ func _pages() -> void:
 	if _any(["pins", "pins_pause"]):
 		await _start(&"halftone", 1, 1)
 		_run.set_process(false)
-		await _wait(3.0)
+		_clear_banners()
 		for kind: Pickups.Kind in Pickups.PINS:
 			_run.pickups.drop(kind, _run.hero.pos)
 		_run.pickups.drop(Pickups.Kind.AFTERSHOCK, _run.hero.pos)
@@ -153,6 +197,7 @@ func _pages() -> void:
 		await _step_drops(30)
 		await _snap("pins")
 		_run.hud.show_pause(func() -> void: pass, func() -> void: pass)
+		await _frames(2)
 		await _snap("pins_pause")
 	if _any(["drops", "drops_krak"]):
 		await _drops(false)
@@ -184,7 +229,7 @@ func _lineup() -> void:
 	_run.swarm._draw()
 	_run.hero.tick(0.0)
 	_run.fx.finish(0.0)
-	await _wait(0.2)
+	await _frames(2)
 	await _snap("lineup")
 
 
@@ -192,7 +237,7 @@ func _lineup() -> void:
 func _drops(collectors_edition: bool) -> void:
 	await _start(&"halftone", 1, 4)
 	_run.set_process(false)
-	await _wait(3.0)
+	_clear_banners()
 	for i: int in 36:
 		var value: float = [1.0, 1.0, 3.0, 8.0][i % 4]
 		_run.pickups.drop_scrap(_run.hero.pos + Vector2.from_angle(i * 0.7) * (3.6 + i * 0.16), value)
@@ -214,7 +259,7 @@ func _step_drops(frames: int) -> void:
 		_run.pickups.tick(1.0 / 60.0)
 		_run.hero.tick(0.0)
 		_run.fx.finish(1.0 / 60.0)
-		await get_tree().process_frame
+	await _frames(2)
 
 
 func _interrupts() -> void:
@@ -240,9 +285,9 @@ func _interrupts() -> void:
 	for id: String in screens:
 		if _wanted(id):
 			screens[id].call()
-			await _wait(SETTLE + 0.2)
+			await _settle(SETTLE + 0.2)
 			await _snap(id)
 	if _wanted("cut_in"):
 		hud.cut_in(func() -> void: pass)
-		await _wait(0.42)
+		await get_tree().create_timer(0.42, true, false, true).timeout
 		await _snap("cut_in")
