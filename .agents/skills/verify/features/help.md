@@ -23,5 +23,5 @@ Preconditions: Doctor passed on a fresh title screen.
 
 ## Gotchas
 
-Leaving the guide can write default settings. Check that the returned title
-still has no best-page record.
+Reading the guide writes no save or settings file. Check that the returned
+title still has no best-page record.

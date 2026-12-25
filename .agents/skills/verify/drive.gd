@@ -3,7 +3,9 @@ extends Node
 const START := "Start a new issue"
 const HERO := "Captain Halftone"
 const TRAINING := "Training Montage"
+const NUMBERS := "Damage numbers"
 const SAVE := "user://save.cfg"
+const SETTINGS := "user://settings.cfg"
 
 var proof := OS.get_environment("PROOF")
 var journey := ""
@@ -46,15 +48,14 @@ func _drive() -> void:
 			await _highlight()
 		"settings":
 			await _click("Settings")
-			await _see("Damage numbers: On", "defaults")
-			await _click("Damage numbers: On")
-			await _see("Damage numbers: Off", "changed")
+			await _turn_off_numbers()
 			await _click("Back")
 			await _see(START, "returned")
-			_check_save("settings", "numbers", false)
+			_check_file(SETTINGS, "gameplay", "numbers", false)
 		"reload":
 			await _click("Settings")
-			await _see("Damage numbers: Off", "restored")
+			await _click("Gameplay")
+			await _see_setting(NUMBERS, "Off", "restored")
 			await _key(KEY_ESCAPE)
 			await _see(START, "returned")
 		"shop":
@@ -75,7 +76,7 @@ func _drive() -> void:
 				await _click(HERO)
 			await tree.scene_changed
 			await _arena()
-			_check_save("progress", "seen_intro", true)
+			_check_file(SAVE, "progress", "seen_intro", true)
 			if journey == "issue":
 				await _issue()
 		_:
@@ -203,16 +204,17 @@ func _playback() -> void:
 func _issue() -> void:
 	await _key(KEY_P)
 	await _see("TO BE CONTINUED...", "pause")
-	await _click("Damage numbers: On")
-	await _see("Damage numbers: Off", "changed")
+	await _turn_off_numbers()
 	await _click("Back to the action")
 	await _arena()
-	_check_save("settings", "numbers", false)
+	_check_file(SETTINGS, "gameplay", "numbers", false)
 	await _key(KEY_ESCAPE)
-	await _see("Damage numbers: Off", "pause-again")
+	await _see("TO BE CONTINUED...", "pause-again")
+	await _click("Gameplay")
+	await _see_setting(NUMBERS, "Off", "retained")
 	await _click("End this issue")
 	await _see("CANCELLED!", "results")
-	_check_save("progress", "best_page", 1)
+	_check_file(SAVE, "progress", "best_page", 1)
 	await _click("Next issue")
 	await tree.scene_changed
 	await _arena()
@@ -225,6 +227,13 @@ func _issue() -> void:
 	await _see(START, "returned")
 	await _click("Comic shop")
 	await _see("THE COMIC SHOP", "post-issue-shop")
+
+
+func _turn_off_numbers() -> void:
+	await _click("Gameplay")
+	await _see_setting(NUMBERS, "On", "defaults")
+	_click_button(_setting(NUMBERS), NUMBERS)
+	await _see_setting(NUMBERS, "Off", "changed")
 
 
 func _arena() -> void:
@@ -243,6 +252,15 @@ func _button(text: String) -> Button:
 			var card := button as CoverCard
 			if button.text == text or (card and card.title == text):
 				return button
+	return null
+
+
+## The stepper beside a setting's label on the open tab.
+func _setting(text: String) -> Stepper:
+	for node: Node in tree.root.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label and label.is_visible_in_tree() and label.text == text:
+			return label.get_parent().get_child(label.get_index() + 1) as Stepper
 	return null
 
 
@@ -267,9 +285,21 @@ func _see(text: String, name: String) -> void:
 	await _snap(name)
 
 
+func _see_setting(text: String, value: String, name: String) -> void:
+	await _see(text, name)
+	var stepper := _setting(text)
+	if not stepper or stepper.text != "<   %s   >" % value:
+		_fail("Expected %s to be %s" % [text, value])
+		return
+	print("VERIFY setting ", text, " = ", value)
+
+
 func _click(text: String) -> void:
 	await tree.process_frame
-	var button := _button(text)
+	_click_button(_button(text), text)
+
+
+func _click_button(button: Button, text: String) -> void:
 	if not button:
 		_fail("No enabled button " + text)
 		return
@@ -312,20 +342,20 @@ func _snap(name: String) -> void:
 
 
 func _check_shop(coins: int, rank: int) -> void:
-	_check_save("progress", "coins", coins)
-	_check_save("shop", "training", rank)
+	_check_file(SAVE, "progress", "coins", coins)
+	_check_file(SAVE, "shop", "training", rank)
 	var card := _button(TRAINING) as CoverCard
 	if not card or card.pips_full != rank or card.masthead != ("60" if rank == 0 else "96"):
 		_fail("Training Montage price or rank mismatch")
 
 
-func _check_save(section: String, key: String, expected: Variant) -> void:
+func _check_file(path: String, section: String, key: String, expected: Variant) -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE) != OK or not cfg.has_section_key(section, key) or \
+	if cfg.load(path) != OK or not cfg.has_section_key(section, key) or \
 			not is_same(cfg.get_value(section, key), expected):
-		_fail("Unexpected save value for " + key)
+		_fail("Unexpected value for %s in %s" % [key, path])
 		return
-	print("VERIFY saved ", section, "/", key, " = ", expected)
+	print("VERIFY saved ", path, " ", section, "/", key, " = ", expected)
 
 
 func _fail(reason: String) -> void:

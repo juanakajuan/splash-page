@@ -11,22 +11,25 @@ Players can turn off damage numbers from the title or while an issue is paused.
 ## How to get to it (user POV)
 
 Choose **Settings** at the title, or press **P** or **Escape** in an issue.
-Click **Damage numbers: On**.
+Open the **Gameplay** tab. Click the **On** switch beside **Damage numbers**.
 
 ## Driving it with verify
 
 Preconditions: Doctor passed. Each entry starts with the default On value.
 
-- **Title and restart.** Run `.agents/skills/verify/verify settings`. Expect On,
-  then Off, then the title after Back. Read `numbers=false` in `settings.cfg`.
-  The automatic second launch must show Off in `reload-02-restored.png`
-  before Escape returns to the title.
+- **Title and restart.** Run `.agents/skills/verify/verify settings`. The
+  Gameplay tab must show On, then Off, then the title after Back. Read
+  `numbers=false` under `[gameplay]` in `settings-settings.cfg`. The automatic
+  second launch opens the same tab and must show Off in
+  `reload-02-restored.png` before Escape returns to the title.
 - **In game.** Run `.agents/skills/verify/verify issue`. P opens the pause
-  panel. The toggle changes to Off. After Back to the action, check the save
-  log and the second pause via Escape. Both must retain Off.
+  panel. The switch on the Gameplay tab changes to Off. After Back to the
+  action, read `numbers=false` in `issue-settings.cfg`. Escape pauses again,
+  and the Gameplay tab must still show Off in `issue-09-retained.png`.
 
 ## Gotchas
 
-The label changes before leaving the menu writes the preference. A screenshot
-of the toggle alone cannot prove persistence. These checks cover the preference,
+Settings always opens on the Display tab. The game keeps preferences in
+`settings.cfg`, apart from progress in `save.cfg`. The switch changes before
+leaving the menu writes the preference. A screenshot of the switch alone cannot prove persistence. These checks cover the preference,
 not combat text drawn during a hit.
