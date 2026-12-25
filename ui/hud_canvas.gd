@@ -214,14 +214,14 @@ func _abilities() -> void:
 		else:
 			draw_colored_polygon(pts, Defs.ORANGE)
 	draw_texture_rect(Defs.icon(&"ult"), Rect2(at - Vector2(34, 34), Vector2(68, 68)), false, Color.WHITE if full else Color(1, 1, 1, 0.75))
-	_text(Look.TITLE, at + Vector2(-60, 70), "SPACE!" if full else "%d%%" % int(run.hero.ult * 100.0), 26, Defs.YELLOW if full else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120)
+	_text(Look.TITLE, at + Vector2(-60, 70), Settings.key_name(&"ult").to_upper() + "!" if full else "%d%%" % int(run.hero.ult * 100.0), 26, Defs.YELLOW if full else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	var leap_at := at + Vector2(-112, 16)
 	var wait := clampf(run.hero.leap_wait / Hero.LEAP_COOLDOWN, 0.0, 1.0)
 	draw_circle(leap_at + Vector2(3, 4), 36, Defs.INK)
 	draw_circle(leap_at, 35, Defs.INK)
 	draw_circle(leap_at, 32, Defs.CYAN if wait <= 0.0 else Color("3a3450"))
 	draw_texture_rect(Defs.icon(&"leap"), Rect2(leap_at - Vector2(23, 23), Vector2(46, 46)), false, Color(1, 1, 1, 1.0 - wait * 0.7))
-	_text(Look.TITLE, leap_at + Vector2(-50, 54), "SHIFT", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100)
+	_text(Look.TITLE, leap_at + Vector2(-50, 54), Settings.key_name(&"leap").to_upper(), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100)
 
 
 func _boss_bar() -> void:

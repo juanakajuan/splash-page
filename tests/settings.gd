@@ -1,0 +1,62 @@
+extends Node
+## Checks the options against a throwaway save folder: tests/settings.sh
+
+var _bad := 0
+
+
+func _ready() -> void:
+	# The script left a save from before options had their own file, with quiet music and fullscreen off.
+	var now := Settings.now
+	_check("old volume is kept", is_equal_approx(now.music_volume, 0.25))
+	_check("old fullscreen switch is not", now.window_mode == Settings.WindowMode.FULLSCREEN)
+	_check("master starts at half", is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(0)), 0.5))
+	Settings.reset()
+	now = Settings.now
+	_check("other volumes start full", now.music_volume == 1.0 and now.sfx_volume == 1.0 and now.ui_volume == 1.0)
+	_check("v-sync starts off", not now.vsync)
+
+	_check("bind leap to Q", Settings.rebind(&"leap", _key(KEY_Q)) and Settings.key_name(&"leap") == "Q")
+	_check("Q leaps, Shift does not", _key(KEY_Q).is_action(&"leap") and not _key(KEY_SHIFT).is_action(&"leap"))
+	_check("gamepad still leaps", InputMap.action_get_events(&"leap").any(func(e: InputEvent) -> bool: return e is InputEventJoypadButton))
+	Settings.rebind(&"reroll", _key(KEY_Q))
+	_check("taking a last key swaps", Settings.key_name(&"reroll") == "Q" and Settings.key_name(&"leap") == "R")
+
+	now.vsync = true
+	now.fps_limit = 144
+	now.master_volume = 0.3
+	Settings.store()
+	Settings.now = Settings.Values.new()
+	Settings._set_codes(&"leap", Settings._default_keys[&"leap"])
+	Settings._load()
+	now = Settings.now
+	_check("options survive a restart", now.vsync and now.fps_limit == 144 and is_equal_approx(now.master_volume, 0.3))
+	_check("keys survive a restart", Settings.key_name(&"leap") == "R")
+
+	var broken := ConfigFile.new()
+	broken.set_value("display", "window_mode", 99)
+	broken.set_value("display", "fps_limit", 7)
+	broken.set_value("audio", "master", "loud")
+	broken.set_value("keys", "leap", PackedStringArray(["nonsense"]))
+	broken.save(Settings.PATH)
+	Settings.now = Settings.Values.new()
+	Settings._load()
+	now = Settings.now
+	_check("a broken file is survivable", now.window_mode == Settings.WindowMode.WINDOWED and now.fps_limit == 0 and now.master_volume == 0.5 and Settings.key_name(&"leap") == "R")
+
+	Settings.reset()
+	_check("reset brings keys back", Settings.key_name(&"leap") == "Shift" and Settings.key_name(&"reroll") == "R")
+	print("SETTINGS bad=", _bad)
+	get_tree().quit(_bad)
+
+
+func _key(code: Key) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	return e
+
+
+func _check(what: String, ok: bool) -> void:
+	if not ok:
+		_bad += 1
+		print("BAD ", what)

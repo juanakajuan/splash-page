@@ -13,16 +13,17 @@ var _track: StringName = &""
 var _run_mix: AudioStreamSynchronized
 var _tension := 0.0
 var _tension_goal := 0.0
+## True while the game is silent because the player is in another window.
+var _muted := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for bus: String in ["Music", "SFX"] as Array[String]:
+	for bus: String in ["Music", "SFX", "UI"] as Array[String]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	for i: int in VOICES:
 		var v := AudioStreamPlayer.new()
-		v.bus = &"SFX"
 		add_child(v)
 		_voices.append(v)
 	_music = AudioStreamPlayer.new()
@@ -39,8 +40,23 @@ func _ready() -> void:
 
 
 func apply_volume() -> void:
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Music"), linear_to_db(maxf(Save.music_volume, 0.0001) * 0.7))
-	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"SFX"), linear_to_db(maxf(Save.sfx_volume, 0.0001)))
+	_set_bus(&"Master", Settings.now.master_volume)
+	_set_bus(&"Music", Settings.now.music_volume * 0.7)
+	_set_bus(&"SFX", Settings.now.sfx_volume)
+	_set_bus(&"UI", Settings.now.ui_volume)
+
+
+func _set_bus(bus: StringName, volume: float) -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(maxf(volume, 0.0001)))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Settings.now.mute_unfocused:
+		_muted = true
+		AudioServer.set_bus_mute(0, true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and _muted:
+		_muted = false
+		AudioServer.set_bus_mute(0, false)
 
 
 ## Plays a sound. Repeats of the same sound closer than `gap` ms are dropped.
@@ -58,6 +74,7 @@ func play(id: StringName, volume_db: float = 0.0, pitch: float = 1.0, gap: int =
 	var v := _voices[_next]
 	_next = (_next + 1) % VOICES
 	v.stream = stream
+	v.bus = &"UI" if id.begins_with("ui_") else &"SFX"
 	v.volume_db = volume_db
 	v.pitch_scale = pitch * randf_range(1.0 - wobble, 1.0 + wobble)
 	v.play()

@@ -17,11 +17,13 @@ Run `builds/splash-page.x86_64`, or open the project in Godot and press F5.
 | Pause | Esc or P | Start |
 | Fullscreen | F11 | |
 
+Keyboard and mouse controls can be changed under Settings, along with display, audio and gameplay options.
 Attacks are automatic. A level 5 power evolves the next time you open a long box, if you carry its matching gear.
 
 ## Project layout
 
 - `core/defs.gd`: every hero, power, villain, page, Editor's Note and shop item. Balance changes go here.
+- `core/settings.gd`: every option, its default, and how it is applied. `ui/settings_panel.gd` is the screen.
 - `run/`: the game itself. `run.gd` owns the page loop and updates everything in a fixed order.
 - `shaders/`: the comic print. `panel.gdshaderinc` decides what is inked, and `post.gdshader` draws ink lines and CMYK.
 - `ui/`: title, cards, heads-up display, results.
@@ -32,6 +34,9 @@ Attacks are automatic. A level 5 power evolves the next time you open a long box
 ```sh
 # Every script compiles (strict typing is an error in this project)
 godot --headless --path . res://tests/compile.tscn
+
+# Options: defaults, saving, key changes. Uses a throwaway save folder
+tests/settings.sh
 
 # Photographs every screen at 4K, off screen (needs gamescope). Add a width, a height or shot names to narrow it down.
 tests/gallery.sh /tmp/gallery

@@ -24,7 +24,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _run and _screen == null and not _run.bot and not OS.has_feature("editor"):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Settings.now.pause_unfocused and _run and _screen == null and not _run.bot and not OS.has_feature("editor"):
 		_run.pause_game()
 
 
@@ -189,15 +189,13 @@ func show_pause(resume: Callable, quit: Callable) -> void:
 	var p := PanelContainer.new()
 	var v := Look.column(14)
 	v.add_child(Look.label("TO BE CONTINUED...", 54, Defs.RED))
-	v.add_child(Look.settings())
+	v.add_child(SettingsPanel.new())
 	var go := func() -> void:
-		Save.store()
 		_close()
 		resume.call()
 	var b := Look.button("Back to the action", go, 520)
 	v.add_child(b)
 	v.add_child(Look.button("End this issue", func() -> void:
-		Save.store()
 		_close()
 		quit.call(), 520))
 	p.add_child(v)

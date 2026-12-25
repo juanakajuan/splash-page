@@ -234,9 +234,9 @@ func _begin_page(number: int) -> void:
 		after(6.0, func() -> void: _enter_boss(&"primate" if page < 7 else &"tyrant", 0.3 + 0.06 * page))
 	_enter(Phase.SPLASH, (FIRST_SPLASH if page == 1 else SPLASH_TIME) * note.splash * note.pace)
 	if page == 1 and Save.best_page < 3:
-		after(1.6, func() -> void: hud.caption("Attacks are automatic. Move with WASD or the arrow keys."))
+		after(1.6, func() -> void: hud.caption("Attacks are automatic. Move with %s or the left stick." % Settings.steer_names()))
 		after(7.0, func() -> void: hud.caption("Somebody needs help! Follow the cyan arrow and stand close to rescue them."))
-		after(14.0, func() -> void: hud.caption("SHIFT leaps over trouble. SPACE is your ultimate, once it's charged."))
+		after(14.0, func() -> void: hud.caption("%s leaps over trouble. %s is your ultimate, once it's charged." % [Settings.key_name(&"leap").to_upper(), Settings.key_name(&"ult").to_upper()]))
 
 
 func _enter(next: Phase, length: float) -> void:

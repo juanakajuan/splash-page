@@ -53,7 +53,7 @@ func _snap(id: String) -> void:
 
 
 func _menus() -> void:
-	if not _any(["title", "heroes", "ultimate", "shop", "help", "settings"]):
+	if not _any(["title", "heroes", "ultimate", "shop", "help", "settings", "settings_audio", "settings_gameplay", "settings_controls"]):
 		return
 	var title := (load("res://ui/title.tscn") as PackedScene).instantiate() as Title
 	add_child(title)
@@ -66,6 +66,14 @@ func _menus() -> void:
 	for id: String in screens:
 		if _wanted(id):
 			screens[id].call()
+			await _wait(SETTLE)
+			await _snap(id)
+	for i: int in range(1, SettingsPanel.TABS.size()):
+		var id := "settings_" + SettingsPanel.TABS[i].to_lower()
+		if _wanted(id):
+			title.show_settings()
+			var panel := title.find_children("*", "SettingsPanel", true, false)[0] as SettingsPanel
+			panel._show(i)
 			await _wait(SETTLE)
 			await _snap(id)
 	title.queue_free()

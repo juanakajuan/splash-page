@@ -27,7 +27,7 @@ func tick(delta: float, hero: Vector2, facing: Vector2, foe_at: Vector2, wide: b
 	_at = _at.lerp(hero + facing * 1.3 + (gap * 0.3).limit_length(5.0), 1.0 - exp(-delta * 6.0))
 	_distance = lerpf(_distance, 41.0 if wide else 38.0 + clampf(gap.length() - 6.0, 0.0, 7.0), 1.0 - exp(-delta * 1.8))
 	_shake = maxf(_shake - delta * 2.4, 0.0)
-	var power := _shake * _shake * Save.shake
+	var power := _shake * _shake * Settings.now.shake
 	var jolt := Vector3(sin(_time * 71.0), sin(_time * 83.0 + 1.0), 0.0) * power * 0.75
 	position = Vector3(_at.x, 0, _at.y)
 	camera.position = Vector3(0, sin(PITCH), cos(PITCH)) * _distance + jolt
