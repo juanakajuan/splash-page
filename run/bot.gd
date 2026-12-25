@@ -1,6 +1,7 @@
 class_name Bot
 extends RefCounted
-## Plays the game by itself for balance checks: godot --path . res://run/run.tscn -- --bot
+## Plays the game by itself for balance checks: godot --headless --fixed-fps 20 --path . res://run/run.tscn -- --bot
+## --speed is for watching. Headless it only sleeps between frames, and past 0.05 seconds a frame the run slows down again.
 
 var _run: Run
 var _log: Array[String] = []
