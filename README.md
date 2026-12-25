@@ -20,6 +20,18 @@ Run `builds/splash-page.x86_64`, or open the project in Godot and press F5.
 Keyboard and mouse controls can be changed under Settings, along with display, audio and gameplay options.
 Attacks are automatic. A level 5 power evolves the next time you open a comic stash, if you carry its matching gear.
 
+## Special drops
+
+Look for pink rings. Your 12th KO and every elite drop a **pin**. Walk close to collect it.
+Pins stack for the rest of the issue without taking a gear slot. Pause to review their effects.
+
+- **Aftershock** adds 0.8 metres to your landing radius and 12 base damage per pin.
+- **Second Wind** heals 2 HP per pin every 20 KOs.
+- **Live Wire** charges your ultimate by 4% per pin when you leap.
+
+Other KOs have a 0.8% chance to drop an instant boost. **Ink Rush** pulls in all loose ink.
+**Flash Cell** adds 30% ultimate charge.
+
 ## Project layout
 
 - `core/defs.gd`: every hero, power, villain, page, Editor's Note and shop item. Balance changes go here.
@@ -34,6 +46,9 @@ Attacks are automatic. A level 5 power evolves the next time you open a comic st
 ```sh
 # Every script compiles (strict typing is an error in this project)
 godot --headless --path . res://tests/compile.tscn
+
+# Pin drops, stacking, combat effects and instant boosts
+godot --headless --audio-driver Dummy res://tests/drops.tscn -- --bot
 
 # Options: defaults, saving, key changes. Uses a throwaway save folder
 tests/settings.sh

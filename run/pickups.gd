@@ -1,9 +1,13 @@
 class_name Pickups
 extends Node3D
-## Comic scraps (worth ink, which is experience), coins, hot dogs, comic stashes and fan mail.
+## Comic scraps (worth ink, which is experience), coins, hot dogs, comic stashes fan mail, pins and instant boosts.
 ## Fan mail comes from rescued civilians and holds the same upgrades as a comic stash.
 
-enum Kind { INK, COIN, HOTDOG, BOX, MAIL }
+enum Kind { INK, COIN, HOTDOG, BOX, MAIL, AFTERSHOCK, SECOND_WIND, LIVE_WIRE, INK_RUSH, FLASH_CELL }
+
+const PINS: Array[Kind] = [Kind.AFTERSHOCK, Kind.SECOND_WIND, Kind.LIVE_WIRE]
+const SPECIAL_CHANCE := 0.008
+const FIRST_PIN_KILL := 12
 
 const INK_CAP := 420
 const STRIDE := 16
@@ -15,9 +19,13 @@ const KRAK_WAIT := 0.6
 const MAIL_HOLD := 1.2
 const MAIL_FALL := 0.3
 const MAIL_HEIGHT := 4.0
-const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox", Kind.MAIL: &"agent"}
+const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox", Kind.MAIL: &"agent",
+	Kind.AFTERSHOCK: &"tectonic", Kind.SECOND_WIND: &"heart", Kind.LIVE_WIRE: &"bolt",
+	Kind.INK_RUSH: &"magnet", Kind.FLASH_CELL: &"battery"}
 ## Width in metres.
-const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1, Kind.MAIL: 1.9}
+const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1, Kind.MAIL: 1.9,
+	Kind.AFTERSHOCK: 1.9, Kind.SECOND_WIND: 1.9, Kind.LIVE_WIRE: 1.9,
+	Kind.INK_RUSH: 1.6, Kind.FLASH_CELL: 1.6}
 
 
 class Item:
@@ -91,12 +99,13 @@ func drop(kind: Kind, at: Vector2) -> void:
 	item.node = s
 
 
-func spots(kind: Kind) -> Array[Vector2]:
-	var out: Array[Vector2] = []
-	for i: Item in items:
-		if i.kind == kind:
-			out.append(i.pos)
-	return out
+func drop_special(at: Vector2, elite: bool, kills: int) -> void:
+	if elite or kills == FIRST_PIN_KILL:
+		# Leave the elite's stash visible beside the pin.
+		var offset := Vector2(-2.3 if at.x > 0.0 else 2.3, 0.0) if elite else Vector2.ZERO
+		drop(PINS[randi() % PINS.size()], at + offset)
+	elif randf() < SPECIAL_CHANCE:
+		drop(Kind.INK_RUSH if randf() < 0.5 else Kind.FLASH_CELL, at)
 
 
 func _add(kind: Kind, at: Vector2) -> Item:
@@ -144,11 +153,12 @@ func tick(delta: float) -> void:
 			item.phase += delta
 			var fall := maxf(1.0 - pow(item.age / MAIL_FALL, 2.0), 0.0) * MAIL_HEIGHT if item.kind == Kind.MAIL else 0.0
 			item.node.position = Vector3(item.pos.x, 0.9 + fall + sin(item.phase * 3.5) * 0.12, item.pos.y)
-			var big := item.kind == Kind.BOX or item.kind == Kind.MAIL
+			var special := item.kind in PINS or item.kind == Kind.INK_RUSH or item.kind == Kind.FLASH_CELL
+			var big := item.kind == Kind.BOX or item.kind == Kind.MAIL or special
 			var size := 2.6 if big else 1.1
 			_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(item.pos.x, 0.035, item.pos.y), 0.0, Vector2(size, size * 0.6) * 0.7, Color.BLACK, 0.0)
 			if big:
-				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Defs.YELLOW, 0.0)
+				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Defs.MAGENTA if special else Defs.YELLOW, 0.0)
 	items.resize(keep)
 	_ink_count = n
 	_drops.multimesh.buffer = _data
@@ -198,5 +208,23 @@ func _collect(item: Item) -> void:
 			_run.open_box(false)
 		Kind.MAIL:
 			_run.open_box(true)
+		Kind.AFTERSHOCK, Kind.SECOND_WIND, Kind.LIVE_WIRE:
+			var pins := _run.hero.pins
+			pins[item.kind] = pins.get(item.kind, 0) + 1
+			_announce(item.kind, _run.hero.pin_description(item.kind))
+		Kind.INK_RUSH:
+			for scrap: Item in items:
+				if scrap.kind == Kind.INK:
+					scrap.pulled = true
+			_announce(item.kind, "Ink Rush!  Collect all loose ink")
+		Kind.FLASH_CELL:
+			_run.hero.charge(0.3)
+			_announce(item.kind, "Flash Cell!  +30% ultimate charge")
 	if item.node:
 		item.node.queue_free()
+
+
+func _announce(kind: Kind, message: String) -> void:
+	Sfx.play(&"coin", -4.0, 1.4)
+	_run.fx.ring(_run.hero.pos, 3.5, Defs.MAGENTA)
+	_run.hud.show_drop(ICONS[kind], message)

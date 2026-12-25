@@ -27,6 +27,8 @@ var ult := 0.0
 var powers: Dictionary[StringName, int] = {}
 var gear: Dictionary[StringName, int] = {}
 var plates: Dictionary[StringName, bool] = {}
+var pins: Dictionary[Pickups.Kind, int] = {}
+var _wind_kills := 0
 var revives := 0
 var stats := PackedFloat32Array()
 var steer := Vector2.ZERO
@@ -138,9 +140,33 @@ func hurt(amount: float, pierce_armor: bool = false) -> void:
 			died.emit()
 
 
+func pin_description(kind: Pickups.Kind) -> String:
+	var count := pins[kind]
+	match kind:
+		Pickups.Kind.AFTERSHOCK:
+			return "Aftershock  -  Wider landings, +%d damage" % (12 * count)
+		Pickups.Kind.SECOND_WIND:
+			return "Second Wind  -  Heal %d HP every 20 KOs" % (2 * count)
+		Pickups.Kind.LIVE_WIRE:
+			return "Live Wire  -  +%d%% ultimate per leap" % (4 * count)
+	return ""
+
+
+func on_kill() -> void:
+	if not alive or not pins.has(Pickups.Kind.SECOND_WIND):
+		return
+	_wind_kills += 1
+	if _wind_kills >= 20:
+		_wind_kills = 0
+		heal(2.0 * pins[Pickups.Kind.SECOND_WIND])
+		_run.fx.ring(pos, 1.6, Defs.GREEN)
+
+
 func leap() -> void:
 	if leap_wait > 0.0 or _leap > 0.0:
 		return
+	if pins.has(Pickups.Kind.LIVE_WIRE):
+		charge(0.04 * pins[Pickups.Kind.LIVE_WIRE])
 	_leap = LEAP_TIME
 	leap_wait = LEAP_COOLDOWN / (1.0 + stats[Defs.Stat.HASTE] * 0.5)
 	_leap_dir = steer.normalized() if steer.length_squared() > 0.05 else facing
@@ -185,9 +211,11 @@ func tick(delta: float) -> void:
 
 
 func _land() -> void:
-	_run.fx.ring(pos, 2.8, Defs.PAPER, 0.3)
-	for f: Foe in _run.swarm.in_circle(pos, 2.8):
-		_run.swarm.hurt(f, LEAP_DAMAGE * (1.0 + stats[Defs.Stat.MIGHT]), (f.pos - pos).normalized() * 9.0)
+	var stacks: int = pins.get(Pickups.Kind.AFTERSHOCK, 0)
+	var radius := 2.8 + 0.8 * stacks
+	_run.fx.ring(pos, radius, Defs.MAGENTA if stacks > 0 else Defs.PAPER, 0.3)
+	for f: Foe in _run.swarm.in_circle(pos, radius):
+		_run.swarm.hurt(f, (LEAP_DAMAGE + 12.0 * stacks) * (1.0 + stats[Defs.Stat.MIGHT]), (f.pos - pos).normalized() * 9.0)
 	pos = _run.city.resolve(pos, RADIUS)
 
 

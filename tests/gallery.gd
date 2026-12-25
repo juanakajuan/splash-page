@@ -140,6 +140,20 @@ func _pages() -> void:
 		await _snap("crowd")
 	if _wanted("lineup"):
 		await _lineup()
+	if _any(["pins", "pins_pause"]):
+		await _start(&"halftone", 1, 1)
+		_run.set_process(false)
+		await _wait(3.0)
+		for kind: Pickups.Kind in Pickups.PINS:
+			_run.pickups.drop(kind, _run.hero.pos)
+		_run.pickups.drop(Pickups.Kind.AFTERSHOCK, _run.hero.pos)
+		_run.pickups.drop(Pickups.Kind.INK_RUSH, _run.hero.pos + Vector2(-5, 1))
+		_run.pickups.drop(Pickups.Kind.FLASH_CELL, _run.hero.pos + Vector2(5, 1))
+		_run.pickups.drop(Pickups.Kind.LIVE_WIRE, _run.hero.pos + Vector2(1, -5))
+		await _step_drops(30)
+		await _snap("pins")
+		_run.hud.show_pause(func() -> void: pass, func() -> void: pass)
+		await _snap("pins_pause")
 	if _any(["drops", "drops_krak"]):
 		await _drops()
 	for id: StringName in [&"primate", &"tyrant", &"editor"] as Array[StringName]:

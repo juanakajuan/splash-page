@@ -11,6 +11,9 @@ const FACES: Dictionary[StringName, Rect2] = {
 }
 
 var run: Run
+var drop_icon: Texture2D
+var drop_message := ""
+var drop_left := 0.0
 var caption_text := ""
 var caption_icon: Texture2D
 var caption_age := 99.0
@@ -31,6 +34,7 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		queue_redraw()
 		return
+	drop_left -= delta
 	caption_age += delta
 	title_age += delta
 	boss_age += delta
@@ -52,6 +56,7 @@ func _draw() -> void:
 	_clock()
 	_counters()
 	_loadout()
+	_pins()
 	_abilities()
 	_boss_bar()
 	if not get_tree().paused:
@@ -198,6 +203,21 @@ func _loadout() -> void:
 				draw_rect(Rect2(r.position.x, y + side, side, strip), Defs.INK)
 				_text(Look.TITLE, Vector2(r.position.x, r.end.y - 3), "LEVEL %d" % level, 18 if line == 0 else 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, side, 0)
 			i += 1
+
+
+func _pins() -> void:
+	var x := 20.0
+	var y := size.y - 220.0
+	for kind: Pickups.Kind in run.hero.pins:
+		_slab(Rect2(x, y, 44, 44), Defs.MAGENTA, 4, 3)
+		draw_texture_rect(Defs.icon(Pickups.ICONS[kind]), Rect2(x + 4, y + 2, 38, 38), false)
+		_text(Look.TITLE, Vector2(x + 29, y + 45), "x%d" % run.hero.pins[kind], 21, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+		x += 58
+	if drop_left > 0.0 and not get_tree().paused:
+		var w := Look.BODY.get_string_size(drop_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		_slab(Rect2(x, y, w + 70, 44), Defs.PAPER, 5, 3)
+		draw_texture_rect(drop_icon, Rect2(x + 6, y + 1, 42, 42), false)
+		draw_string(Look.BODY, Vector2(x + 54, y + 30), drop_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Defs.INK)
 
 
 func _abilities() -> void:

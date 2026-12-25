@@ -28,6 +28,12 @@ func _notification(what: int) -> void:
 		_run.pause_game()
 
 
+func show_drop(icon: StringName, message: String) -> void:
+	_canvas.drop_icon = Defs.icon(icon)
+	_canvas.drop_message = message
+	_canvas.drop_left = 3.5
+
+
 ## `icon` is drawn after the text, as the picture of what it talks about.
 func caption(text: String, editor: bool = false, icon: Texture2D = null) -> void:
 	_canvas.caption_text = text
@@ -219,7 +225,21 @@ func show_pause(resume: Callable, quit: Callable) -> void:
 		_close()
 		quit.call(), 520))
 	p.add_child(v)
-	Look.centred(root, p)
+	var panels := Look.row(28)
+	panels.add_child(p)
+	if not _run.hero.pins.is_empty():
+		var card := PanelContainer.new()
+		card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var list := Look.column()
+		list.add_child(Look.label("Pins this issue", 38, Defs.MAGENTA))
+		for kind: Pickups.Kind in _run.hero.pins:
+			var row := Look.row(8)
+			row.add_child(Look.picture(Pickups.ICONS[kind], 44))
+			row.add_child(Look.label(_run.hero.pin_description(kind), 24, Defs.INK, false))
+			list.add_child(row)
+		card.add_child(list)
+		panels.add_child(card)
+	Look.centred(root, panels)
 	_focus(b)
 	var back := EscapeListener.new()
 	back.action = go

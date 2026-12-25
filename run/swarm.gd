@@ -167,6 +167,8 @@ func _die(f: Foe, knock: Vector2) -> void:
 		_run.pickups.drop(Pickups.Kind.COIN, f.pos)
 	elif randf() < 0.006:
 		_run.pickups.drop(Pickups.Kind.HOTDOG, f.pos)
+	_run.hero.on_kill()
+	_run.pickups.drop_special(f.pos, f.elite, kills)
 	for i: int in f.boxes:
 		_run.pickups.drop(Pickups.Kind.BOX, f.pos + Vector2.from_angle(i * 2.4) * (i * 1.6))
 	if f.def.brain == Defs.Brain.HOP and not f.small:
