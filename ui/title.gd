@@ -33,7 +33,6 @@ func _process(_delta: float) -> void:
 
 
 func _back() -> void:
-	Save.store()
 	for c: Node in _page.get_children():
 		c.queue_free()
 	_page.visible = false
@@ -136,7 +135,7 @@ func show_ultimate(id: StringName) -> void:
 	var words := Look.label(def.ult_blurb, 26, Defs.INK, false)
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	inner.add_child(words)
-	inner.add_child(Look.label("Beat villains and rescue civilians to charge it, then press SPACE, or X on a gamepad", 24, Defs.BLUE))
+	inner.add_child(Look.label("Beat villains and rescue civilians to charge it, then press %s, or X on a gamepad" % Settings.key_name(&"ult").to_upper(), 24, Defs.BLUE))
 	frame.add_child(inner)
 	v.add_child(frame)
 	var bottom := Look.row(20)
@@ -197,7 +196,7 @@ func show_settings() -> void:
 	var p := PanelContainer.new()
 	var inner := Look.column(16)
 	inner.add_child(Look.label("SETTINGS", 60, Defs.RED))
-	inner.add_child(Look.settings())
+	inner.add_child(SettingsPanel.new())
 	var b := Look.button("Back", _back, 520)
 	inner.add_child(b)
 	p.add_child(inner)
@@ -222,13 +221,18 @@ func show_help() -> void:
 	tips.add_child(_tip(&"villains", "Editor's Notes", "They change the next page. Each one has a catch."))
 	tips.add_child(_tip(&"ult", "Ultimate", "Fills up as you fight. Let it go when the page gets crowded."))
 	inner.add_child(tips)
-	inner.add_child(Look.label("MOVE  WASD / arrows / left stick      LEAP  Shift / A      ULTIMATE  Space / X      PAUSE  Esc / Start", 26, Defs.BLUE))
+	inner.add_child(Look.label(_keys(), 26, Defs.BLUE))
 	var b := Look.button("Back", _back, 300)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	inner.add_child(b)
 	p.add_child(inner)
 	v.add_child(p)
 	b.grab_focus.call_deferred()
+
+
+func _keys() -> String:
+	return "MOVE  %s / left stick      LEAP  %s / A      ULTIMATE  %s / X      PAUSE  %s / Start" % [
+		Settings.steer_names(), Settings.key_name(&"leap"), Settings.key_name(&"ult"), Settings.key_name(&"pause")]
 
 
 func _tip(icon: StringName, heading: String, text: String) -> HBoxContainer:

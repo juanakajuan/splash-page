@@ -141,7 +141,7 @@ func debris(pos: Vector3, colour: Color, amount: int, force: float) -> void:
 
 
 func number(pos: Vector3, amount: float, crit: bool) -> void:
-	if not Save.numbers:
+	if not Settings.now.numbers:
 		return
 	var l := _numbers[_number_next]
 	_number_age[_number_next] = 0.0

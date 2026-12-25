@@ -22,6 +22,10 @@ func _ready() -> void:
 	Save.hero_id = hero
 	Save.best_page = Defs.PAGES
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true)
+	# Clips are recorded loud: the game turns them down again when it plays them.
+	Settings.now.master_volume = 1.0
+	Settings.now.sfx_volume = 0.8
+	Sfx.apply_volume()
 	seed(5)
 	var run := (load("res://run/run.tscn") as PackedScene).instantiate() as Run
 	add_child(run)
