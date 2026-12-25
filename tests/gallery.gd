@@ -147,7 +147,7 @@ func _pages() -> void:
 		for kind: Pickups.Kind in Pickups.PINS:
 			_run.pickups.drop(kind, _run.hero.pos)
 		_run.pickups.drop(Pickups.Kind.AFTERSHOCK, _run.hero.pos)
-		_run.pickups.drop(Pickups.Kind.MAGNET, _run.hero.pos + Vector2(-5, 1))
+		_run.pickups.drop(Pickups.Kind.COLLECTORS_EDITION, _run.hero.pos + Vector2(-5, 1))
 		_run.pickups.drop(Pickups.Kind.FLASH_CELL, _run.hero.pos + Vector2(5, 1))
 		_run.pickups.drop(Pickups.Kind.LIVE_WIRE, _run.hero.pos + Vector2(1, -5))
 		await _step_drops(30)
@@ -156,7 +156,7 @@ func _pages() -> void:
 		await _snap("pins_pause")
 	if _any(["drops", "drops_krak"]):
 		await _drops(false)
-	if _wanted("magnet"):
+	if _wanted("collectors_edition"):
 		await _drops(true)
 	for id: StringName in [&"primate", &"tyrant", &"editor"] as Array[StringName]:
 		if _wanted(id):
@@ -189,7 +189,7 @@ func _lineup() -> void:
 
 
 ## Every size of comic scrap lying around the hero, then the moment they are all swept up.
-func _drops(magnet: bool) -> void:
+func _drops(collectors_edition: bool) -> void:
 	await _start(&"halftone", 1, 4)
 	_run.set_process(false)
 	await _wait(3.0)
@@ -197,10 +197,10 @@ func _drops(magnet: bool) -> void:
 		var value: float = [1.0, 1.0, 3.0, 8.0][i % 4]
 		_run.pickups.drop_scrap(_run.hero.pos + Vector2.from_angle(i * 0.7) * (3.6 + i * 0.16), value)
 	await _step_drops(60)
-	if magnet:
-		_run.pickups.drop(Pickups.Kind.MAGNET, _run.hero.pos)
+	if collectors_edition:
+		_run.pickups.drop(Pickups.Kind.COLLECTORS_EDITION, _run.hero.pos)
 		await _step_drops(15)
-		await _snap("magnet")
+		await _snap("collectors_edition")
 		return
 	await _snap("drops")
 	_run.pickups.vacuum = true

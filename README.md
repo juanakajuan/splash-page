@@ -30,7 +30,7 @@ Pins stack for the rest of the issue without taking a gear slot. Pause to review
 - **Second Wind** heals 2 HP per pin every 20 KOs.
 - **Live Wire** charges your ultimate by 4% per pin when you leap.
 
-Other KOs have a 0.8% chance to drop an instant boost. **Magnet** pulls in all loose comic scraps.
+Other KOs have a 0.8% chance to drop an instant boost. **Collector's Edition** pulls in all loose comic scraps.
 **Flash Cell** adds 30% ultimate charge.
 
 ## Project layout

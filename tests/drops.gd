@@ -20,7 +20,7 @@ func _ready() -> void:
 	run.fx.begin(0.0)
 	var hero := run.hero
 	var drops := run.pickups
-	_check(not Defs.gear.has(&"magnet"), "Magnet should be a drop only")
+	_check(not Defs.gear.has(&"magnet"), "Magnet Gloves should stay out of the gear pool")
 	for power: Defs.PowerDef in Defs.powers.values():
 		_check(Defs.gear.has(power.pair), "Missing evolution gear for " + power.title)
 	var far := hero.pos + Vector2(15, 0)
@@ -45,17 +45,17 @@ func _ready() -> void:
 	_check(before - target.hp >= 34.0, "Aftershock should extend and strengthen the landing")
 	drops.drop(Pickups.Kind.FLASH_CELL, hero.pos)
 	drops.drop_scrap(far + Vector2(1, 0), 1.0)
-	drops.drop(Pickups.Kind.MAGNET, hero.pos)
+	drops.drop(Pickups.Kind.COLLECTORS_EDITION, hero.pos)
 	drops.drop_scrap(far, 1.0)
 	drops.drop(Pickups.Kind.BOX, far)
 	drops.drop(Pickups.Kind.MAIL, far)
 	drops.tick(0.01)
 	_check(is_equal_approx(hero.ult, 0.38), "Flash Cell should charge the ultimate")
 	for item: Pickups.Item in drops.items:
-		_check(item.pulled == (item.kind == Pickups.Kind.SCRAP), "Magnet should pull only comic scraps")
+		_check(item.pulled == (item.kind == Pickups.Kind.SCRAP), "Collector's Edition should pull only comic scraps")
 	drops.drop_scrap(far, 1.0)
 	drops.tick(0.01)
-	_check(not drops.items[-1].pulled, "Magnet should skip future drops")
+	_check(not drops.items[-1].pulled, "Collector's Edition should skip future drops")
 	for i: int in 120:
 		drops.tick(1.0 / 60.0)
 	_check(is_equal_approx(hero.xp, 2.0), "Both loose scraps should grant XP exactly once")
