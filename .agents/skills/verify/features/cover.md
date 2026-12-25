@@ -15,7 +15,7 @@ choose **Watch ultimate** below him and then **Play as Captain Halftone**.
 
 ## Driving it with verify
 
-Preconditions: Doctor passed. Use the fresh roster and imported video clips.
+Preconditions: Doctor passed. Use the fresh roster and the `.ogv` video clips in `assets/clips/`.
 
 - **Preview.** Run `.agents/skills/verify/verify cover`. Check the roster
   locks and the `FULL BLEED!` heading. Compare the preview and playing frames
@@ -29,4 +29,5 @@ Preconditions: Doctor passed. Use the fresh roster and imported video clips.
 ## Gotchas
 
 The disabled covers show unlock requirements. A fresh profile has no Printing
-selector. These journeys do not prove unlocks or higher printings.
+selector. These journeys do not prove unlocks, higher printings, the preview
+Back button, or returning from the roster to the title.

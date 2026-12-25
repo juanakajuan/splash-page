@@ -28,7 +28,7 @@ another route leaves the failed route unverified.
 - [How to play](help.md) covers the six tips and both button and keyboard return.
 - [Menu highlight](highlight.md) covers hover, keyboard focus and switching between them.
 - [Cover selection](cover.md) covers the roster, ultimate clip and both ways to start.
-- [Damage numbers](settings.md) covers title settings, restart and in-game settings.
+- [Settings](settings.md) covers Display, Audio, Gameplay, Controls, Reset to defaults, and Damage numbers persistence.
 - [Comic shop](shop.md) covers purchase, insufficient funds and refunds.
 - [Pause and results](issue.md) covers resuming, ending, replaying and returning home.
 - [Tooltips](tooltips.md) covers hover tooltips on roster icons, HUD abilities/loadout/plates, paused HUD, and results icons.
