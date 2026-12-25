@@ -16,13 +16,31 @@ func _ready() -> void:
 	Save.persist = false
 	Save.ranks.clear()
 	seed(42)
-	for rule: Callable in [_ultimate, _powers, _fuse, _death, _late_win, _ending, _page_turn, _primate, _beam] as Array[Callable]:
+	var only: PackedStringArray = []
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.get_slice("=", 1).split(",", false)
+	var cases: Dictionary[String, Callable] = {
+		"ultimate": _ultimate,
+		"powers": _powers,
+		"fuse": _fuse,
+		"death": _death,
+		"late_win": _late_win,
+		"ending": _ending,
+		"page_turn": _page_turn,
+		"primate": _primate,
+		"beam": _beam,
+	}
+	for name: String in cases:
+		if not only.is_empty() and not only.has(name):
+			continue
 		_start()
-		rule.call()
+		cases[name].call()
 		_run.fx.finish(0.0)
 		get_tree().paused = false
 		_run.free()
-	await _controls()
+	if only.is_empty() or only.has("controls"):
+		await _controls()
 	print("RULES bad=", _bad)
 	get_tree().quit(_bad)
 

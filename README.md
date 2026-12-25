@@ -49,6 +49,9 @@ Other KOs have a 0.8% chance to drop an instant boost. **Collector's Edition** p
 # Imports the assets, once per checkout and after they change. Borrows what other worktrees have already imported
 tools/import.py
 
+# Runs all five headless checks below in parallel
+tests/run.sh
+
 # Every script compiles (strict typing is an error in this project)
 godot --headless --path . res://tests/compile.tscn
 
