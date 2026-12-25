@@ -145,13 +145,16 @@ func show_draft(offers: Array[Draft.Offer], rerolls: int, pick: Callable, again:
 	_unlock_soon(cards)
 
 
-## Everything in the stash is already the hero's, so the covers only show it and one button claims the lot.
-func show_box(offers: Array[Draft.Offer], done: Callable) -> void:
+## Everything in a comic stash or fan mail is already the hero's, so the covers only show it and one button claims the lot.
+func show_box(offers: Array[Draft.Offer], done: Callable, fan_mail: bool = false) -> void:
 	var root := _open(0.7)
 	var evolved := offers[0].kind == Draft.Kind.EVOLVE
 	Sfx.play(&"evolve" if evolved else &"longbox_open")
+	var heading := "FAN MAIL!" if fan_mail else "COMIC STASH!"
+	if evolved:
+		heading = "A POWER HAS EVOLVED!"
 	var v := Look.column(26)
-	v.add_child(Look.label("A POWER HAS EVOLVED!" if evolved else "COMIC STASH!", 66, Defs.YELLOW, true, 16))
+	v.add_child(Look.label(heading, 66, Defs.YELLOW, true, 16))
 	var r := Look.row(16)
 	var cards: Array[Button] = []
 	for o: Draft.Offer in offers:

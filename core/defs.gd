@@ -411,7 +411,7 @@ static func _shop() -> Dictionary[StringName, ShopDef]:
 	add.call(&"coffee", "Newsroom Coffee", "+4% attack speed", Stat.HASTE, 0.04, 4, 80)
 	add.call(&"sneakers", "Sensible Boots", "+3% move speed", Stat.SPEED, 0.03, 4, 60)
 	add.call(&"glove", "Sticky Gloves", "+15% pickup range", Stat.MAGNET, 0.15, 4, 40)
-	add.call(&"agent", "Fan Mail", "Ultimate charges 8% faster", Stat.ULT, 0.08, 4, 70)
+	add.call(&"agent", "Fan Club", "Ultimate charges 8% faster", Stat.ULT, 0.08, 4, 70)
 	add.call(&"royalty", "Better Contract", "+12% royalties", Stat.COIN, 0.12, 5, 50)
 	add.call(&"reroll", "Script Doctor", "+1 reroll per run", Stat.REROLL, 1.0, 4, 90)
 	add.call(&"sequel", "Surprise Return", "Come back from the dead once per run", Stat.REVIVE, 1.0, 1, 500)
