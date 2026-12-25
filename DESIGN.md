@@ -119,6 +119,13 @@ bold colour blocking and no fine noise. Materials whose name contains `glow` are
 - plates: plate_c, plate_m, plate_y, plate_k (printing plates in their colour)
 - misc: heart, ink, hotdog, longbox, skull, lock, coin, leap, ult, civilian, star_full, star_empty
 
+### Drops: `assets/drops/scraps.png`
+
+1024x512 RGBA atlas of 256 px cells: the torn bits of comic that villains leave behind, worth ink (experience).
+Top row: four small cyan scraps. Bottom row: two magenta panels, two yellow foil covers. White ripped paper edge inside a
+bold ink outline, no white border outside it. Must read at 40 px. Built by `tools/props/scraps.py`; the shader adds the foil.
+Picking up a foil cover pops a small KRAK!
+
 ### Words: `assets/words/<name>.png`
 
 1024x640 RGBA, transparent: hand-lettered comic sound effects on a jagged burst, using `assets/fonts/Bangers-Regular.ttf`

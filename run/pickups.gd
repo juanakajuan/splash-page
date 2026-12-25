@@ -1,11 +1,15 @@
 class_name Pickups
 extends Node3D
-## Ink drops, coins, hot dogs and long boxes.
+## Comic scraps (worth ink, which is experience), coins, hot dogs and long boxes.
 
 enum Kind { INK, COIN, HOTDOG, BOX }
 
 const INK_CAP := 420
-const STRIDE := 20
+const STRIDE := 16
+## Ink value at which a scrap becomes a whole panel, then a foil cover.
+const PANEL_VALUE := 3.0
+const COVER_VALUE := 8.0
+const KRAK_WAIT := 0.6
 const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox"}
 ## Width in metres.
 const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1}
@@ -18,6 +22,9 @@ class Item:
 	var vel := Vector2.ZERO
 	var value := 1.0
 	var phase := 0.0
+	var age := 0.0
+	## Seconds since it started flying to the hero.
+	var flight := 0.0
 	var pulled := false
 	var node: Sprite3D
 
@@ -30,6 +37,7 @@ var _drops: MultiMeshInstance3D
 var _data := PackedFloat32Array()
 var _ink_count := 0
 var _pitch := 0.0
+var _krak_wait := 0.0
 
 
 func setup(run: Run) -> void:
@@ -37,11 +45,11 @@ func setup(run: Run) -> void:
 	_drops = MultiMeshInstance3D.new()
 	var quad := QuadMesh.new()
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/drop.gdshader")
+	mat.shader = preload("res://shaders/scrap.gdshader")
+	mat.set_shader_parameter(&"sheet", preload("res://assets/drops/scraps.png"))
 	quad.material = mat
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = quad
 	mm.instance_count = INK_CAP
@@ -98,6 +106,7 @@ func _add(kind: Kind, at: Vector2) -> Item:
 
 func tick(delta: float) -> void:
 	_pitch = maxf(_pitch - delta * 1.2, 0.0)
+	_krak_wait -= delta
 	var hero := _run.hero.pos
 	var reach := Hero.PICKUP * (1.0 + _run.hero.stat(Defs.Stat.MAGNET))
 	var keep := 0
@@ -107,7 +116,9 @@ func tick(delta: float) -> void:
 		var dist := to.length()
 		if dist < reach or vacuum:
 			item.pulled = true
+		item.age += delta
 		if item.pulled:
+			item.flight += delta
 			item.vel = item.vel.lerp(to / maxf(dist, 0.01) * 19.0, minf(delta * 7.0, 1.0))
 			if vacuum:
 				item.vel = item.vel.normalized() * maxf(item.vel.length(), dist * 3.5)
@@ -138,20 +149,25 @@ func tick(delta: float) -> void:
 
 func _write_ink(index: int, item: Item) -> void:
 	var i := index * STRIDE
-	var big := item.value >= 8.0
-	var size := 1.15 if big else (0.92 if item.value >= 3.0 else 0.72)
-	var c := (Defs.YELLOW if big else (Defs.MAGENTA if item.value >= 3.0 else Defs.CYAN)).srgb_to_linear()
+	# Cells of scraps.png: four scraps, two panels, two covers.
+	var cell := int(item.phase * 3.99)
+	var size := 0.95
+	if item.value >= COVER_VALUE:
+		cell = 6 + int(item.phase * 1.99)
+		size = 1.7
+	elif item.value >= PANEL_VALUE:
+		cell = 4 + int(item.phase * 1.99)
+		size = 1.25
 	_data[i] = size
 	_data[i + 3] = item.pos.x
 	_data[i + 5] = size
 	_data[i + 7] = 0.15
 	_data[i + 10] = size
 	_data[i + 11] = item.pos.y
-	_data[i + 12] = c.r
-	_data[i + 13] = c.g
-	_data[i + 14] = c.b
-	_data[i + 15] = 1.0
-	_data[i + 16] = item.phase
+	_data[i + 12] = item.phase
+	_data[i + 13] = float(cell)
+	_data[i + 14] = item.age
+	_data[i + 15] = item.flight
 
 
 func _collect(item: Item) -> void:
@@ -160,6 +176,9 @@ func _collect(item: Item) -> void:
 			_run.hero.gain_ink(item.value * _run.note.ink)
 			_pitch = minf(_pitch + 0.06, 0.9)
 			Sfx.play(&"ink", -13.0, 0.85 + _pitch, 35, 0.0)
+			if item.value >= COVER_VALUE and _krak_wait <= 0.0:
+				_krak_wait = KRAK_WAIT
+				_run.fx.word(&"krak", Vector3(item.pos.x, 1.4, item.pos.y), 0.7, true)
 		Kind.COIN:
 			_run.add_coins(1)
 			Sfx.play(&"coin", -9.0, 1.0, 50)

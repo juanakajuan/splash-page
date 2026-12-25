@@ -112,6 +112,7 @@ for n in c.ICONS:
     image(c.ICONS_DIR, n, c.ICON_SIZE)
 for n in c.WORDS:
     image(c.WORDS_DIR, n, c.WORD_SIZE)
+image(c.SCRAPS.parent, c.SCRAPS.stem, (c.SCRAP_GRID[0] * c.SCRAP_CELL, c.SCRAP_GRID[1] * c.SCRAP_CELL))
 for folder, want, ext in ((c.PROPS_DIR, c.PROPS, "glb"), (c.ICONS_DIR, c.ICONS, "png"), (c.WORDS_DIR, c.WORDS, "png")):
     extra = {f.name for f in folder.iterdir() if f.suffix != ".import"} - {f"{n}.{ext}" for n in want}
     need(not extra, f"{folder.name}: stray files {sorted(extra)}")
