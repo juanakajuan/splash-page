@@ -7,7 +7,7 @@ from scipy import ndimage as nd
 from contract import *
 import ink, render
 from ink import hexc
-from rig import Pose
+from rig import Pose, View
 from cast import CHARS
 from portraits import yaw, look
 
@@ -68,7 +68,7 @@ LAYERS = {
 }
 
 def layer(stage, n):
-    s = LAYERS[n]; P = s["pose"]; w, h = s["size"]; parts = CHARS[n]("walk" if n == "editor" else "idle", P.t, "front", hi=True, pose=P); M = yaw(s["yaw"]); [p.xf(M) for p in parts]
+    s = LAYERS[n]; P = s["pose"]; w, h = s["size"]; parts = CHARS[n]("walk" if n == "editor" else "idle", P.t, View(48) if n in HEROES else "front", hi=True, pose=P); M = yaw(s["yaw"]); [p.xf(M) for p in parts]
     px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / w; a, b, c, d = s["w"]; a, b, c = a * K, b * K * .92, c * K * .9
     stage.camera(look((s["at"][0], 0, s["at"][1]), s["dist"], s["elev"], s["roll"]), fov=math.radians(s["fov"]), light=s["light"]); ps = stage.render(parts, w * K * SS, h * K * SS)
     return ink.down(ink.cel(ps, parts, lw_units=d * px, w_out=a, w_in=b, w_thin=c, sticker=s["sticker"] * K, S=SS, res=K, jump=.05 if n != "editor" else .09, dot=(16.0, .30)), SS)

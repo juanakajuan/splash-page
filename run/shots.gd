@@ -4,6 +4,9 @@ extends Node3D
 
 enum Kind { STAR, DISC, FIST, BOTTLE, ORB }
 
+## The part of its life a disc flies outwards before it turns for home.
+const DISC_OUT := 0.42
+
 
 class Shot:
 	extends RefCounted
@@ -118,7 +121,7 @@ func _step(s: Shot, delta: float) -> bool:
 			_batches[Kind.BOTTLE].push(Vector3(p.x, 1.0 + sin(t * PI) * 3.4, p.y), turn * 1.5)
 			return true
 		Kind.DISC:
-			if s.age > s.life * 0.42:
+			if s.age > s.life * DISC_OUT:
 				var home := _run.hero.pos - s.pos
 				if s.curve != 0.0:
 					s.curve = 0.0

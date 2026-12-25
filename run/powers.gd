@@ -1,6 +1,7 @@
 class_name Powers
 extends Node3D
-## Automatic attacks and the four ultimates.
+## The hero's attacks and the four ultimates. Attacks time themselves, but all except the shields and
+## sidekicks go where the hero is aiming, and miss if nobody is there.
 
 
 class Puddle:
@@ -16,8 +17,7 @@ class Puddle:
 
 class Sweep:
 	extends RefCounted
-	var angle: float
-	var turn: float
+	var side: float
 	var width: float
 	var reach: float
 	var damage: float
@@ -33,6 +33,13 @@ class Kid:
 	var flip := 1.0
 	var row := 0
 
+
+const BOLT_REACH := 13.0
+const BOLT_SPREAD := 0.35
+const BOMB_REACH := 11.0
+const DISC_CURVE := 1.9
+## How far ahead a ground pound lands, as a part of its own radius. Under 1, so it always covers the hero.
+const STOMP_LEAN := 0.6
 
 var _run: Run
 var _wait: Dictionary[StringName, float] = {}
@@ -114,20 +121,23 @@ func _use(id: StringName, s: Defs.PowerStats) -> bool:
 
 func _punch(s: Defs.PowerStats) -> bool:
 	var reach := s.area * _area()
-	var foe := _run.swarm.nearest(_run.hero.pos, reach + 1.2, false)
-	if foe == null:
+	if _run.swarm.nearest(_run.hero.pos, reach + 1.2, false) == null:
 		return false
-	var aim := (foe.pos - _run.hero.pos).angle()
 	var total := _count(s)
 	for i: int in total:
 		_run.after(i * 0.13, func() -> void:
-			_swing(aim + TAU * i / total, reach, s))
+			_swing(_run.hero.facing.angle(), reach, s))
 	if _evolved(&"punch"):
 		for i: int in total * 2:
-			var d := Vector2.from_angle(aim + TAU * i / (total * 2))
+			var d := Vector2.from_angle(_fan(i, total * 2, 0.2))
 			var shot := _run.shots.fire(Shots.Kind.FIST, _run.hero.pos + d, d * s.speed, s.damage * _might(), 1.0 * _area(), 1.0, 99)
 			shot.knock = 22.0
 	return true
+
+
+## Angle of shot `i` out of `total`, spread evenly around the aim.
+func _fan(i: int, total: int, gap: float) -> float:
+	return _run.hero.facing.angle() + (i - (total - 1) * 0.5) * gap
 
 
 func _swing(angle: float, reach: float, s: Defs.PowerStats) -> void:
@@ -142,15 +152,12 @@ func _swing(angle: float, reach: float, s: Defs.PowerStats) -> void:
 
 
 func _laser(s: Defs.PowerStats) -> bool:
-	var foe := _run.swarm.nearest(_run.hero.pos, s.speed)
-	if foe == null:
+	if _run.swarm.nearest(_run.hero.pos, s.speed) == null:
 		return false
-	var aim := (foe.pos - _run.hero.pos).angle()
 	if _evolved(&"laser"):
 		for i: int in _count(s):
 			var w := Sweep.new()
-			w.angle = aim + TAU * i / _count(s)
-			w.turn = 2.4
+			w.side = i - (_count(s) - 1) * 0.5
 			w.width = s.area * _area()
 			w.reach = s.speed
 			w.damage = s.damage * _might()
@@ -160,13 +167,7 @@ func _laser(s: Defs.PowerStats) -> bool:
 		return true
 	for i: int in _count(s):
 		_run.after(i * 0.14, func() -> void:
-			var target := _run.swarm.nearest(_run.hero.pos, s.speed) if i % 2 == 0 else null
-			if i % 2 == 1:
-				var picks := _run.swarm.random_foes(_run.hero.pos, 13.0, 1)
-				if not picks.is_empty():
-					target = picks[0]
-			var a := (target.pos - _run.hero.pos).angle() if target else aim + i * 0.6
-			_shoot_beam(a, s))
+			_shoot_beam(_run.hero.facing.angle(), s))
 	return true
 
 
@@ -181,21 +182,19 @@ func _shoot_beam(angle: float, s: Defs.PowerStats) -> void:
 
 
 func _bolt(s: Defs.PowerStats) -> bool:
-	var first := _run.swarm.nearest(_run.hero.pos, 13.0)
-	if first == null:
+	var hero := _run.hero
+	if _run.swarm.nearest(hero.pos, BOLT_REACH) == null:
 		return false
+	Sfx.play(&"zap", -7.0, 1.0, 70, 0.1)
+	var picks := _run.swarm.in_cone(hero.pos, hero.facing, BOLT_SPREAD, BOLT_REACH)
+	if picks.is_empty():
+		_run.fx.strip(Fx.Mode.ZAP, hero.pos, hero.pos + hero.facing * BOLT_REACH * 0.6, 1.5, Defs.CYAN, 0.24, 1.2)
+		return true
 	var taken: Dictionary[Foe, bool] = {}
 	for i: int in _count(s):
-		var start := first
-		if i > 0:
-			var picks := _run.swarm.random_foes(_run.hero.pos, 13.0, 1)
-			if picks.is_empty():
-				break
-			start = picks[0]
-		chain(_run.hero.pos, start, s.pierce, s.area, s.damage * _might(), taken)
-	Sfx.play(&"zap", -7.0, 1.0, 70, 0.1)
+		chain(hero.pos, picks[i % picks.size()], s.pierce, s.area, s.damage * _might(), taken)
 	if randf() < 0.05:
-		_run.fx.word(&"zap", first.ground(), 0.8)
+		_run.fx.word(&"zap", picks[0].ground(), 0.8)
 	return true
 
 
@@ -221,30 +220,31 @@ func chain(from: Vector2, first: Foe, jumps: int, reach: float, damage: float, t
 
 
 func _disc(s: Defs.PowerStats) -> bool:
-	var foe := _run.swarm.nearest(_run.hero.pos, 15.0)
-	if foe == null:
+	if _run.swarm.nearest(_run.hero.pos, 15.0) == null:
 		return false
-	var aim := (foe.pos - _run.hero.pos).angle()
 	var total := _count(s)
 	for i: int in total:
-		var a := aim + (TAU * i / total if _evolved(&"disc") else (i - (total - 1) * 0.5) * 0.42)
-		throw_disc(a, s.speed, s.damage * _might(), s.area * 0.5 * _area(), s.duration)
+		throw_disc(_fan(i, total, 0.3), s.speed, s.damage * _might(), s.area * 0.5 * _area(), s.duration)
 	Sfx.play(&"disc", -8.0, 1.0, 80)
 	return true
 
 
 func throw_disc(angle: float, pace: float, damage: float, radius: float, life: float) -> void:
-	var shot := _run.shots.fire(Shots.Kind.DISC, _run.hero.pos, Vector2.from_angle(angle) * pace, damage, radius, life, 9999)
-	shot.curve = 1.9
+	# Start off to one side, so the curve carries the disc through the line it was thrown along.
+	var start := angle - DISC_CURVE * life * Shots.DISC_OUT * 0.5
+	var shot := _run.shots.fire(Shots.Kind.DISC, _run.hero.pos, Vector2.from_angle(start) * pace, damage, radius, life, 9999)
+	shot.curve = DISC_CURVE
 	shot.knock = 3.0
 
 
 func _stomp(s: Defs.PowerStats) -> bool:
-	if _run.swarm.nearest(_run.hero.pos, s.area * _area(), false) == null:
+	var reach := s.area * _area()
+	if _run.swarm.nearest(_run.hero.pos, reach * 1.3, false) == null:
 		return false
 	for i: int in s.count:
 		_run.after(i * 0.34, func() -> void:
-			quake(_run.hero.pos, s.area * _area() * (1.0 + i * 0.28), s.damage * _might() * (1.0 - i * 0.2), 0.8 if _evolved(&"stomp") else 0.0))
+			var at := _run.hero.pos + _run.hero.aim.limit_length(reach * STOMP_LEAN)
+			quake(at, reach * (1.0 + i * 0.28), s.damage * _might() * (1.0 - i * 0.2), 0.8 if _evolved(&"stomp") else 0.0))
 	return true
 
 
@@ -262,12 +262,15 @@ func quake(at: Vector2, reach: float, damage: float, stun: float) -> void:
 
 
 func _inkbomb(s: Defs.PowerStats) -> bool:
-	var targets := _run.swarm.random_foes(_run.hero.pos, 11.0, _count(s))
-	if targets.is_empty():
+	if _run.swarm.nearest(_run.hero.pos, BOMB_REACH + 3.0) == null:
 		return false
+	var centre := _run.hero.pos + _run.hero.aim.limit_length(BOMB_REACH)
+	var ring := s.area * _area() * 1.1
+	var turn := randf() * TAU
+	var extra := _count(s) - 1
 	Sfx.play(&"inkbomb_throw", -8.0)
 	for i: int in _count(s):
-		var to := targets[i].pos if i < targets.size() else _run.hero.pos + Vector2.from_angle(randf() * TAU) * randf_range(3.0, 8.0)
+		var to := centre if i == 0 else centre + Vector2.from_angle(turn + TAU * i / extra) * ring
 		_run.shots.lob(_run.hero.pos, to, 0.55, func(at: Vector2) -> void:
 			var p := Puddle.new()
 			p.pos = at
@@ -306,12 +309,12 @@ func _tick_sweeps(delta: float) -> void:
 		w.left -= delta
 		if w.left <= 0.0:
 			continue
-		w.angle += w.turn * delta
 		w.tick -= delta
-		var d := Vector2.from_angle(w.angle)
+		var angle := _run.hero.facing.angle() + w.side * (0.35 + 0.2 * sin(w.left * 9.0))
+		var d := Vector2.from_angle(angle)
 		var from := _run.hero.pos
 		var mid := from + d * w.reach * 0.5
-		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.3, mid.y), w.angle, Vector2(w.reach, w.width * 1.6), Defs.RED, clampf(0.75 - w.left * 2.0, 0.0, 1.0))
+		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.3, mid.y), angle, Vector2(w.reach, w.width * 1.6), Defs.RED, clampf(0.75 - w.left * 2.0, 0.0, 1.0))
 		if w.tick <= 0.0:
 			w.tick = 0.1
 			for f: Foe in _run.swarm.in_strip(from, from + d * w.reach, w.width):

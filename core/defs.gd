@@ -81,6 +81,10 @@ class HeroDef:
 	var unlock_text: String
 	var colour: Color
 	var bonus: Dictionary[Stat, float] = {}
+	## Fliers hover above the street, moving or not. The others walk and stand.
+	var flies := false
+	## Animation frames per second when moving and when still.
+	var frame_rate := Vector2(13.0, 8.0)
 
 
 class FoeDef:
@@ -186,42 +190,42 @@ static func _power(id: StringName, title: String, blurb: String, pair: StringNam
 
 static func _powers() -> Dictionary[StringName, PowerDef]:
 	var list: Array[PowerDef] = [
-		_power(&"punch", "Power Punch", "A haymaker with a shockwave. Knocks villains back.", &"muscle",
-			&"knockout", "One-Panel Knockout", "Giant fists fly out in every direction.",
+		_power(&"punch", "Power Punch", "A haymaker where you aim. Knocks villains back.", &"muscle",
+			&"knockout", "One-Panel Knockout", "A volley of giant fists flies where you aim.",
 			[_s(18, 1.0, 1, 4.6, 0, 0, 0), _s(23, 0.98, 1, 4.8, 0, 0, 0), _s(24, 0.95, 2, 4.8, 0, 0, 0),
 			_s(33, 0.88, 2, 5.4, 0, 0, 0), _s(42, 0.8, 3, 5.8, 0, 0, 0), _s(62, 0.75, 4, 6.8, 0, 17, 99)],
 			["Hits harder and reaches further.", "Follows up with a second punch.", "Much bigger shockwave.", "Three-hit combo."]),
-		_power(&"laser", "Heat Vision", "A piercing beam at the nearest villain.", &"goggles",
-			&"redeye", "Red-Eye Special", "Two beams sweep the whole street.",
+		_power(&"laser", "Heat Vision", "A piercing beam along your aim.", &"goggles",
+			&"redeye", "Red-Eye Special", "Two beams burn wherever you look.",
 			[_s(12, 1.5, 1, 0.9, 0.18, 17, 99), _s(17, 1.4, 1, 1.0, 0.18, 18, 99), _s(18, 1.35, 2, 1.0, 0.18, 19, 99),
 			_s(26, 1.25, 2, 1.25, 0.18, 21, 99), _s(32, 1.1, 3, 1.4, 0.18, 22, 99), _s(19, 2.4, 2, 1.25, 1.5, 25, 99)],
 			["Burns hotter.", "Fires a second beam.", "Wider beams.", "Fires a third beam."]),
-		_power(&"bolt", "Chain Lightning", "Leaps from villain to villain.", &"battery",
+		_power(&"bolt", "Chain Lightning", "Strikes where you aim, then leaps on.", &"battery",
 			&"thunderhead", "Thunderhead", "A storm that never stops striking.",
 			[_s(13, 1.35, 1, 6.5, 0, 0, 3), _s(17, 1.3, 1, 7.0, 0, 0, 4), _s(20, 1.2, 1, 7.5, 0, 0, 6),
 			_s(24, 1.1, 2, 7.5, 0, 0, 6), _s(30, 1.0, 2, 8.5, 0, 0, 8), _s(38, 0.6, 3, 10, 0, 0, 10)],
 			["Stronger, and jumps once more.", "Jumps to six villains.", "Strikes twice.", "Jumps to eight villains."]),
-		_power(&"disc", "Moth Discs", "Curving discs that always come back.", &"cape",
-			&"swarm", "The Swarm", "A cloud of discs circles out and home.",
+		_power(&"disc", "Moth Discs", "Discs curve out along your aim and come back.", &"cape",
+			&"swarm", "The Swarm", "A wide cloud of discs, out and home.",
 			[_s(9, 1.6, 1, 0.9, 1.3, 15, 99), _s(12, 1.55, 2, 0.95, 1.3, 15, 99), _s(14, 1.45, 3, 1.0, 1.35, 16, 99),
 			_s(19, 1.35, 3, 1.15, 1.4, 17, 99), _s(23, 1.2, 4, 1.25, 1.5, 18, 99), _s(28, 0.85, 7, 1.5, 1.7, 20, 99)],
 			["Throws two.", "Throws three.", "Bigger, sharper discs.", "Throws four."]),
-		_power(&"shield", "Orbit Shields", "Shields circle you, batter villains and block shots.", &"armor",
+		_power(&"shield", "Orbit Shields", "Shields circle you by themselves and block shots.", &"armor",
 			&"bulwark", "The Bulwark", "A permanent ring that nothing gets through.",
 			[_s(9, 5.2, 2, 3.0, 3.4, 3.0, 0), _s(12, 5.0, 3, 3.1, 3.6, 3.1, 0), _s(15, 4.7, 3, 3.4, 4.0, 3.3, 0),
 			_s(18, 4.5, 4, 3.6, 4.2, 3.4, 0), _s(24, 4.2, 5, 3.8, 4.4, 3.6, 0), _s(34, 1.0, 7, 4.4, 1.05, 3.9, 0)],
 			["Adds a third shield.", "Wider orbit, lasts longer.", "Adds a fourth shield.", "Adds a fifth shield."]),
-		_power(&"stomp", "Ground Pound", "The street jumps. So does everyone on it.", &"healing",
+		_power(&"stomp", "Ground Pound", "The street jumps, just ahead of you.", &"healing",
 			&"tectonic", "Tectonic Slam", "Aftershocks roll outwards and stun.",
 			[_s(20, 3.1, 1, 4.6, 0, 0, 0), _s(27, 3.0, 1, 5.2, 0, 0, 0), _s(34, 2.7, 1, 5.7, 0, 0, 0),
 			_s(42, 2.5, 2, 6.2, 0, 0, 0), _s(54, 2.2, 2, 7.0, 0, 0, 0), _s(76, 2.0, 3, 9.0, 0, 0, 0)],
 			["Harder and wider.", "Pounds more often.", "Adds an aftershock.", "Shakes the whole block."]),
-		_power(&"inkbomb", "Ink Bombs", "Lobbed bottles leave sticky, burning puddles.", &"magnifier",
+		_power(&"inkbomb", "Ink Bombs", "Bottles land on your cursor and leave burning puddles.", &"magnifier",
 			&"blackflood", "Black Flood", "Enormous puddles that drag villains in.",
 			[_s(7, 2.7, 1, 2.5, 3.0, 0, 0), _s(9, 2.6, 2, 2.6, 3.2, 0, 0), _s(11, 2.4, 2, 3.0, 3.6, 0, 0),
 			_s(14, 2.3, 3, 3.1, 3.8, 0, 0), _s(18, 2.1, 3, 3.6, 4.4, 0, 0), _s(30, 1.9, 4, 4.2, 4.6, 0, 0)],
 			["Throws two bottles.", "Bigger, longer puddles.", "Throws three bottles.", "Much stronger ink."]),
-		_power(&"sidekick", "Sidekick", "A small, determined child with a slingshot.", &"multiverse",
+		_power(&"sidekick", "Sidekick", "A small, determined child who aims for himself.", &"multiverse",
 			&"duo", "Dynamic Duo-Duo", "Four sidekicks. Homing stars that burst.",
 			[_s(11, 0.85, 1, 0.7, 2.0, 18, 0), _s(14, 0.75, 1, 0.7, 2.0, 18, 1), _s(16, 0.8, 2, 0.75, 2.0, 19, 1),
 			_s(21, 0.68, 2, 0.8, 2.0, 20, 2), _s(24, 0.66, 3, 0.85, 2.0, 21, 2), _s(34, 0.55, 4, 1.0, 2.2, 23, 4)],
@@ -285,6 +289,10 @@ static func _heroes() -> Dictionary[StringName, HeroDef]:
 		"GET OFF MY STREET!", "Three quakes that stun the whole street.", "+50 health, +2 armour, -10% move speed",
 		"Beat Professor Primate.", YELLOW,
 		{Stat.MAX_HP: 50.0, Stat.ARMOR: 2.0, Stat.SPEED: -0.10} as Dictionary[Stat, float])
+	out[&"halftone"].flies = true
+	out[&"halftone"].frame_rate = Vector2(11.0, 8.0)
+	out[&"moth"].flies = true
+	out[&"moth"].frame_rate = Vector2(18.0, 14.0)
 	return out
 
 

@@ -93,6 +93,21 @@ func nearest(at: Vector2, reach: float, inked_only: bool = true) -> Foe:
 	return best
 
 
+## The foes closest to an aimed line first, within `spread` radians of it. Big or close foes count from their edge.
+func in_cone(at: Vector2, dir: Vector2, spread: float, reach: float) -> Array[Foe]:
+	var out: Array[Foe] = []
+	var score: Dictionary[Foe, float] = {}
+	for f: Foe in in_circle(at, reach):
+		var to := f.pos - at
+		var dist := maxf(to.length(), 0.01)
+		var off := maxf(absf(dir.angle_to(to)) - asin(minf(f.radius / dist, 1.0)), 0.0)
+		if off <= spread:
+			score[f] = dist * (1.0 + off * 3.0)
+			out.append(f)
+	out.sort_custom(func(a: Foe, b: Foe) -> bool: return score[a] < score[b])
+	return out
+
+
 func in_circle(at: Vector2, reach: float) -> Array[Foe]:
 	var out: Array[Foe] = []
 	var wide := reach + 2.2

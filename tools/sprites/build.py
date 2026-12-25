@@ -1,4 +1,5 @@
-"""blender -b -P build.py -- name [name:row ...] : renders atlas cells into the work folder, then packs the atlas."""
+"""blender -b -P build.py -- name [name:first-last ...] : renders atlas cells into the work folder, then packs the atlas.
+A range of strips is only rendered, so several workers can share one character; pack=1 packs without rendering."""
 import sys, os, math, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
@@ -7,11 +8,17 @@ from PIL import Image
 from contract import *
 import geo, ink, render
 from cast import CHARS, STYLE
+from rig import View
 
 PITCH = 35.0; YAW = {"front": 48.0, "back": 132.0}; SS = 4; STICKER_W = 3 * RES
 
-def world(view):
-    a = math.radians(YAW[view]); M = np.eye(4)
+def view_of(row):
+    """Clip name, what the character function is told, and the turn in degrees."""
+    clip, view = row.rsplit("_", 1)
+    return (clip, View(int(view)), int(view)) if view.isdigit() else (clip, view, YAW[view])
+
+def world(yaw):
+    a = math.radians(yaw); M = np.eye(4)
     M[:3, 0] = (-math.cos(a), -math.sin(a), 0); M[:3, 1] = (math.sin(a), -math.cos(a), 0); return M
 
 def sprite_camera(cell):
@@ -24,7 +31,7 @@ def push(name):
     if name not in _push:
         cell, rows = ATLAS[name]; st = STYLE.get(name, {}); lo = 0.0; s = math.sin(math.radians(PITCH)); c = math.cos(math.radians(PITCH))
         for row in rows:
-            clip, view = row.rsplit("_", 1); W = world(view)
+            clip, view, yaw = view_of(row); W = world(yaw)
             for f in range(COLS):
                 for p in CHARS[name](clip, f / COLS, view):
                     V = p.xf(W).V; lo = min(lo, (V[:, 1] * s + V[:, 2] * c).min())
@@ -34,9 +41,9 @@ def push(name):
     return _push[name]
 
 def cell_image(stage, name, row, f, cell):
-    clip, view = row.rsplit("_", 1); st = STYLE.get(name, {})
+    clip, view, yaw = view_of(row); st = STYLE.get(name, {})
     parts = CHARS[name](clip, f / COLS, view)
-    W = world(view); W = geo.T(0, push(name), 0) @ W
+    W = world(yaw); W = geo.T(0, 0 if "draft=1" in sys.argv else push(name), 0) @ W
     for p in parts: p.xf(W)
     stage.camera(sprite_camera(cell), ortho=cell / PPM)
     ps = stage.render(parts, cell * SS, cell * SS)
@@ -45,22 +52,22 @@ def cell_image(stage, name, row, f, cell):
     return ink.down(pm, SS)
 
 def pack(name):
-    cell, rows = ATLAS[name]; at = np.zeros((cell * len(rows), cell * COLS, 4), np.float32)
+    cell, rows = ATLAS[name]; w, h = atlas_size(name); at = np.zeros((h, w, 4), np.uint8)
     for r in range(len(rows)):
         for f in range(COLS):
-            p = f"{WORK}/cells/{name}_{r}_{f}.npy"
-            if os.path.exists(p): at[r * cell:(r + 1) * cell, f * cell:(f + 1) * cell] = np.load(p)
+            x, y = corner(name, r, f); at[y:y + cell, x:x + cell] = ink.straight(np.load(f"{WORK}/cells/{name}_{r}_{f}.npy"))
     return at
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]; os.makedirs(f"{WORK}/cells", exist_ok=True); t0 = time.time()
     frames = [int(a[2:]) for a in args if a.startswith("f=")] or range(COLS)
     names = [a for a in args if "=" not in a]
-    stage = render.Stage(f"{WORK}/tmp/{os.getpid()}", threads=2)
+    only_pack = "pack=1" in args
+    stage = None if only_pack else render.Stage(f"{WORK}/tmp/{os.getpid()}", threads=2)
     for a in names:
         name, _, only = a.partition(":"); cell, rows = ATLAS[name]
         for r, row in enumerate(rows):
-            if only and str(r) not in only: continue
-            for f in frames: np.save(f"{WORK}/cells/{name}_{r}_{f}.npy", cell_image(stage, name, row, f, cell).astype(np.float32))
-        if "draft=1" not in args: Image.fromarray(ink.straight(pack(name)), "RGBA").save(f"{SPRITES}/{name}.png", optimize=True)
+            if only_pack or only and not int(only.split("-")[0]) <= r <= int(only.split("-")[-1]): continue
+            for f in frames: np.save(f"{WORK}/cells/{name}_{r}_{f}.npy", cell_image(stage, name, row, f, cell).astype(np.float16))
+        if not only and "draft=1" not in args: Image.fromarray(pack(name), "RGBA").save(f"{SPRITES}/{name}.png", optimize=True)
         print(f"BUILT {name} {time.time() - t0:.1f}s", flush=True)

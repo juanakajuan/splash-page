@@ -100,8 +100,12 @@ def crackle(c, r, f, group, cols=("c:white", "f:yellow")):
     return out
 
 def ampere(clip, t, view, hi=False, pose=None):
-    P = pose or (walk(t, stride=.34, lift=.20, bob=.05, lean=9, swing=44, elbow=78, abduct=16, twist=13, head=(-16, 10, 0)) if clip == "walk" else
-                 idle(t, arm=(14, 34, 96, 10), splay=.09, breathe=.022, head=(-16, 10, 0)))
+    if clip == "dash" and not pose:                       # a flying lunge: one knee drives through, everything else trails
+        q = surge(t); P = Pose(t=t); P.lean = 58 * q; P.root = (0, -.10 * q, .06 * q); P.head = (-16 * view.side, 8, 0)
+        P.arm = {k: (14 - 92 * q, 34 - 8 * q, 60 - 48 * q, 5) for k in (-1, 1)}
+        P.foot = {1: (.50 * q, .42 * q, -8 * q), -1: (-.82 * q, .42 * q, -84 * q)}
+    else: P = pose or (walk(t, stride=.34, lift=.20, bob=.05, lean=9, swing=44, elbow=78, abduct=16, twist=13, head=(-16 * view.side, 10, 0)) if clip == "walk" else
+                 idle(t, arm=(14, 34, 96, 10), splay=.09, breathe=.022, head=(-16 * view.side, 10, 0)))
     r = Rig(P, hip=1.02, hw=.105, torso=.60, sw=.225, up=.29, fore=.27, ah=.09, neck=.25)
     out = []
     tor = loft([(-.13, .115, .10, .13), (-.04, .168, .115, .155), (.05, .158, .11, .13), (.17, .108, .09, .09), (.30, .145, .115, .10), (.42, .185, .135, .115), (.53, .185, .10, .11), (.59, .105, .07, .085), (.66, .052, .055, .055, 0, .01), (.76, .05, .05, .05, 0, .02)],
@@ -113,7 +117,8 @@ def ampere(clip, t, view, hi=False, pose=None):
         out.append(limb(Q, [(0, .062), (.1, .082), (.3, .066), (.48, .054), (.62, .064), (1, .045)], "am_limb", f"arm{k}", 0, .72, nu=24))
         out.append(limb(Q, [(.6, .094), (.67, .090), (.9, .060), (1, .058)], "am_glove", f"cuff{k}", .60, 1, nu=22, cap0=.15))
         H = r.hand(k); out += fist(H, .088, "c:cyan", f"fist{k}", k=k, detail=True)
-        out += crackle(at(H, (0, 0, .075)), .085 if hi else .11, t + .25 * (k > 0), f"spark{k}")
+        if clip == "dash" and not pose: out += crackle(r.ank[k], .10, t + .4 * (k > 0), f"heel{k}")
+        out += crackle(at(H, (0, 0, .075)), .085 if hi else (.17 if clip == "dash" else .11), t + .25 * (k > 0), f"spark{k}")
         Q = r.leg_path(k)
         out.append(limb(Q, [(0, .128), (.15, .132), (.42, .090), (.52, .074), (.64, .088), (1, .05)], "am_leg", f"leg{k}", 0, .75, nu=26))
         out.append(limb(Q, [(.5, .105), (.56, .106), (.66, .100), (.9, .062), (1, .066)], "am_boot", f"boot{k}", .5, 1, nu=24, cap0=.15))
@@ -185,9 +190,27 @@ def ruff(M, r, n, size, mat, squash=.8, front=0.03, group="ruff", seed=1):
         out.append(ball((r * math.sin(a), r * squash * math.cos(a) + front, .012 * math.cos(i * 1.7)), size * g, mat, group=group, nu=14, nv=9).xf(M))
     return out
 
+def moth_wings(r, t, glide=0.0, L=1.22, span=1.12, top=.66, back=.15):
+    """Two wings hinged along the spine. One beat per loop: spread wide, then swept together behind the back, tips trailing.
+    glide 1 holds them out flat with the tips raked back."""
+    def fn(u, v):
+        ve = v * (1 + moth_hem(u)); a = np.abs(u)
+        s = a * (.22 + (span - .22) * np.sin(np.clip(ve, 0, 1.2) * math.pi / 2) ** .8)
+        phi = np.radians((27 - 37 * np.cos(TAU * (t - .13 * a - .05 * ve))) * (1 - glide) + glide * (4 + 5 * np.sin(TAU * (2 * t - .3 * a))))
+        x = np.sign(u) * s * np.cos(phi)
+        y = -back - s * np.sin(phi) - .16 * ve + .07 * np.sin(math.pi * a) * ve
+        z = top - L * ve + (.42 - .50 * glide) * s
+        return x, y, z
+    return sheet(fn, "mo_wing", 81, 33, group="cape").xf(r.chest0)
+
 def moth(clip, t, view, hi=False, pose=None):
-    P = pose or (walk(t, stride=.32, lift=.15, bob=.045, lean=12, swing=24, elbow=46, abduct=28, twist=8, wind=.42 if view == 'back' else .12, head=(-16, 12, 0)) if clip == "walk" else
-                 idle(t, arm=(6, 40, 40, 5), splay=.05, wind=.26 if view == 'back' else .08, head=(-16, 10, 0)))
+    if pose: P = pose
+    elif clip == "dash":                                  # a glider: flat, arms back, wings spread and raked
+        P = dash(t, 84, (-16 * view.side, 10, 0), 1.00, .09, shift=.12); q = surge(t)
+        P.arm = {k: (8 - 26 * q, 44 - 14 * q, 44 - 34 * q, 5) for k in (-1, 1)}
+    else:
+        P = hover(t, head=(-16 * view.side, 10, 0), bob=.05)
+        P.arm = {k: (8 + 4 * sin(t), 44, 44, 5) for k in (-1, 1)}
     r = Rig(P, hip=1.00, hw=.105, torso=.60, sw=.26, up=.29, fore=.28, ah=.09, neck=.25)
     out = []
     tor = loft([(-.13, .115, .10, .12), (-.04, .155, .115, .135), (.05, .150, .11, .12), (.17, .142, .105, .10), (.32, .185, .135, .12), (.45, .220, .145, .13), (.54, .205, .11, .12), (.60, .11, .08, .09), (.68, .06, .06, .06), (.76, .06, .06, .06)], "mo_torso", nu=48, sub=5, group="torso")
@@ -202,8 +225,10 @@ def moth(clip, t, view, hi=False, pose=None):
         out.append(limb(Q, [(0, .112), (.15, .118), (.42, .086), (.52, .074), (.64, .086), (1, .05)], "c:rust", f"leg{k}", 0, .75, nu=22))
         out.append(limb(Q, [(.52, .100), (.6, .096), (.9, .064), (1, .068)], "c:cream", f"boot{k}", .53, 1, nu=20, cap0=.2))
         out += boot(r.footM[k], "c:cream", L=.30, W=.074, ah=.09, H=.075, group=f"foot{k}")
+    if not pose:
+        out.append(moth_wings(r, t, surge(t) if clip == "dash" else 0.0)); return out
     flap = .10 * sin(t)
-    out.append(cape(r, 1.28, .27, (1.02 if view == 'back' else .80) + flap, "mo_wing", wind=P.wind, t=t, top=.63, back=.17, amp=.045, folds=2, hem=moth_hem, drop=getattr(P, "wing", 1.0), nu=81, curl=.9 if view == 'back' else -.1, twist=0 if view == 'back' else .55))
+    out.append(cape(r, 1.28, .27, view.mix(.80, 1.02) + flap, "mo_wing", wind=P.wind, t=t, top=.63, back=.17, amp=.045, folds=2, hem=moth_hem, drop=getattr(P, "wing", 1.0), nu=81, curl=view.mix(-.1, .9), twist=view.mix(.55, 0) * view.side))
     return out
 
 
@@ -250,14 +275,18 @@ def head_granite(M):
     return out
 
 def granite(clip, t, view, hi=False, pose=None):
-    P = pose or (walk(t, stride=.19, lift=.11, bob=.05, lean=12, swing=40, elbow=74, abduct=34, sway=.045, twist=14, head=(-18, 14, 0)) if clip == "walk" else
-                 idle(t, arm=(18, 40, 84, 0), splay=.03, breathe=.022, head=(-18, 12, 0)))
-    if not pose: P.head = (P.head[0], P.head[1], 5 * sin(t) * (clip == "walk"))
+    if clip == "dash" and not pose:                       # a battering ram: both fists first, slippers in the air
+        P = dash(t, 82, (-18 * view.side, 10, 0), .42, .075, shift=.10, rise=.35); q = surge(t)
+        P.arm = {k: dict(to=(k * (.34 - .04 * q), .30 - .08 * q, .30 + .70 * q), pole=(k, -.4, -.2), local=True) for k in (-1, 1)}
+    else: P = pose or (walk(t, stride=.19, lift=.11, bob=.05, lean=12, swing=40, elbow=74, abduct=34, sway=.045, twist=14, head=(-18 * view.side, 14, 0)) if clip == "walk" else
+                 idle(t, arm=(18, 40, 84, 0), splay=.03, breathe=.022, head=(-18 * view.side, 12, 0)))
+    if not pose and clip != "dash": P.head = (P.head[0], P.head[1], 5 * sin(t) * (clip == "walk"))
     r = Rig(P, hip=.42, hw=.11, torso=.48, sw=.235, up=.27, fore=.26, ah=.075, neck=.19)
     out = []
     tor = loft([(-.06, .20, .17, .18), (.05, .205, .18, .18), (.20, .205, .185, .17), (.34, .20, .15, .165), (.44, .16, .11, .15), (.50, .09, .08, .10)], "gg_body", nu=44, sub=5, group="torso")
     blend_xf(tor, r.pelvis, r.chest0, 0, .2); out.append(tor); out += head_granite(r.head @ S(1.22))
-    sk = tube([at(r.pelvis, (0, 0, .03)), at(r.pelvis, (0, 0, -.10)), (P.root[0] * .5, 0, .17)], [(0, .195), (.4, .235), (1, .27)], "gg_skirt", nu=40, group="skirt", ref=(0, 1, 0), asp=.92, cap0=.1, cap1=.02); out.append(sk)
+    hem = at(r.pelvis, (0, 0, -.25)) if clip == "dash" and not pose else (P.root[0] * .5, 0, .17)
+    sk = tube([at(r.pelvis, (0, 0, .03)), at(r.pelvis, (0, 0, -.10)), hem], [(0, .195), (.4, .235), (1, .27)], "gg_skirt", nu=40, group="skirt", ref=(0, 1, 0), asp=.92, cap0=.1, cap1=.02); out.append(sk)
     for k in (-1, 1):
         Q = r.arm_path(k)
         out.append(limb(Q, [(0, .085), (.15, .105), (.5, .095), (.84, .12), (1, .13)], "gg_sleeve", f"arm{k}", 0, .97, nu=22, cap1=.3))

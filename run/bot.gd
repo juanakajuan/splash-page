@@ -5,6 +5,8 @@ extends RefCounted
 var _run: Run
 var _log: Array[String] = []
 var _page := 0
+## Off, the bot plays like somebody who never touches the mouse: it only faces where it walks.
+var _aims := true
 var _started := Time.get_ticks_msec()
 
 
@@ -13,6 +15,8 @@ func _init(run: Run) -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--speed="):
 			Engine.time_scale = arg.get_slice("=", 1).to_float()
+		elif arg == "--no-aim":
+			_aims = false
 
 
 func steer() -> void:
@@ -58,10 +62,24 @@ func steer() -> void:
 		want += (ink_at - hero.pos).normalized() * 0.9
 	want += Vector2.from_angle(_run.time * 0.6) * 0.3
 	hero.steer = hero.steer.lerp(want.limit_length(1.0), 0.25)
+	_aim()
 	if crowd > 9 or (hero.in_gutter and hero.gutter_time > 0.4):
 		hero.leap()
 	if hero.ult >= 1.0 and (crowd > 6 or not _run.swarm.bosses.is_empty()):
 		_run.unleash()
+
+
+## Swings towards the nearest villain at a human pace rather than snapping.
+func _aim() -> void:
+	var hero := _run.hero
+	if not _aims:
+		hero.look(hero.steer)
+		return
+	var foe := _run.swarm.nearest(hero.pos, 15.0)
+	if foe:
+		var to := foe.pos - hero.pos
+		var turn := rotate_toward(hero.facing.angle(), to.angle(), 7.0 * _run.get_process_delta_time())
+		hero.look(Vector2.from_angle(turn) * to.length())
 
 
 ## Steps out of telegraphed circles, lanes and sweeping beams, as a player watching the screen would.

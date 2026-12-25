@@ -8,7 +8,7 @@ def sheet(out, zoom, items, frames):
         n, _, rr = a.partition(":"); cell, rows = ATLAS[n]; at = Image.open(f"{SPRITES}/{n}.png")
         for r in ([int(c) for c in rr] if rr else range(len(rows))):
             st = Image.new("RGBA", (cell * len(frames), cell))
-            for i, f in enumerate(frames): st.paste(at.crop((f * cell, r * cell, (f + 1) * cell, (r + 1) * cell)), (i * cell, 0))
+            for i, f in enumerate(frames): st.paste(at.crop((*(q := corner(n, r, f)), q[0] + cell, q[1] + cell)), (i * cell, 0))
             ims.append(st)
     w = max(i.width for i in ims); h = sum(i.height for i in ims); bg = Image.new("RGBA", (w, h), "#5b6078"); y = 0
     for i in ims: bg.alpha_composite(i, (0, y)); y += i.height
