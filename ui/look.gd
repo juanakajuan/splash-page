@@ -33,7 +33,8 @@ static func theme() -> Theme:
 	t.set_stylebox("normal", "Button", box(Defs.PAPER, 4, 5, 0.12))
 	t.set_stylebox("hover", "Button", box(Defs.YELLOW, 4, 7, 0.12))
 	t.set_stylebox("focus", "Button", box(Defs.YELLOW, 5, 7, 0.12))
-	t.set_stylebox("pressed", "Button", box(Defs.ORANGE, 4, 2, 0.12))
+	for state: String in ["pressed", "hover_pressed"] as Array[String]:
+		t.set_stylebox(state, "Button", box(Defs.ORANGE, 4, 2, 0.12))
 	t.set_stylebox("disabled", "Button", box(Color("b9b2a6"), 4, 3, 0.12))
 	for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"] as Array[String]:
 		t.set_color(state, "Button", Defs.INK)
@@ -103,8 +104,8 @@ static func button(text: String, action: Callable, width: float = 0.0) -> Button
 static func wire(b: Button, action: Callable) -> void:
 	b.focus_entered.connect(func() -> void: Sfx.play(&"ui_move", -10.0))
 	b.mouse_entered.connect(func() -> void:
-		if not b.disabled:
-			b.grab_focus())
+		if MenuMouse.active and not b.disabled:
+			b.grab_focus(true))
 	b.pressed.connect(func() -> void:
 		Sfx.play(&"ui_select", -6.0)
 		action.call())

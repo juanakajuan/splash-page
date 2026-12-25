@@ -22,6 +22,7 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 Save="*res://core/save.gd"
 Settings="*res://core/settings.gd"
 Sfx="*res://core/sfx.gd"
+MenuMouse="*res://ui/menu_mouse.gd"
 
 [debug]
 

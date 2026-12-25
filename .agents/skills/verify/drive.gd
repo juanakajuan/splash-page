@@ -42,6 +42,8 @@ func _drive() -> void:
 			pass
 		"help":
 			await _help()
+		"highlight":
+			await _highlight()
 		"settings":
 			await _click("Settings")
 			await _see("Damage numbers: On", "defaults")
@@ -102,6 +104,66 @@ func _help() -> void:
 		else:
 			await _key(KEY_ESCAPE)
 		await _see(START, "returned")
+
+
+func _highlight() -> void:
+	_expect_lit("")
+	await _point(_centre("Comic shop"), "hovered")
+	_expect_lit("Comic shop")
+	await _point(Vector2(800, 20), "left")
+	_expect_lit("")
+	# The first key only reveals focus, which stayed where the mouse last was.
+	await _key(KEY_DOWN)
+	await _snap("revealed")
+	_expect_lit("Comic shop")
+	await _key(KEY_DOWN)
+	await _snap("moved")
+	_expect_lit("How to play")
+	await _point(Vector2(810, 30), "mouse-again")
+	_expect_lit("")
+	await _key(KEY_UP)
+	await _key(KEY_UP)
+	await _key(KEY_UP)
+	_expect_lit(START)
+	await _key(KEY_ENTER)
+	await _see(HERO, "roster-by-key")
+	_expect_lit(HERO)
+	await _point(Vector2(800, 20), "roster-by-mouse")
+	_expect_lit("")
+	await _point(_centre(HERO), "roster-hovered")
+	_expect_lit(HERO)
+
+
+func _centre(text: String) -> Vector2:
+	var button := _button(text)
+	return button.get_global_transform_with_canvas() * (button.size / 2.0)
+
+
+func _point(at: Vector2, name: String) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.relative = Vector2.ONE
+	print("VERIFY point ", at)
+	tree.root.push_input(motion, true)
+	await tree.create_timer(0.3).timeout
+	await _snap(name)
+
+
+## Checks that the named button is the only highlighted one, or that none is.
+func _expect_lit(text: String) -> void:
+	var lit: Array[String] = []
+	for node: Node in tree.root.find_children("*", "Button", true, false):
+		var button := node as Button
+		if button and button.is_visible_in_tree() and not button.disabled and (button.is_hovered() or button.has_focus(true)):
+			var card := button as CoverCard
+			lit.append(card.title if card else button.text)
+	var expected: Array[String] = []
+	if text != "":
+		expected.append(text)
+	if lit != expected:
+		_fail("Expected highlight %s, got %s" % [expected, lit])
+		return
+	print("VERIFY highlight ", lit)
 
 
 func _shop() -> void:
