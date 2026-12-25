@@ -2,7 +2,7 @@
 
 A 2.5D superhero survivors roguelike, made in Godot 4.8. You play inside a comic book that is being cancelled.
 
-The comic panel is the arena. On a **splash page** the whole city is open: rescue civilians, find long boxes and colour
+The comic panel is the arena. On a **splash page** the whole city is open: rescue civilians, find comic stashes and colour
 plates. Then the page is cut to a **tight panel**, and anything outside it gets erased. Survive eight pages and beat The Editor.
 
 ## Play
@@ -18,7 +18,7 @@ Run `builds/splash-page.x86_64`, or open the project in Godot and press F5.
 | Fullscreen | F11 | |
 
 Keyboard and mouse controls can be changed under Settings, along with display, audio and gameplay options.
-Attacks are automatic. A level 5 power evolves the next time you open a long box, if you carry its matching gear.
+Attacks are automatic. A level 5 power evolves the next time you open a comic stash, if you carry its matching gear.
 
 ## Project layout
 

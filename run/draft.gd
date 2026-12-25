@@ -1,6 +1,6 @@
 class_name Draft
 extends RefCounted
-## Works out what a level-up or a long box can offer.
+## Works out what a level-up or a comic stash can offer.
 
 enum Kind { POWER, GEAR, EVOLVE, HEAL, COINS }
 
@@ -91,7 +91,7 @@ static func options(hero: Hero, amount: int) -> Array[Offer]:
 	return out
 
 
-## Long boxes only improve what you already own, unless something is ready to evolve.
+## Comic stashes only improve what you already own, unless something is ready to evolve.
 static func box(hero: Hero, amount: int) -> Array[Offer]:
 	var out: Array[Offer] = []
 	for id: StringName in hero.powers:

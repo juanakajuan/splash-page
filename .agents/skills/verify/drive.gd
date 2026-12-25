@@ -95,7 +95,7 @@ func _help() -> void:
 	for back: bool in [true, false]:
 		await _click("How to play")
 		await _see("HOW TO PLAY", "instructions")
-		for tip: String in ["SPLASH PAGE", "TIGHT PANEL", "POWERS", "LONG BOXES", "EDITOR'S NOTES", "ULTIMATE"]:
+		for tip: String in ["SPLASH PAGE", "TIGHT PANEL", "POWERS", "COMIC STASHES", "EDITOR'S NOTES", "ULTIMATE"]:
 			if not _visible(tip):
 				_fail("Missing " + tip)
 				return

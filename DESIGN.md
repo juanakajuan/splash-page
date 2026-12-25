@@ -7,7 +7,7 @@ Your comic is being cancelled. The Editor is cutting it panel by panel, and he h
 
 A run is one issue of eight pages (about ten minutes). Every page has two halves.
 
-- **Splash page** (about 35 s): the whole city is inked. Go far: rescue civilians, find long boxes, find colour plates.
+- **Splash page** (about 35 s): the whole city is inked. Go far: rescue civilians, find comic stashes, find colour plates.
 - **Tight panel** (about 35 s): the page is cut down to one small panel somewhere in the city. Everything outside it
   is the **gutter**: blank paper and pencil lines. Standing in the gutter erases you. Panels slide, shrink, tilt and split.
 

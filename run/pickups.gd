@@ -1,7 +1,7 @@
 class_name Pickups
 extends Node3D
-## Comic scraps (worth ink, which is experience), coins, hot dogs, long boxes and fan mail.
-## Fan mail comes from rescued civilians and holds the same upgrades as a long box.
+## Comic scraps (worth ink, which is experience), coins, hot dogs, comic stashes and fan mail.
+## Fan mail comes from rescued civilians and holds the same upgrades as a comic stash.
 
 enum Kind { INK, COIN, HOTDOG, BOX, MAIL }
 

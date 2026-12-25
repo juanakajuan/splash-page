@@ -208,7 +208,7 @@ func _interrupts() -> void:
 	var news: Array[String] = ["The Night Moth joins the roster!"]
 	var screens: Dictionary[String, Callable] = {
 		"draft": func() -> void: hud.show_draft(Draft.options(_run.hero, 3), 1, none, none),
-		"box": func() -> void: hud.show_box(Draft.box(_run.hero, 3), none),
+		"box": func() -> void: hud.show_box(Draft.box(_run.hero, 5), none),
 		"notes": func() -> void: hud.show_notes(5, picks, none),
 		"pause": func() -> void: hud.show_pause(none, none),
 		"results": func() -> void: hud.show_results(214, news),
