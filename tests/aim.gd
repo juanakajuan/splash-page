@@ -28,6 +28,7 @@ func _ready() -> void:
 	_stick(JOY_AXIS_LEFT_X, 0.0)
 	_turnaround()
 	await _beam()
+	await _cursor()
 	print("AIM bad=", _bad)
 	get_tree().quit(_bad)
 
@@ -57,6 +58,24 @@ func _turnaround() -> void:
 		if atlas.get_size() != Vector2(384 * Hero.FRAMES * (2 if Defs.heroes[id].flies else 3), 384 * Hero.DIRECTIONS):
 			_bad += 1
 			print("BAD atlas: %s is %s" % [id, atlas.get_size()])
+
+
+## The bullseye is for play and the glove for anything with buttons.
+func _cursor() -> void:
+	_expect_bullseye("in play", true)
+	_run.pause_game()
+	_expect_bullseye("paused", false)
+	_run.hud._close()
+	_expect_bullseye("back in play", true)
+	_run.queue_free()
+	await _run.tree_exited
+	_expect_bullseye("after the run", false)
+
+
+func _expect_bullseye(when: String, want: bool) -> void:
+	if MouseCursor.aiming != want:
+		_bad += 1
+		print("BAD cursor %s: bullseye is %s" % [when, MouseCursor.aiming])
 
 
 ## A beam hurts the villain in front and leaves the closer one behind alone.

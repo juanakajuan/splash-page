@@ -10,7 +10,6 @@ const WARNING_TIME := 7.0
 const TIGHT_TIME := 33.0
 ## How far away a fully tilted right stick aims.
 const PAD_REACH := 9.0
-const CROSSHAIR := preload("res://assets/brand/crosshair.png")
 
 
 class Pointer:
@@ -89,13 +88,12 @@ func _ready() -> void:
 	Sfx.set_tension(false)
 	if OS.get_cmdline_user_args().has("--bot"):
 		bot = Bot.new(self)
-	else:
-		Input.set_custom_mouse_cursor(CROSSHAIR, Input.CURSOR_ARROW, CROSSHAIR.get_size() * 0.5)
+	MouseCursor.aiming = true
 	_begin_page(1)
 
 
 func _exit_tree() -> void:
-	Input.set_custom_mouse_cursor(null)
+	MouseCursor.aiming = false
 
 
 ## Whichever device was touched last does the aiming.

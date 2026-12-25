@@ -61,6 +61,7 @@ func _open(dim: float = 0.62) -> Control:
 	shade.color = Color(Defs.INK, dim)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_screen.add_child(shade)
+	MouseCursor.aiming = false
 	return _screen
 
 
@@ -68,6 +69,7 @@ func _close() -> void:
 	if _screen:
 		_screen.queue_free()
 		_screen = null
+		MouseCursor.aiming = true
 
 
 func _focus(b: Control) -> void:
@@ -289,6 +291,8 @@ func _leave(scene: String) -> void:
 ## The hero's portrait slams across the screen before an ultimate.
 func cut_in(done: Callable) -> void:
 	var root := _open(0.25)
+	# Nothing to click here, and it is over in a moment.
+	MouseCursor.aiming = true
 	var hero := _run.hero.def
 	var band := Control.new()
 	band.set_anchors_preset(Control.PRESET_FULL_RECT)
