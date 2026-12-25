@@ -15,6 +15,8 @@ const STRIDE := 16
 const PANEL_VALUE := 3.0
 const COVER_VALUE := 8.0
 const KRAK_WAIT := 0.6
+## Square of the speed, in metres a second, below which a dropped scrap counts as lying still.
+const STILL := 0.0001
 ## Fan mail falls, then rests, so the player sees it before it flies to the hero.
 const MAIL_HOLD := 1.2
 const MAIL_FALL := 0.3
@@ -40,6 +42,8 @@ class Item:
 	var flight := 0.0
 	var pulled := false
 	var node: Sprite3D
+	## A scrap lying still, already written to this place in the buffer. Only its age changes from there.
+	var settled := -1
 
 
 var items: Array[Item] = []
@@ -81,6 +85,7 @@ func drop_scrap(at: Vector2, value: float) -> void:
 		for i: Item in items:
 			if i.kind == Kind.SCRAP:
 				i.value += value
+				i.settled = -1
 				return
 	var item := _add(Kind.SCRAP, at)
 	item.value = value
@@ -125,7 +130,16 @@ func tick(delta: float) -> void:
 	var reach := Hero.PICKUP * (1.0 + _run.hero.stat(Defs.Stat.MAGNET))
 	var keep := 0
 	var n := 0
+	var still := _run.hero.alive and not vacuum
+	var reach_sq := reach * reach
 	for item: Item in items:
+		if item.settled == n and still and not item.pulled and hero.distance_squared_to(item.pos) >= reach_sq:
+			item.age += delta
+			_data[n * STRIDE + 14] = item.age
+			n += 1
+			items[keep] = item
+			keep += 1
+			continue
 		var to := hero - item.pos
 		var dist := to.length()
 		item.age += delta
@@ -148,6 +162,9 @@ func tick(delta: float) -> void:
 		if item.kind == Kind.SCRAP:
 			if n < SCRAP_CAP:
 				_write_scrap(n, item)
+				if not item.pulled and item.vel.length_squared() < STILL:
+					item.vel = Vector2.ZERO
+					item.settled = n
 				n += 1
 		else:
 			item.phase += delta

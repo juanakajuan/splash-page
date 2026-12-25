@@ -21,6 +21,8 @@ class Mark:
 	var age: float
 	var life: float
 	var spin: float
+	## Where a splat was last drawn in the buffer. Splats never move, so in the same place only their age is new.
+	var slot := -1
 
 
 var _marks: Array[Mark] = []
@@ -202,7 +204,7 @@ func draw_shape(mode: Mode, pos: Vector3, angle: float, size: Vector2, colour: C
 
 func begin(delta: float) -> void:
 	_count = 0
-	_draw_marks(_splats, delta)
+	_draw_splats(delta)
 
 
 ## Called last each frame, after everything else has queued its shapes.
@@ -226,6 +228,24 @@ func finish(delta: float) -> void:
 			_words[i].modulate.a = 1.0 - smoothstep(0.75, 1.0, t)
 			if t >= 1.0:
 				_words[i].visible = false
+
+
+## Splats come first in the buffer, so nothing else ever writes to their places.
+func _draw_splats(delta: float) -> void:
+	var keep := 0
+	for m: Mark in _splats:
+		m.age += delta
+		if m.age >= m.life:
+			continue
+		if m.slot == keep:
+			_data[keep * STRIDE + 17] = m.age / m.life
+			_count += 1
+		else:
+			m.slot = keep
+			draw_shape(m.mode, m.pos, m.angle, m.size, m.colour, m.age / m.life, m.param, m.spin)
+		_splats[keep] = m
+		keep += 1
+	_splats.resize(keep)
 
 
 func _draw_marks(list: Array[Mark], delta: float) -> void:
