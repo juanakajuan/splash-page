@@ -3,6 +3,9 @@ extends Button
 ## A choice drawn as a small comic cover: masthead, art on dots, title, blurb.
 
 const FOOT := 36.0
+const FOOT_WITH_ICON := 50.0
+const FOOT_ICON := 44.0
+const FOOT_TEXT := 18
 
 var masthead := "NEW!"
 var masthead_icon: Texture2D
@@ -16,6 +19,8 @@ var colour := Defs.RED
 var pips := 0
 var pips_full := 0
 var footnote := ""
+## Drawn right after the footnote, as the picture of whatever it names.
+var footnote_icon: Texture2D
 var badge: Texture2D
 var art_part := 0.6
 
@@ -71,9 +76,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, hole.position.x, hole.end.y), frame)
 	draw_rect(Rect2(hole.end.x, 0, size.x - hole.end.x, hole.end.y), frame)
 	if footnote != "":
-		draw_rect(Rect2(0, size.y - FOOT, size.x, FOOT), colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25))
-		draw_line(Vector2(0, size.y - FOOT), Vector2(size.x, size.y - FOOT), Defs.INK, 4.0)
-		draw_string(Look.BODY, Vector2(12, size.y - 11), footnote, HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, 18, Defs.PAPER)
+		_draw_footer()
 	draw_rect(r, Defs.INK, false, 5.0)
 	draw_rect(hole, Defs.INK, false, 4.0)
 	var text_x := 14.0
@@ -100,3 +103,17 @@ func _draw() -> void:
 	draw_multiline_string(Look.BODY, Vector2(16, y + 32), blurb, HORIZONTAL_ALIGNMENT_CENTER, size.x - 32, body_size, 5, Defs.INK)
 	if catch_text != "":
 		draw_multiline_string(Look.BODY, Vector2(16, y + 98), "BUT: " + catch_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 32, body_size, 4, Defs.RED.darkened(0.15))
+
+
+func _draw_footer() -> void:
+	var tall := FOOT_WITH_ICON if footnote_icon else FOOT
+	var top := size.y - tall
+	draw_rect(Rect2(0, top, size.x, tall), colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25))
+	draw_line(Vector2(0, top), Vector2(size.x, top), Defs.INK, 4.0)
+	var icon_room := FOOT_ICON + 6.0 if footnote_icon else 0.0
+	var room := size.x - 24.0 - icon_room
+	var text_w := minf(Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, FOOT_TEXT).x, room)
+	var x := (size.x - text_w - icon_room) * 0.5
+	draw_string(Look.BODY, Vector2(x, top + tall * 0.5 + 7.0), footnote, HORIZONTAL_ALIGNMENT_LEFT, room, FOOT_TEXT, Defs.PAPER)
+	if footnote_icon:
+		draw_texture_rect(footnote_icon, Rect2(x + text_w + 6.0, top + (tall - FOOT_ICON) * 0.5, FOOT_ICON, FOOT_ICON), false)

@@ -92,6 +92,8 @@ func _deal(cards: Array[CoverCard]) -> void:
 
 func _offer_card(o: Draft.Offer) -> CoverCard:
 	var c := CoverCard.new()
+	# Leaves room for a three-line blurb above the footer and its icon.
+	c.art_part = 0.57
 	c.masthead = o.tag()
 	c.title = o.title()
 	c.blurb = o.text()
@@ -103,11 +105,13 @@ func _offer_card(o: Draft.Offer) -> CoverCard:
 	if o.kind == Draft.Kind.POWER:
 		var def := Defs.powers[o.id]
 		c.footnote = "Evolves with " + Defs.gear[def.pair].title
+		c.footnote_icon = Defs.icon(def.pair)
 		c.badge = Defs.icon(def.pair) if _run.hero.gear.has(def.pair) else null
 	elif o.kind == Draft.Kind.GEAR:
 		for id: StringName in Defs.powers:
 			if Defs.powers[id].pair == o.id:
 				c.footnote = "Evolves " + Defs.powers[id].title
+				c.footnote_icon = Defs.icon(id)
 				c.badge = Defs.icon(id) if _run.hero.powers.has(id) else null
 	return c
 
