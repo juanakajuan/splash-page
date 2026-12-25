@@ -22,6 +22,8 @@ var footnote := ""
 ## Drawn right after the footnote, as the picture of whatever it names.
 var footnote_icon: Texture2D
 var badge: Texture2D
+var badge_tip: Tooltips.Tip
+var footer_tip: Tooltips.Tip
 var art_part := 0.6
 
 var _dots: ColorRect
@@ -93,7 +95,7 @@ func _draw() -> void:
 		var side := minf(hole.size.y - 8.0, hole.size.x) * (1.0 + _lift * 0.08)
 		draw_texture_rect(art, Rect2(hole.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false)
 	if badge:
-		draw_texture_rect(badge, Rect2(hole.end - Vector2(66, 62), Vector2(60, 60)), false)
+		draw_texture_rect(badge, _badge_rect(), false)
 	for i: int in pips:
 		var at := Vector2(size.x - 20 - (pips - 1 - i) * 20.0, 26)
 		draw_circle(at, 8.0, Defs.INK)
@@ -109,10 +111,33 @@ func _draw() -> void:
 		draw_multiline_string(Look.BODY, Vector2(16, y + 98), "BUT: " + catch_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 32, body_size, 4, Defs.RED.darkened(0.15))
 
 
-func _draw_footer() -> void:
+func _badge_rect() -> Rect2:
+	if badge == null or _dots == null:
+		return Rect2()
+	var hole := Rect2(_dots.position, _dots.size)
+	return Rect2(hole.end - Vector2(66, 62), Vector2(60, 60))
+
+
+func _footer_rect() -> Rect2:
+	if footnote == "":
+		return Rect2()
 	var tall := FOOT_WITH_ICON if footnote_icon else FOOT
-	var top := size.y - tall
-	draw_rect(Rect2(0, top, size.x, tall), colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25))
+	return Rect2(0, size.y - tall, size.x, tall)
+
+
+func tip_at(local: Vector2) -> Tooltips.Tip:
+	if badge_tip != null and badge != null and _badge_rect().has_point(local):
+		return badge_tip
+	if footer_tip != null and footnote != "" and _footer_rect().has_point(local):
+		return footer_tip
+	return null
+
+
+func _draw_footer() -> void:
+	var rect := _footer_rect()
+	var tall := rect.size.y
+	var top := rect.position.y
+	draw_rect(rect, colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25))
 	draw_line(Vector2(0, top), Vector2(size.x, top), Defs.INK, 4.0)
 	var icon_room := FOOT_ICON + 6.0 if footnote_icon else 0.0
 	var room := size.x - 24.0 - icon_room

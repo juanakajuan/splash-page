@@ -24,6 +24,7 @@ Settings="*res://core/settings.gd"
 Sfx="*res://core/sfx.gd"
 MenuMouse="*res://ui/menu_mouse.gd"
 MouseCursor="*res://ui/mouse_cursor.gd"
+Tooltips="*res://ui/tooltips.gd"
 
 [debug]
 
