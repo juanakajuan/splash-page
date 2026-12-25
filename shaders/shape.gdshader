@@ -154,6 +154,11 @@ void fragment() {
 		vec2 q = (UV - 0.5) * 2.0;
 		float w = fwidth(length(q));
 		c = vec4(INK, 0.42 * (1.0 - smoothstep(1.0 - w, 1.0, length(q))));
+	} else if (mode == 14) { // chevron showing where the hero is aiming, points towards +x
+		vec2 q = vec2(p.x - size.x * 0.32, abs(p.y));
+		float dist = abs(q.x + q.y * 0.9) * 0.743 - 0.13;
+		dist = max(dist, q.y - size.y * 0.42);
+		c = outlined(dist, 0.06, tint.rgb, tint.a);
 	} else { // pow star burst
 		float spikes = 0.62 + 0.38 * abs(fract(ang / 6.28318 * 9.0 + d.w) - 0.5) * 2.0;
 		float edge = R * spikes * (1.0 - pow(1.0 - t, 4.0)) * (1.0 - smoothstep(0.6, 1.0, t));

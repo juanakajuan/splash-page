@@ -10,6 +10,8 @@ uniform float foot = 0.25;
 uniform float bias = 1.2;
 // The hero is never erased or drained of colour.
 uniform float is_hero = 0.0;
+// An afterimage: the outline alone, printed as a screen of flat dots that shrink as the tint's alpha falls.
+uniform float ghost = 0.0;
 varying vec2 ground;
 varying float flash;
 varying vec4 tint;
@@ -42,7 +44,12 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(atlas, UV);
-	ALPHA = t.a * step(fract(sin(dot(floor(FRAGCOORD.xy / 3.0), vec2(12.9, 78.2))) * 4375.5), tint.a);
+	float print_dot = 0.0;
+	if (ghost > 0.5) {
+		vec2 q = fract(mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * FRAGCOORD.xy / (VIEWPORT_SIZE.y / 110.0)) - 0.5;
+		print_dot = step(length(q), tint.a * 0.7);
+	}
+	ALPHA = ghost > 0.5 ? t.a * print_dot : t.a * step(fract(sin(dot(floor(FRAGCOORD.xy / 3.0), vec2(12.9, 78.2))) * 4375.5), tint.a);
 	ALPHA_SCISSOR_THRESHOLD = 0.1;
 	ALPHA_ANTIALIASING_EDGE = 0.5;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(atlas, 0));
@@ -50,6 +57,6 @@ void fragment() {
 	float lum = dot(t.rgb, vec3(0.3, 0.6, 0.1));
 	vec3 drawn = mix(PENCIL * 0.8, PAPER, smoothstep(0.02, 0.09, lum));
 	col = mix(col, drawn, step(0.0, panel_sd(ground)) * (1.0 - is_hero));
-	ALBEDO = mix(col, vec3(1.0), flash);
+	ALBEDO = ghost > 0.5 ? tint.rgb : mix(col, vec3(1.0), flash);
 	ROUGHNESS = 0.25 * is_hero;
 }

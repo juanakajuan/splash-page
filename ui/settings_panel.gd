@@ -45,6 +45,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	MouseCursor.previewing = false
 	Settings.store()
 
 
@@ -133,6 +134,15 @@ func _audio() -> void:
 
 func _gameplay() -> void:
 	var now := Settings.now
+	var crosshair := _slider("Crosshair size", now.crosshair_size, func(x: float) -> void:
+		now.crosshair_size = x
+		MouseCursor.refresh(), Settings.CURSOR_MIN, Settings.CURSOR_MAX)
+	# The mouse wears the crosshair while dragging, so the player sees the size they are picking.
+	crosshair.drag_started.connect(func() -> void: MouseCursor.previewing = true)
+	crosshair.drag_ended.connect(func(_changed: bool) -> void: MouseCursor.previewing = false)
+	_slider("Menu cursor size", now.cursor_size, func(x: float) -> void:
+		now.cursor_size = x
+		MouseCursor.refresh(), Settings.CURSOR_MIN, Settings.CURSOR_MAX)
 	_slider("Screen shake", now.shake, func(x: float) -> void: now.shake = x)
 	_switch("Damage numbers", now.numbers, func(on: bool) -> void: now.numbers = on)
 	_switch("Pause in background", now.pause_unfocused, func(on: bool) -> void: now.pause_unfocused = on)
@@ -181,7 +191,7 @@ func _switch(text: String, on: bool, changed: Callable) -> void:
 	_choice(text, ["Off", "On"], int(on), func(i: int) -> void: changed.call(i == 1))
 
 
-func _slider(text: String, value: float, changed: Callable, low: float = 0.0, high: float = 1.0) -> void:
+func _slider(text: String, value: float, changed: Callable, low: float = 0.0, high: float = 1.0) -> HSlider:
 	var s := HSlider.new()
 	s.min_value = low
 	s.max_value = high
@@ -198,6 +208,7 @@ func _slider(text: String, value: float, changed: Callable, low: float = 0.0, hi
 	r.add_child(s)
 	r.add_child(amount)
 	_row(text, r)
+	return s
 
 
 ## Asks once more before throwing the player's choices away.

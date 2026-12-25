@@ -2,7 +2,7 @@ class_name Fx
 extends Node3D
 ## Every flat effect, sound-effect word, damage number and debris particle.
 
-enum Mode { RING, ARC, PUDDLE, DANGER, LANE, BEAM, ZAP, SPLAT, ORB, AURA, CUT, STREAK, POW, SHADOW }
+enum Mode { RING, ARC, PUDDLE, DANGER, LANE, BEAM, ZAP, SPLAT, ORB, AURA, CUT, STREAK, POW, SHADOW, AIM }
 
 const CAP := 900
 const SPLATS := 160

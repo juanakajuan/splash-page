@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from contract import *
 import geo, ink, render
-from rig import Pose
+from rig import Pose, View
 from cast import CHARS
 
 def yaw(a):
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:]; SS = int(next((x[3:] for x in a if x.startswith("ss=")), 2)); t0 = time.time()
     stage = render.Stage(f"{WORK}/tmp/p{os.getpid()}", threads=4)
     for n in [x for x in a if "=" not in x]:
-        s = SHOTS[n]; parts = CHARS[n]("idle" if n not in ("primate", "tyrant", "editor") else "walk", s["pose"].t, "front", hi=True, pose=s["pose"])
+        s = SHOTS[n]; parts = CHARS[n]("idle" if n not in ("primate", "tyrant", "editor") else "walk", s["pose"].t, View(48) if n in HEROES else "front", hi=True, pose=s["pose"])
         W = yaw(s["yaw"]); [p.xf(W) for p in parts]; px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / PORTRAIT_PX
         im = shot(stage, parts, PORTRAIT_PX, PORTRAIT_PX, SS, look((s["at"][0], 0, s["at"][1]), s["dist"], s["elev"], s["roll"]), math.radians(s["fov"]), px, jump=.05 * (1.6 if n in ("primate", "tyrant", "editor") else 1))
         Image.fromarray(ink.straight(im), "RGBA").save(f"{PORTRAITS}/{n}.png", optimize=True); print(f"PORTRAIT {n} {time.time() - t0:.1f}s", flush=True)

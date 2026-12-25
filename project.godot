@@ -23,6 +23,7 @@ Save="*res://core/save.gd"
 Settings="*res://core/settings.gd"
 Sfx="*res://core/sfx.gd"
 MenuMouse="*res://ui/menu_mouse.gd"
+MouseCursor="*res://ui/mouse_cursor.gd"
 
 [debug]
 
@@ -259,6 +260,26 @@ down={
 "pressed": false,
 "script": null
 )]
+}
+aim_left={
+"deadzone": 0.25,
+"events": [Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":2,"axis_value":-1.0,"script":null)
+]
+}
+aim_right={
+"deadzone": 0.25,
+"events": [Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":2,"axis_value":1.0,"script":null)
+]
+}
+aim_up={
+"deadzone": 0.25,
+"events": [Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":3,"axis_value":-1.0,"script":null)
+]
+}
+aim_down={
+"deadzone": 0.25,
+"events": [Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":3,"axis_value":1.0,"script":null)
+]
 }
 leap={
 "deadzone": 0.25,

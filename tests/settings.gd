@@ -24,27 +24,34 @@ func _ready() -> void:
 	now.vsync = true
 	now.fps_limit = 144
 	now.master_volume = 0.3
+	now.crosshair_size = 1.5
+	now.cursor_size = 0.6
+	_check("crosshair and cursor size apply apart", MouseCursor.pixels_for(true, 900) == 72 and MouseCursor.pixels_for(false, 900) == 22)
 	Settings.store()
 	Settings.now = Settings.Values.new()
 	Settings._set_codes(&"leap", Settings._default_keys[&"leap"])
 	Settings._load()
 	now = Settings.now
 	_check("options survive a restart", now.vsync and now.fps_limit == 144 and is_equal_approx(now.master_volume, 0.3))
+	_check("cursor sizes survive a restart", is_equal_approx(now.crosshair_size, 1.5) and is_equal_approx(now.cursor_size, 0.6))
 	_check("keys survive a restart", Settings.key_name(&"leap") == "R")
 
 	var broken := ConfigFile.new()
 	broken.set_value("display", "window_mode", 99)
 	broken.set_value("display", "fps_limit", 7)
 	broken.set_value("audio", "master", "loud")
+	broken.set_value("gameplay", "cursor_size", 50.0)
 	broken.set_value("keys", "leap", PackedStringArray(["nonsense"]))
 	broken.save(Settings.PATH)
 	Settings.now = Settings.Values.new()
 	Settings._load()
 	now = Settings.now
+	_check("a giant cursor is held back", now.cursor_size == Settings.CURSOR_MAX)
 	_check("a broken file is survivable", now.window_mode == Settings.WindowMode.WINDOWED and now.fps_limit == 0 and now.master_volume == 0.5 and Settings.key_name(&"leap") == "R")
 
 	Settings.reset()
 	_check("reset brings keys back", Settings.key_name(&"leap") == "Shift" and Settings.key_name(&"reroll") == "R")
+	_check("reset brings cursor sizes back", Settings.now.crosshair_size == 1.0 and Settings.now.cursor_size == 1.0)
 	print("SETTINGS bad=", _bad)
 	get_tree().quit(_bad)
 

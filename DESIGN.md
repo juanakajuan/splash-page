@@ -16,7 +16,10 @@ The world starts badly printed, with washed-out colour. Four hidden **colour pla
 give a permanent boost for the run and put that ink back into the whole picture.
 On page eight The Editor steps into the panel himself.
 
-Controls: move, leap (dash), and an ultimate that charges with kills and rescues. Attacks are automatic.
+Controls: move, aim, leap (dash), and an ultimate that charges with kills and rescues.
+The hero always faces the cursor, never the way they walk. Powers fire on their own timers but go where the hero aims,
+and miss if nobody is there. Every hero starts with an aimed power. Orbit Shields and Sidekicks need no aim: they cover
+your back.
 
 ## Look
 
@@ -45,18 +48,23 @@ World scale: 1 unit = 1 m. The camera looks down at about 50 degrees; roughly 40
 
 RGBA atlas, 128 px per metre (one 4K screen pixel or better at play distance), smooth antialiased edges, straight alpha, colour bled under transparent edge pixels
 (no dark or white fringes when mipmapped). 8 columns = 8 looping frames, rows as listed.
-The character always faces screen-RIGHT; the game mirrors for left. "front" = 3/4 view moving right and towards the
+Except for the four playable heroes, the character always faces screen-RIGHT; the game mirrors for left. "front" = 3/4 view moving right and towards the
 camera; "back" = 3/4 view moving right and away. Orthographic render pitched 35 degrees down. The ground contact point is
 at pixel (cell/2, cell-32) in every frame. Shading is baked: flat two- or three-tone cel shading, light from the upper
 left, ink outlines about 5 px outside and thinner inside lines. No cast shadow in the image.
 Heroes also get a 6 px white sticker outline outside the ink.
+The four playable heroes turn with the mouse, so their atlas has 24 rows, one view every 15 degrees: row 0 faces the
+camera, row 6 screen right, row 12 away, row 18 screen left. They are never mirrored. Along each row, 8 columns
+at a time: walk, idle, dash. Captain Halftone and The Night Moth fly, so theirs are hover, dash: upright with legs hanging, whether
+moving or not. The dash (leap) plays once and turns the whole body the way it goes: Halftone flat out behind one fist, the Moth a
+flat glider with wings raked back, Ampere a lunge with arms thrown back, Granite a battering ram behind both fists. The game adds the height above the street.
 
 | name | cell px | rows | subject |
 |---|---|---|---|
-| halftone | 384 | walk front, walk back, idle front, idle back | Captain Halftone: classic caped powerhouse, big chin, red suit, gold gloves, boots and belt, white cape printed with cyan Ben-Day dots, solid block "H" on the chest |
-| ampere | 384 | same 4 | Lady Ampere: electric hero, cyan and white suit with yellow bolt lines, swept-up lightning-shaped yellow hair, crackling fists |
-| moth | 384 | same 4 | The Night Moth: masked detective in cream and rust, feathery antennae, scalloped moth-wing cape with eyespots, glowing goggles |
-| granite | 384 | same 4 | Gran Granite: tiny old lady made of stone, huge rocky fists, hair bun, cardigan in gold, reading glasses, slippers |
+| halftone | 384 | 24 directions | Captain Halftone: classic caped powerhouse, big chin, red suit, gold gloves, boots and belt, white cape printed with cyan Ben-Day dots, solid block "H" on the chest |
+| ampere | 384 | same 24 | Lady Ampere: electric hero, cyan and white suit with yellow bolt lines, swept-up lightning-shaped yellow hair, crackling fists |
+| moth | 384 | same 24 | The Night Moth: masked detective in cream and rust, feathery antennae, scalloped moth-wing cape with eyespots, glowing goggles |
+| granite | 384 | same 24 | Gran Granite: tiny old lady made of stone, huge rocky fists, hair bun, cardigan in gold, reading glasses, slippers |
 | goon | 384 | walk front, walk back | hired thug, domino mask, purple striped shirt, flat cap, club |
 | ninja | 320 | 2 | small fast acid-green ninja, trailing scarf, running lean |
 | robot | 384 | 2 | boxy tin henchbot, one orange eye, stompy, ray-gun arm |
@@ -84,6 +92,8 @@ Leave the left 40 percent calmer for the title and menu. No text in the image.
 RGBA, transparent, white sticker outline. Built by `tools/props/logo.py`.
 - `logo` (1600x980): SPLASH in yellow bursting out of a comic panel, PAGE in red on the paper below it, a turning page
   corner and a magenta ink splash behind.
+- `cursor_aim`, `cursor_glove` (256x256): the mouse cursor during play (a halftone bullseye) and in every menu (a hero's
+  glove). `ui/mouse_cursor.gd` sizes them to the window, times the player's own setting for each. Built by `tools/props/cursors.py`.
 - `icon` (512x512): the same page with only the S. App and window icon.
 
 ### Props: `assets/props/<name>.glb`
