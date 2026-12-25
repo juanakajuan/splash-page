@@ -155,12 +155,12 @@ static func settings() -> VBoxContainer:
 		Sfx.play(&"coin", -4.0, 1.0, 120)))
 	v.add_child(_slider("Screen shake", Save.shake, func(x: float) -> void: Save.shake = x))
 	var r := row()
-	var numbers := button("", func() -> void: pass, 250)
-	numbers.text = "Numbers: " + ("On" if Save.numbers else "Off")
+	var numbers := button("", func() -> void: pass, 290)
+	numbers.text = "Damage numbers: " + ("On" if Save.numbers else "Off")
 	numbers.pressed.connect(func() -> void:
 		Save.numbers = not Save.numbers
-		numbers.text = "Numbers: " + ("On" if Save.numbers else "Off"))
-	var full := button("", func() -> void: pass, 250)
+		numbers.text = "Damage numbers: " + ("On" if Save.numbers else "Off"))
+	var full := button("", func() -> void: pass, 214)
 	full.text = "Fullscreen: " + ("On" if Save.fullscreen else "Off")
 	full.pressed.connect(func() -> void:
 		Save.fullscreen = not Save.fullscreen
