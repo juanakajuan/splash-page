@@ -31,7 +31,7 @@ record() {
 	echo "$hero: $((last - first)) frames, $(du -h "$out" | cut -f1)"
 }
 
-[ $# -gt 0 ] || set -- halftone ampere moth granite
+[ $# -gt 0 ] || set -- halftone ampere moth granite speedline
 jobs=()
 for hero in "$@"; do record "$hero" & jobs+=($!); done
 bad=0
