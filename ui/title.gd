@@ -173,7 +173,9 @@ func show_shop(focus_id: StringName = &"training") -> void:
 		c.art = Defs.icon(id)
 		c.pips = def.ranks
 		c.pips_full = Save.rank(id)
-		c.colour = Defs.GREEN.darkened(0.3) if full else (Defs.RED if Save.coins >= Save.price(def) else Color("77727f"))
+		c.colour = Color("77727f") if full else Defs.BLUE
+		if not full:
+			c.masthead_colour = Defs.INK if Save.coins >= Save.price(def) else Defs.RED
 		Look.wire(c, func() -> void:
 			if Save.buy(def):
 				Sfx.play(&"buy")
