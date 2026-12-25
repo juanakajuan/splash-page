@@ -16,6 +16,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 export XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config"
 mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
 save="$XDG_DATA_HOME/godot/app_userdata/Splash Page/save.cfg"
+settings="$(dirname "$save")/settings.cfg"
 if [[ $journey == shop ]]; then
     mkdir -p "$(dirname "$save")"
     printf '[progress]\ncoins=60\n' > "$save"
@@ -35,6 +36,7 @@ drive() {
         ' verify "$1" >> "$log" 2>&1 || status=$?
     echo "Gamescope exit: $status" >> "$log"
     if [[ -f $save ]]; then cp "$save" "$PROOF/$1.cfg"; fi
+    if [[ -f $settings ]]; then cp "$settings" "$PROOF/$1-settings.cfg"; fi
     grep '^VERIFY ' "$log" || true
     if (( status != 0 )) || ! grep -Fxq "Godot exit: 0" "$log" ||
         ! grep -Fxq "VERIFY PASS $1" "$log" || grep -E '^(SCRIPT )?ERROR:' "$log"; then
@@ -45,4 +47,4 @@ drive() {
 
 drive "$journey"
 if [[ $journey == settings ]]; then drive reload; fi
-if [[ $journey == doctor ]]; then test ! -e "$save"; fi
+if [[ $journey == doctor ]]; then test ! -e "$save" && test ! -e "$settings"; fi

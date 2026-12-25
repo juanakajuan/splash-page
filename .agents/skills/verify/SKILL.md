@@ -29,7 +29,7 @@ the checkout. Do not reimport while another process is using it.
 ## Doctor
 
 Run `.agents/skills/verify/verify doctor` first when anything looks off. This
-read-only title check sends no input and fails if a save appears. Require
+read-only title check sends no input and fails if a save or settings file appears. Require
 `VERIFY READY res://ui/title.tscn` with the temporary profile, a title PNG with
 `Start a new issue` focused, `VERIFY PASS doctor` and exit 0. The log identifies
 the checkout revision and engine version. Every journey repeats the readiness
@@ -60,7 +60,8 @@ game state setters to reach the outcome.
 Open the directory printed as `Evidence` under
 `${XDG_STATE_HOME:-$HOME/.local/state}/splash-page/verify/`. Each run keeps
 numbered PNGs, an action log with both process exit codes and copies of any
-save files. Require a successful helper exit. Inspect before and after images
+save files. `<journey>.cfg` is the progress save and `<journey>-settings.cfg`
+holds the preferences. Require a successful helper exit. Inspect before and after images
 alongside the exact click or key in the log. Check persisted changes against
 the saved values and a second UI view where available. Report the journey,
 entry point, result and artifact paths, including failures.
