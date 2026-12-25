@@ -16,10 +16,26 @@ const LEAP_DAMAGE := 14.0
 const GUTTER_GRACE := 0.7
 const GUTTER_DAMAGE := 9.0
 const PICKUP := 2.6
+## Closer than this, the aim is on top of the hero and points nowhere.
+const AIM_MIN := 0.35
+## The atlas has a row for every 15 degrees, turning from facing the camera towards screen right. Along each row,
+## FRAMES at a time: walk, idle and dash, or for fliers hover and dash.
+const DIRECTIONS := 24
+const FRAMES := 8
+## How fast the body follows the aim. Shots go where `facing` points at once.
+const TURN_RATE := 24.0
+## Metres between a flier's feet and the street, and how far they drift up and down.
+const HOVER_HEIGHT := 0.6
+const HOVER_DRIFT := 0.08
+## Fading copies left behind by a dash, and the metres between them.
+const GHOSTS := 3
+const GHOST_GAP := 1.3
 
 var def: Defs.HeroDef
 var pos := Vector2(0, 6)
 var facing := Vector2.RIGHT
+## From the hero to the spot being aimed at. `facing` is its direction.
+var aim := Vector2(6, 0)
 var hp := BASE_HP
 var level := 1
 var ink := 0.0
@@ -43,10 +59,14 @@ var _leap_dir := Vector2.RIGHT
 var _mercy := 0.0
 var _phase := 0.0
 var _flash := 0.0
-var _flip := 1.0
-var _back := false
+var _turn := PI * 0.5
+var _view := 6
 var _moving := false
+var _backpedal := false
+var _air := 0.0
 var _erase_tick := 0.0
+
+var _ghosts := SpriteBatch.new()
 
 @onready var _batch: SpriteBatch = $Batch
 
@@ -54,13 +74,23 @@ var _erase_tick := 0.0
 func setup(run: Run, hero: Defs.HeroDef) -> void:
 	_run = run
 	def = hero
+	add_child(_ghosts)
 	_batch.top_level = true
-	_batch.setup(load("res://assets/sprites/%s.png" % def.id) as Texture2D, 192, 4, 1, 6.0)
+	var atlas := load("res://assets/sprites/%s.png" % def.id) as Texture2D
+	_batch.setup(atlas, 192, DIRECTIONS, 1, 6.0, strips() * FRAMES)
 	_batch.mark_as_hero()
+	_ghosts.top_level = true
+	_ghosts.setup(atlas, 192, DIRECTIONS, GHOSTS, 2.0, strips() * FRAMES)
+	_ghosts.mark_as_ghost()
 	powers[def.power] = 1
 	recalc()
 	hp = max_hp()
 	revives = int(stats[Defs.Stat.REVIVE])
+
+
+## Animations side by side in this hero's atlas. The dash is always the last.
+func strips() -> int:
+	return 2 if def.flies else 3
 
 
 func max_hp() -> float:
@@ -138,6 +168,14 @@ func hurt(amount: float, pierce_armor: bool = false) -> void:
 			died.emit()
 
 
+## Turns the hero towards a spot, given relative to them. Movement never turns them.
+func look(offset: Vector2) -> void:
+	if offset.length() < AIM_MIN:
+		return
+	aim = offset
+	facing = offset.normalized()
+
+
 func leap() -> void:
 	if leap_wait > 0.0 or _leap > 0.0:
 		return
@@ -163,7 +201,7 @@ func tick(delta: float) -> void:
 		_leap -= delta
 		velocity = _leap_dir * LEAP_SPEED
 		var tail := pos - _leap_dir * 1.8
-		_run.fx.strip(Fx.Mode.STREAK, tail, pos, 0.9, Color.WHITE, 0.2, 0.7)
+		_run.fx.strip(Fx.Mode.STREAK, tail, pos, 0.9, Color.WHITE, 0.2, 0.7 + (HOVER_HEIGHT + 0.2 if def.flies else 0.0))
 		if _leap <= 0.0:
 			_land()
 	else:
@@ -171,11 +209,7 @@ func tick(delta: float) -> void:
 		if in_gutter:
 			velocity *= 0.74
 	_moving = velocity.length_squared() > 0.2
-	if _moving:
-		facing = velocity.normalized()
-		if absf(facing.x) > 0.15:
-			_flip = signf(facing.x)
-		_back = facing.y < -0.35
+	_backpedal = _moving and velocity.dot(facing) < 0.0 and not def.flies
 	pos += velocity * delta
 	if _leap <= 0.0:
 		pos = _run.city.resolve(pos, RADIUS)
@@ -219,15 +253,28 @@ func _revive() -> void:
 	_run.hud.caption("SURPRISE RETURN! Nobody stays dead in comics.")
 
 
+## Swings the body round the short way and picks the nearest drawn direction. A dash throws the whole body the way
+## it goes; the aim stays on the cursor.
+func _turn_body(delta: float) -> void:
+	var to := _leap_dir if _leap > 0.0 else facing
+	_turn = atan2(to.x, to.y) if _leap > 0.0 else lerp_angle(_turn, atan2(to.x, to.y), 1.0 - exp(-delta * TURN_RATE))
+	var step := TAU / DIRECTIONS
+	# Holding on a little past halfway stops the picture flickering between two neighbours.
+	if absf(angle_difference(_view * step, _turn)) > step * 0.6:
+		_view = posmod(roundi(_turn / step), DIRECTIONS)
+
+
 func _draw(delta: float) -> void:
-	_phase += delta * (13.0 if _moving else 8.0) * (0.8 + stats[Defs.Stat.SPEED] * 0.6 if _moving else 1.0)
-	var row := (1 if _back else 0) + (0 if _moving else 2)
-	var y := 0.0
-	var squash := 1.0
+	var pace := def.frame_rate.x * (0.8 + stats[Defs.Stat.SPEED] * 0.6) if _moving else def.frame_rate.y
+	_turn_body(delta)
+	_phase = fposmod(_phase + delta * (-pace if _backpedal else pace), float(FRAMES))
+	_air += delta
+	var y := HOVER_HEIGHT + sin(_air * 2.4) * HOVER_DRIFT if def.flies else 0.0
+	var frame := int(_phase) % FRAMES + (FRAMES if not _moving and not def.flies else 0)
 	if _leap > 0.0:
 		var t := 1.0 - _leap / LEAP_TIME
-		y = sin(t * PI) * 1.5
-		squash = 1.12
+		y += sin(t * PI) * (0.4 if def.flies else 1.0)
+		frame = (strips() - 1) * FRAMES + mini(int(t * FRAMES), FRAMES - 1)
 	position = Vector3(pos.x, y, pos.y)
 	var tint := Color.WHITE
 	if _mercy > 0.0 and fmod(_mercy, 0.14) < 0.06:
@@ -235,7 +282,19 @@ func _draw(delta: float) -> void:
 	if shielded > 0.0:
 		tint = Color(1.0, 0.95, 0.55)
 	_batch.begin()
-	_batch.push(Vector3(pos.x, y, pos.y), 1.0, int(_phase) % 8, row, _flip, 1.0 if _flash > 0.0 else 0.0, tint, squash)
+	_batch.push(Vector3(pos.x, y, pos.y), 1.0, frame, _view, 1.0, 1.0 if _flash > 0.0 else 0.0, tint)
 	_batch.finish()
+	_ghosts.begin()
+	if _leap > 0.0:
+		# No further back than where the dash began.
+		var gone := (LEAP_TIME - _leap) * LEAP_SPEED
+		for i: int in GHOSTS:
+			var back := (i + 1) * GHOST_GAP
+			if back < gone:
+				var at := pos - _leap_dir * back
+				_ghosts.push(Vector3(at.x, y, at.y), 1.0, frame, _view, 1.0, 0.0, Color(def.colour, 0.85 - i * 0.22))
+	_ghosts.finish()
 	_run.fx.draw_shape(Fx.Mode.AURA, Vector3(pos.x, 0.05, pos.y), 0.0, Vector2(1.9, 1.9), Color(1, 1, 1, 0.9), 0.0, 0.0)
-	_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(pos.x, 0.04, pos.y), 0.0, Vector2(0.95, 0.62) * (1.0 - y * 0.2), Color.BLACK, 0.0)
+	var tip := pos + facing * 2.1
+	_run.fx.draw_shape(Fx.Mode.AIM, Vector3(tip.x, 0.055, tip.y), facing.angle(), Vector2(1.0, 1.3), Defs.YELLOW, 0.0)
+	_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(pos.x, 0.04, pos.y), 0.0, Vector2(0.95, 0.62) * (1.0 - y * 0.25), Color.BLACK, 0.0)

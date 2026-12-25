@@ -223,7 +223,7 @@ func show_help() -> void:
 	tips.add_theme_constant_override("v_separation", 14)
 	tips.add_child(_tip(&"civilian", "Splash page", "The whole city is open. Rescue civilians, find comic stashes and colour plates."))
 	tips.add_child(_tip(&"tectonic", "Tight panel", "The page is cut to one small panel. Outside it you are erased."))
-	tips.add_child(_tip(&"punch", "Powers", "They fire by themselves. Collect comic scraps to level up and pick new ones."))
+	tips.add_child(_tip(&"punch", "Powers", "They fire by themselves, but only where you aim. Collect comic scraps to level up."))
 	tips.add_child(_tip(&"longbox", "Comic stashes", "You keep every upgrade inside. A level 5 power evolves in one if you carry its matching gear."))
 	tips.add_child(_tip(&"villains", "Editor's Notes", "They change the next page. Each one has a catch."))
 	tips.add_child(_tip(&"ult", "Ultimate", "Fills up as you fight. Let it go when the page gets crowded."))
@@ -238,7 +238,7 @@ func show_help() -> void:
 
 
 func _keys() -> String:
-	return "MOVE  %s / left stick      LEAP  %s / A      ULTIMATE  %s / X      PAUSE  %s / Start" % [
+	return "MOVE  %s / left stick    AIM  Mouse / right stick    LEAP  %s / A    ULTIMATE  %s / X    PAUSE  %s / Start" % [
 		Settings.steer_names(), Settings.key_name(&"leap"), Settings.key_name(&"ult"), Settings.key_name(&"pause")]
 
 

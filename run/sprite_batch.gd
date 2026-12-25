@@ -11,7 +11,7 @@ var _count := 0
 var _capacity := 0
 
 
-func setup(atlas: Texture2D, cell: int, rows: int, capacity: int, bias: float = 1.2) -> void:
+func setup(atlas: Texture2D, cell: int, rows: int, capacity: int, bias: float = 1.2, columns: int = 8) -> void:
 	_capacity = capacity
 	_data.resize(capacity * STRIDE)
 	var mesh := QuadMesh.new()
@@ -19,7 +19,7 @@ func setup(atlas: Texture2D, cell: int, rows: int, capacity: int, bias: float = 
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter(&"atlas", atlas)
-	mat.set_shader_parameter(&"grid", Vector2(8, rows))
+	mat.set_shader_parameter(&"grid", Vector2(columns, rows))
 	mat.set_shader_parameter(&"size", cell / PX_PER_M)
 	mat.set_shader_parameter(&"bias", bias)
 	mesh.material = mat
@@ -35,6 +35,10 @@ func setup(atlas: Texture2D, cell: int, rows: int, capacity: int, bias: float = 
 
 func mark_as_hero() -> void:
 	((multimesh.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter(&"is_hero", 1.0)
+
+
+func mark_as_ghost() -> void:
+	((multimesh.mesh as QuadMesh).material as ShaderMaterial).set_shader_parameter(&"ghost", 1.0)
 
 
 func begin() -> void:

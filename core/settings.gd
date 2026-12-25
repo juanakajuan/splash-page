@@ -11,6 +11,9 @@ enum Shadows { LOW, MEDIUM, HIGH }
 const PATH := "user://settings.cfg"
 const HEIGHTS: Array[int] = [2160, 1440, 1080, 900, 720, 540]
 const FPS_LIMITS: Array[int] = [0, 30, 60, 90, 120, 144, 165, 240]
+## The smallest and largest crosshair and cursor, as a share of their usual size.
+const CURSOR_MIN := 0.5
+const CURSOR_MAX := 2.0
 const ACTIONS: Array[StringName] = [&"up", &"down", &"left", &"right", &"leap", &"ult", &"reroll", &"pause", &"fullscreen"]
 const MOUSE_NAMES: Dictionary[int, String] = {
 	MOUSE_BUTTON_LEFT: "Left click", MOUSE_BUTTON_RIGHT: "Right click", MOUSE_BUTTON_MIDDLE: "Middle click",
@@ -37,6 +40,8 @@ class Values:
 	var mute_unfocused := false
 	var shake := 1.0
 	var numbers := true
+	var crosshair_size := 1.0
+	var cursor_size := 1.0
 	var pause_unfocused := true
 
 
@@ -258,6 +263,8 @@ func store() -> void:
 	c.set_value("gameplay", "shake", now.shake)
 	c.set_value("gameplay", "numbers", now.numbers)
 	c.set_value("gameplay", "pause_unfocused", now.pause_unfocused)
+	c.set_value("gameplay", "crosshair_size", now.crosshair_size)
+	c.set_value("gameplay", "cursor_size", now.cursor_size)
 	for action: StringName in ACTIONS:
 		var codes := _codes(action)
 		if codes != _default_keys[action]:
@@ -289,6 +296,8 @@ func _load() -> void:
 	now.shake = Save.read_float(c, "gameplay", "shake", now.shake)
 	now.numbers = Save.read_bool(c, "gameplay", "numbers", now.numbers)
 	now.pause_unfocused = Save.read_bool(c, "gameplay", "pause_unfocused", now.pause_unfocused)
+	now.crosshair_size = Save.read_float(c, "gameplay", "crosshair_size", now.crosshair_size, CURSOR_MIN, CURSOR_MAX)
+	now.cursor_size = Save.read_float(c, "gameplay", "cursor_size", now.cursor_size, CURSOR_MIN, CURSOR_MAX)
 	for action: StringName in ACTIONS:
 		var codes: Variant = c.get_value("keys", String(action), "")
 		if codes is PackedStringArray:

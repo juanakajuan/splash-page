@@ -12,13 +12,14 @@ Run `builds/splash-page.x86_64`, or open the project in Godot and press F5.
 | Action | Keyboard and mouse | Gamepad |
 |---|---|---|
 | Move | WASD or arrows | Left stick |
+| Aim | Mouse | Right stick |
 | Leap | Shift, J or right click | A |
 | Ultimate | Space, K or left click | X |
 | Pause | Esc or P | Start |
 | Fullscreen | F11 | |
 
 Keyboard and mouse controls can be changed under Settings, along with display, audio and gameplay options.
-Attacks are automatic. A level 5 power evolves the next time you open a comic stash, if you carry its matching gear.
+Powers fire by themselves, but where you aim. Only Orbit Shields and Sidekicks look after themselves. A level 5 power evolves the next time you open a comic stash, if you carry its matching gear.
 
 ## Project layout
 
@@ -35,6 +36,9 @@ Attacks are automatic. A level 5 power evolves the next time you open a comic st
 # Every script compiles (strict typing is an error in this project)
 godot --headless --path . res://tests/compile.tscn
 
+# Moves a fake mouse and gamepad about and checks that the hero faces where they point
+godot --headless --audio-driver Dummy --path . res://tests/aim.tscn
+
 # Options: defaults, saving, key changes. Uses a throwaway save folder
 tests/settings.sh
 
@@ -48,6 +52,7 @@ tests/record_ults.sh ampere
 godot --headless --audio-driver Dummy --path . res://run/run.tscn -- --bot --speed=14 --hero=halftone --printing=1
 ```
 
-Heroes: `halftone`, `ampere`, `moth`, `granite`. Printing 1 to 5 sets the difficulty.
+Heroes: `halftone`, `ampere`, `moth`, `granite`. Printing 1 to 5 sets the difficulty. Add `--no-aim` for a bot that
+never uses the mouse and only faces where it walks. It should do clearly worse than the one that aims.
 
 Fonts: Bangers and Splash Body (Boogaloo with evened-out letter spacing, built by `tools/fonts/body.py`), both under the SIL Open Font License (see `assets/fonts`). The civilian's shout is remixed from ["HELP HELP ME."](https://freesound.org/people/Legnalegna55/sounds/539276/) by Legnalegna55, CC0. Everything else was generated for this project.

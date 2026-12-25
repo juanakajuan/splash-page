@@ -8,6 +8,8 @@ const SPLASH_TIME := 31.0
 const FIRST_SPLASH := 20.0
 const WARNING_TIME := 7.0
 const TIGHT_TIME := 33.0
+## How far away a fully tilted right stick aims.
+const PAD_REACH := 9.0
 
 
 class Pointer:
@@ -42,6 +44,7 @@ var won := false
 var pointers: Array[Pointer] = []
 var bot: Bot
 
+var _pad := false
 var _later: Array[Later] = []
 var _modals: Array[Callable] = []
 var _modal_open := false
@@ -85,7 +88,22 @@ func _ready() -> void:
 	Sfx.set_tension(false)
 	if OS.get_cmdline_user_args().has("--bot"):
 		bot = Bot.new(self)
+	MouseCursor.aiming = true
 	_begin_page(1)
+
+
+func _exit_tree() -> void:
+	MouseCursor.aiming = false
+
+
+## Whichever device was touched last does the aiming.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse or event is InputEventKey:
+		_pad = false
+	elif event is InputEventJoypadButton:
+		_pad = true
+	elif event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.4:
+		_pad = true
 
 
 func _process(real_delta: float) -> void:
@@ -105,7 +123,7 @@ func _process(real_delta: float) -> void:
 	pickups.tick(delta)
 	crisis.tick(delta)
 	fx.finish(delta)
-	rig.tick(delta, hero.pos, hero.facing if hero.steer.length_squared() > 0.05 else Vector2.ZERO, _nearest_boss(), phase == Phase.SPLASH)
+	rig.tick(delta, hero.pos, hero.steer, _nearest_boss(), phase == Phase.SPLASH)
 	_point()
 	hud.tick(delta)
 	if not _modal_open and not _modals.is_empty() and hero.alive:
@@ -186,6 +204,11 @@ func _read_input() -> void:
 		bot.steer()
 		return
 	hero.steer = Input.get_vector(&"left", &"right", &"up", &"down")
+	if _pad:
+		var stick := Input.get_vector(&"aim_left", &"aim_right", &"aim_up", &"aim_down")
+		hero.look((stick if stick != Vector2.ZERO else hero.steer) * PAD_REACH)
+	else:
+		hero.look(rig.ground_at(get_viewport().get_mouse_position()) - hero.pos)
 	if Input.is_action_just_pressed(&"leap"):
 		hero.leap()
 	if Input.is_action_just_pressed(&"ult"):
@@ -234,7 +257,7 @@ func _begin_page(number: int) -> void:
 		after(6.0, func() -> void: _enter_boss(&"primate" if page < 7 else &"tyrant", 0.3 + 0.06 * page))
 	_enter(Phase.SPLASH, (FIRST_SPLASH if page == 1 else SPLASH_TIME) * note.splash * note.pace)
 	if page == 1 and Save.best_page < 3:
-		after(1.6, func() -> void: hud.caption("Attacks are automatic. Move with %s or the left stick." % Settings.steer_names()))
+		after(1.6, func() -> void: hud.caption("Move with %s. Aim with the mouse: your powers fire where you point." % Settings.steer_names()))
 		after(7.0, func() -> void: hud.caption("Somebody needs help! Follow the cyan arrow and stand close to rescue them."))
 		after(14.0, func() -> void: hud.caption("%s leaps over trouble. %s is your ultimate, once it's charged." % [Settings.key_name(&"leap").to_upper(), Settings.key_name(&"ult").to_upper()], false, Defs.icon(hero.def.ult_icon())))
 

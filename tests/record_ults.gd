@@ -10,6 +10,8 @@ const TAIL: Dictionary[StringName, float] = {&"halftone": 2.9, &"ampere": 5.4, &
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# record_ults.sh enlarges the project's window to record more pixels. The layout stays the size it is in play.
+	get_window().content_scale_size = Vector2i(1600, 900)
 	var hero: StringName = &""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--hero="):
@@ -56,6 +58,8 @@ func _stage(run: Run) -> void:
 	run.swarm.hp_scale = 4.0
 	# Closer than in play, because the clip is shown smaller than the game.
 	run.rig.camera.fov = 23.0
+	# Heroes face the mouse, so rest it below them and they face the viewer.
+	get_viewport().warp_mouse(get_viewport().get_visible_rect().size * Vector2(0.6, 0.85))
 
 
 func _gather(run: Run) -> void:

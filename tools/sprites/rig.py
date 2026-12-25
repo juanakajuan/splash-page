@@ -7,6 +7,17 @@ sin = lambda t: math.sin(TAU * t)
 cos = lambda t: math.cos(TAU * t)
 
 
+class View:
+    """Which way a hero is turned, in degrees: 0 faces the camera, 90 screen right, 180 away. Cape and head follow it smoothly."""
+    def __init__(s, yaw):
+        a = (yaw + 180) % 360 - 180
+        k = min(max((abs(a) - 48) / 84, 0), 1)
+        s.back = k * k * (3 - 2 * k)                                     # 0 while the front shows, 1 once the back does
+        s.side = min(max(math.sin(math.radians(a)) / math.sin(math.radians(48)), -1), 1)
+
+    def mix(s, front, back): return front + (back - front) * s.back
+
+
 def gait(p, stride, lift, pitch=(28, -42), duty=0.5):
     """Foot (forward, height, pitch) at phase p; planted for the first part of the cycle."""
     p %= 1
@@ -24,6 +35,7 @@ class Pose:
         s.head = (0, 0, 0)                       # yaw, pitch up, roll in degrees
         s.arm = {-1: (0, 12, 20), 1: (0, 12, 20)}   # swing, abduct, elbow[, forearm inward] or {"to":xyz,"pole":xyz}
         s.foot = {-1: (0, 0, 0), 1: (0, 0, 0)}
+        s.knee = (1, 0.1)                        # which way knees point: forward, up
         s.t = 0.0; s.wind = 0.3; s.__dict__.update(k)
 
 
@@ -47,6 +59,29 @@ def idle(t, head=(-14, 8, 0), arm=(4, 18, 24), breathe=0.018, wind=0.25, splay=0
     P.head = (head[0] + 3 * cos(t), head[1] + 1.5 * b, head[2]); P.lean = 1
     P.arm = {k: (arm[0] - 2 * b, arm[1] + 2.5 * b, arm[2] + 3 * b) + tuple(arm[3:]) for k in (-1, 1)}
     P.foot = {1: (0.06 + splay, 0, 0), -1: (-0.05 - splay, 0, 0)}
+    return P
+
+
+def surge(t):
+    """How far into the dash pose a hero is: snaps out, holds, eases back."""
+    return float(np.interp(t, (0, .125, .25, .625, .75, .875, 1), (.40, .85, 1, 1, .85, .45, 0)))
+
+def dash(t, lean, head, hip, ah, shift=0.0, rise=0.0):
+    """The body tips over until it lies along the way it is going, legs streaming out behind. Plays once."""
+    q = surge(t); P = Pose(t=t); P.lean = lean * q; P.root = (0, -shift * q, rise * q); P.head = head
+    a = math.radians(P.lean); leg = (hip - ah) * .97
+    P.knee = (math.cos(a), -math.sin(a)); P.foot = {}
+    for k in (-1, 1):
+        kick = .05 * sin(2 * t + (k > 0) * .5) * q; b = a + kick; pit = -(P.lean + 48 * q)
+        M = R("x", pit); low = min(at(M, (0, e, -ah))[2] for e in (-.8 * ah, 1.6 * ah))      # Rig rests the lowest point of the boot on the given height
+        P.foot[k] = (P.root[1] - math.sin(b) * leg * (1 - .10 * (k > 0) * q), P.root[2] + hip - math.cos(b) * leg + low, pit)
+    return P
+
+def hover(t, head, wind=.25, bob=.0):
+    """Airborne and at rest: upright, legs hanging loose with the toes down and one knee a little up."""
+    P = Pose(t=t, wind=wind); s = sin(t)
+    P.root = (0, 0, bob * cos(t)); P.lean = 3 + s; P.chest_lean = -1.5 * s; P.head = (head[0] + 2 * cos(t), head[1] + 1.2 * s, head[2])
+    P.foot = {1: (-.05 + .03 * s, .04 + .015 * cos(t), -46), -1: (-.09 - .03 * s, .20 - .02 * cos(t), -52)}
     return P
 
 
@@ -78,7 +113,7 @@ class Rig:
             s.footM[k] = T(k * fx + P.root[0] * 0.3, y, z - low) @ M
             s.hipj[k] = at(s.pelvis, (k * hw, 0, 0)); s.ank[k] = s.footM[k][:3, 3].copy()
             l = (hip - ah) * 0.52
-            s.kn[k], s.ank[k] = two_bone(s.hipj[k], s.ank[k], l, l, (k * 0.25, 1, 0.1))
+            s.kn[k], s.ank[k] = two_bone(s.hipj[k], s.ank[k], l, l, (k * 0.25, *P.knee))
 
     def arm_path(s, k, n=30, sm=3): return smooth_path([s.sh[k], s.el[k], s.ha[k]], n, sm)
     def leg_path(s, k, n=30, sm=3): return smooth_path([s.hipj[k], s.kn[k], s.ank[k]], n, sm)
@@ -124,7 +159,7 @@ def open_hand(M, r, mat, group, k=1, spread=1.0):
     out.append(tube(Q, [(0, .3 * r), (1, .22 * r)], mat, nu=12, group=group).xf(M))
     return out
 
-def cape(rig, L, w0, w1, mat, group="cape", top=0.72, back=0.17, wind=0.6, t=0.0, folds=3.0, amp=0.05, hem=None, flare=1.0, drop=1.0, nu=49, nv=33, flip=0.0, curl=0.35, twist=0.0):
+def cape(rig, L, w0, w1, mat, group="cape", top=0.72, back=0.17, wind=0.6, t=0.0, folds=3.0, amp=0.05, hem=None, flare=1.0, drop=1.0, nu=49, nv=33, flip=0.0, curl=0.35, twist=0.0, along=False):
     """Cloth surface hung from the shoulders; wind 0 hangs, 1 streams straight back. Loops over t."""
     M = rig.chest0
     A = np.linspace(0, 1, 60)
@@ -145,7 +180,7 @@ def cape(rig, L, w0, w1, mat, group="cape", top=0.72, back=0.17, wind=0.6, t=0.0
     p = sheet(fn, mat, nu, nv, group=group)
     H = np.c_[p.V, np.ones(len(p.V))]
     w = np.clip(p.C[:, 1:2] * 1.6, 0, 1)                               # top follows the chest, hem follows only the root
-    base = T(*rig.P.root) @ T(0, 0, rig.hip)
+    base = M if along else T(*rig.P.root) @ T(0, 0, rig.hip)           # along: streams down the back, whichever way that points
     p.V = (H @ M.T)[:, :3] * (1 - w) + (H @ base.T)[:, :3] * w
     p.V[:, 2] = np.maximum(p.V[:, 2], 0.04)
     return p

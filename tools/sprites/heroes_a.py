@@ -88,10 +88,13 @@ ARM = [(0, .118), (.10, .152), (.26, .130), (.36, .120), (.48, .092), (.60, .112
 LEG = [(0, .158), (.18, .165), (.40, .118), (.50, .098), (.62, .122), (.72, .112), (.92, .070), (1, .075)]
 
 def halftone(clip, t, view, hi=False, pose=None):
-    P = pose or (walk(t, stride=.30, lift=.17, bob=.055, lean=5, swing=40, elbow=48, abduct=20, wind=.46 if view == 'back' else .26) if clip == "walk" else
-                 idle(t, arm=(-6, 34, 78, 62), wind=.24 if view == 'back' else .10, splay=.07, breathe=.022))
-    if clip == "idle" and not pose:                       # fists on hips
-        for k in (-1, 1): P.arm[k] = dict(to=(k * .245, .05, .055 + .008 * sin(t)), pole=(k, -.35, -.1), local=True)
+    if pose: P = pose
+    elif clip == "dash":                                  # flat out behind one fist
+        P = dash(t, 86, (-14 * view.side, 8, 0), 1.02, .10, shift=.17); q = surge(t); P.wind = .14
+        P.arm = {1: dict(to=(.36 - .08 * q, .30 - .20 * q, .70 + .62 * q), pole=(1, -.2, -.3), local=True), -1: dict(to=(-.38, -.02, .06), pole=(-1, -.6, 0), local=True)}
+    else:                                                 # fists on hips
+        P = hover(t, head=(-14 * view.side, 8, 0), wind=view.mix(.18, .30))
+        P.arm = {k: dict(to=(k * .245, .05, .055 + .008 * sin(t)), pole=(k, -.35, -.1), local=True) for k in (-1, 1)}
     r = Rig(P, hip=1.02, hw=.125, torso=.74, sw=.385, up=.34, fore=.31, ah=.10, neck=.265)
     out = []
     tor = loft([(-.12, .150, .125, .135, 0, 0, 2.3), (-.03, .188, .135, .160, 0, 0, 2.3), (.05, .182, .132, .145, 0, 0, 2.3), (.17, .176, .130, .125, 0, 0, 2.3), (.34, .245, .165, .150, 0, 0, 2.4),
@@ -110,7 +113,10 @@ def halftone(clip, t, view, hi=False, pose=None):
         out.append(limb(Q, LEG, "c:red", f"leg{k}", 0, .75, nu=26))
         out.append(limb(Q, [(.52, .128), (.575, .134), (.68, .128), (.9, .086), (1, .09)], "ht_boot", f"boot{k}", .52, 1.0, nu=26, cap0=.15))
         out += boot(r.footM[k], "c:gold", L=.37, W=.098, ah=.10, H=.10, group=f"foot{k}")
-    out.append(cape(r, 1.52, .31, .88 if view == 'back' else .74, "ht_cape", wind=P.wind, t=t, top=.80, back=.21, amp=.085, folds=2.0, twist=0 if view == "back" else .50, curl=.35 if view == "back" else 0) if not hasattr(P, "cape") else cape(r, mat="ht_cape", t=t, **P.cape))
+    if hasattr(P, "cape"): out.append(cape(r, mat="ht_cape", t=t, **P.cape))
+    else:
+        k = 1 - surge(t) if clip == "dash" and not pose else 1                     # flat out, the cape needs no help to be seen
+        out.append(cape(r, 1.52, .31, view.mix(.74, .88), "ht_cape", wind=P.wind, t=t, top=.80, back=.21, amp=.085, folds=2.0, twist=view.mix(.50, 0) * view.side * k, curl=view.mix(0, .35) * k, along=k < 1))
     for k in (-1, 1): out.append(ball((k * .200, .115, .745), (.050, .034, .050), "c:gold", group=f"clasp{k}", nu=14, nv=8).xf(r.chest0))
     return out
 
