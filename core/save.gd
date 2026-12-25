@@ -1,5 +1,5 @@
 extends Node
-## Progress and settings on disk, plus the choices that carry from the menu into a run.
+## Progress on disk, plus the choices that carry from the menu into a run.
 
 const PATH := "user://save.cfg"
 const MAX_PRINTING := 5
@@ -13,12 +13,6 @@ var total_rescues := 0
 var wins := 0
 var top_printing := 1
 var seen_intro := false
-
-var music_volume := 0.7
-var sfx_volume := 0.8
-var shake := 1.0
-var numbers := true
-var fullscreen := false
 
 var hero_id: StringName = &"halftone"
 var printing := 1
@@ -37,7 +31,6 @@ func _ready() -> void:
 				printing = arg.get_slice("=", 1).to_int()
 	else:
 		_load()
-	apply_window()
 	_bind_pad(&"ui_accept", JOY_BUTTON_A)
 	_bind_pad(&"ui_cancel", JOY_BUTTON_B)
 
@@ -87,21 +80,6 @@ func unlock(id: StringName) -> String:
 	return Defs.heroes[id].title
 
 
-func apply_window() -> void:
-	if DisplayServer.get_name() == "headless" or not persist:
-		return
-	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-	if DisplayServer.window_get_mode() != mode:
-		DisplayServer.window_set_mode(mode)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"fullscreen"):
-		fullscreen = not fullscreen
-		apply_window()
-		store()
-
-
 func store() -> void:
 	if not persist:
 		return
@@ -117,11 +95,6 @@ func store() -> void:
 	c.set_value("progress", "wins", wins)
 	c.set_value("progress", "top_printing", top_printing)
 	c.set_value("progress", "seen_intro", seen_intro)
-	c.set_value("settings", "music", music_volume)
-	c.set_value("settings", "sfx", sfx_volume)
-	c.set_value("settings", "shake", shake)
-	c.set_value("settings", "numbers", numbers)
-	c.set_value("settings", "fullscreen", fullscreen)
 	var err := c.save(PATH)
 	if err != OK:
 		push_error("Could not write %s: %s" % [PATH, error_string(err)])
@@ -131,26 +104,21 @@ func _load() -> void:
 	var c := ConfigFile.new()
 	if c.load(PATH) != OK:
 		return
-	coins = _int(c, "progress", "coins", 0, 0, 9999999)
-	best_page = _int(c, "progress", "best_page", 0, 0, Defs.PAGES)
-	best_kills = _int(c, "progress", "best_kills", 0, 0, 9999999)
-	total_rescues = _int(c, "progress", "total_rescues", 0, 0, 9999999)
-	wins = _int(c, "progress", "wins", 0, 0, 9999999)
-	top_printing = _int(c, "progress", "top_printing", 1, 1, MAX_PRINTING)
-	seen_intro = _bool(c, "progress", "seen_intro", false)
-	music_volume = _float(c, "settings", "music", music_volume)
-	sfx_volume = _float(c, "settings", "sfx", sfx_volume)
-	shake = _float(c, "settings", "shake", shake)
-	numbers = _bool(c, "settings", "numbers", numbers)
-	fullscreen = _bool(c, "settings", "fullscreen", fullscreen)
+	coins = read_int(c, "progress", "coins", 0, 0, 9999999)
+	best_page = read_int(c, "progress", "best_page", 0, 0, Defs.PAGES)
+	best_kills = read_int(c, "progress", "best_kills", 0, 0, 9999999)
+	total_rescues = read_int(c, "progress", "total_rescues", 0, 0, 9999999)
+	wins = read_int(c, "progress", "wins", 0, 0, 9999999)
+	top_printing = read_int(c, "progress", "top_printing", 1, 1, MAX_PRINTING)
+	seen_intro = read_bool(c, "progress", "seen_intro", false)
 	for id: StringName in Defs.shop:
-		ranks[id] = _int(c, "shop", String(id), 0, 0, Defs.shop[id].ranks)
+		ranks[id] = read_int(c, "shop", String(id), 0, 0, Defs.shop[id].ranks)
 	for id: StringName in Defs.heroes:
-		if _bool(c, "heroes", String(id), false):
+		if read_bool(c, "heroes", String(id), false):
 			unlocked[id] = true
 
 
-func _int(c: ConfigFile, section: String, key: String, fallback: int, low: int, high: int) -> int:
+func read_int(c: ConfigFile, section: String, key: String, fallback: int, low: int, high: int) -> int:
 	var v: Variant = c.get_value(section, key, fallback)
 	if v is int:
 		var n: int = v
@@ -158,15 +126,15 @@ func _int(c: ConfigFile, section: String, key: String, fallback: int, low: int, 
 	return fallback
 
 
-func _float(c: ConfigFile, section: String, key: String, fallback: float) -> float:
+func read_float(c: ConfigFile, section: String, key: String, fallback: float, low: float = 0.0, high: float = 1.0) -> float:
 	var v: Variant = c.get_value(section, key, fallback)
 	if v is float:
 		var n: float = v
-		return clampf(n, 0.0, 1.0)
+		return clampf(n, low, high)
 	return fallback
 
 
-func _bool(c: ConfigFile, section: String, key: String, fallback: bool) -> bool:
+func read_bool(c: ConfigFile, section: String, key: String, fallback: bool) -> bool:
 	var v: Variant = c.get_value(section, key, fallback)
 	if v is bool:
 		var b: bool = v

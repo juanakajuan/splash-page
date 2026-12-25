@@ -53,18 +53,27 @@ func _snap(id: String) -> void:
 
 
 func _menus() -> void:
-	if not _any(["title", "heroes", "shop", "help", "settings"]):
+	if not _any(["title", "heroes", "ultimate", "shop", "help", "settings", "settings_audio", "settings_gameplay", "settings_controls"]):
 		return
 	var title := (load("res://ui/title.tscn") as PackedScene).instantiate() as Title
 	add_child(title)
 	await _wait(SETTLE)
 	await _snap("title")
 	var screens: Dictionary[String, Callable] = {
-		"heroes": title.show_heroes, "shop": title.show_shop, "help": title.show_help, "settings": title.show_settings,
+		"heroes": title.show_heroes, "ultimate": title.show_ultimate.bind(&"granite"),
+		"shop": title.show_shop, "help": title.show_help, "settings": title.show_settings,
 	}
 	for id: String in screens:
 		if _wanted(id):
 			screens[id].call()
+			await _wait(SETTLE)
+			await _snap(id)
+	for i: int in range(1, SettingsPanel.TABS.size()):
+		var id := "settings_" + SettingsPanel.TABS[i].to_lower()
+		if _wanted(id):
+			title.show_settings()
+			var panel := title.find_children("*", "SettingsPanel", true, false)[0] as SettingsPanel
+			panel._show(i)
 			await _wait(SETTLE)
 			await _snap(id)
 	title.queue_free()
@@ -131,6 +140,8 @@ func _pages() -> void:
 		await _snap("crowd")
 	if _wanted("lineup"):
 		await _lineup()
+	if _any(["drops", "drops_krak"]):
+		await _drops()
 	for id: StringName in [&"primate", &"tyrant", &"editor"] as Array[StringName]:
 		if _wanted(id):
 			await _start(&"granite", 5, 4)
@@ -161,6 +172,30 @@ func _lineup() -> void:
 	await _snap("lineup")
 
 
+## Every size of comic scrap lying around the hero, then the moment they are all swept up.
+func _drops() -> void:
+	await _start(&"halftone", 1, 4)
+	_run.set_process(false)
+	await _wait(3.0)
+	for i: int in 36:
+		var value: float = [1.0, 1.0, 3.0, 8.0][i % 4]
+		_run.pickups.drop_ink(_run.hero.pos + Vector2.from_angle(i * 0.7) * (3.6 + i * 0.16), value)
+	await _step_drops(60)
+	await _snap("drops")
+	_run.pickups.vacuum = true
+	await _step_drops(22)
+	await _snap("drops_krak")
+
+
+func _step_drops(frames: int) -> void:
+	for i: int in frames:
+		_run.fx.begin(1.0 / 60.0)
+		_run.pickups.tick(1.0 / 60.0)
+		_run.hero.tick(0.0)
+		_run.fx.finish(1.0 / 60.0)
+		await get_tree().process_frame
+
+
 func _interrupts() -> void:
 	if not _any(["draft", "box", "notes", "pause", "cut_in", "results", "won"]):
 		return
@@ -169,7 +204,7 @@ func _interrupts() -> void:
 	get_tree().paused = true
 	var none := func(_x: Variant = null) -> void: pass
 	var hud := _run.hud
-	var picks: Array[Defs.NoteDef] = [Defs.notes[&"villains"], Defs.notes[&"foil"]]
+	var picks: Array[Defs.NoteDef] = [Defs.notes[&"villains"], Defs.notes[&"rushed"]]
 	var news: Array[String] = ["The Night Moth joins the roster!"]
 	var screens: Dictionary[String, Callable] = {
 		"draft": func() -> void: hud.show_draft(Draft.options(_run.hero, 3), 1, none, none),

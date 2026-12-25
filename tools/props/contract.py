@@ -9,6 +9,7 @@ PROPS_DIR = ROOT / "assets/props"
 ICONS_DIR = ROOT / "assets/icons"
 WORDS_DIR = ROOT / "assets/words"
 BRAND_DIR = ROOT / "assets/brand"
+SCRAPS = ROOT / "assets/drops/scraps.png"
 FONT = ROOT / "assets/fonts/Bangers-Regular.ttf"
 
 Range = tuple[float, float]
@@ -70,6 +71,7 @@ training vitamins spandex coffee sneakers glove reroll sequel agent royalty
 villains monochrome rushed crowd bigpanel doubleink foil crossover
 plate_c plate_m plate_y plate_k
 heart ink hotdog longbox skull lock coin leap ult civilian star_full star_empty
+ult_halftone ult_ampere ult_moth ult_granite
 """.split()
 
 WORDS: list[str] = "pow bam zap krak wham thoom biff splat fwoosh crunch kaboom rescued".split()
@@ -77,3 +79,4 @@ WORDS: list[str] = "pow bam zap krak wham thoom biff splat fwoosh crunch kaboom 
 ICON_SCALE, WORD_SCALE = 4, 2
 ICON_SIZE = (128 * ICON_SCALE, 128 * ICON_SCALE)
 WORD_SIZE = (512 * WORD_SCALE, 320 * WORD_SCALE)
+SCRAP_CELL, SCRAP_GRID = 256, (4, 2)

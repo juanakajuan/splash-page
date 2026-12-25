@@ -3,8 +3,14 @@ extends Button
 ## A choice drawn as a small comic cover: masthead, art on dots, title, blurb.
 
 const FOOT := 36.0
+const FOOT_WITH_ICON := 50.0
+const FOOT_ICON := 44.0
+const FOOT_TEXT := 18
 
 var masthead := "NEW!"
+var masthead_icon: Texture2D
+## Left transparent, the masthead takes a darker shade of the card colour.
+var masthead_colour := Color.TRANSPARENT
 var title := ""
 var blurb := ""
 var catch_text := ""
@@ -13,6 +19,8 @@ var colour := Defs.RED
 var pips := 0
 var pips_full := 0
 var footnote := ""
+## Drawn right after the footnote, as the picture of whatever it names.
+var footnote_icon: Texture2D
 var badge: Texture2D
 var art_part := 0.6
 
@@ -23,7 +31,7 @@ var _lift := 0.0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(300, 460)
-	for s: String in ["normal", "hover", "pressed", "focus", "disabled"] as Array[String]:
+	for s: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"] as Array[String]:
 		add_theme_stylebox_override(s, StyleBoxEmpty.new())
 
 
@@ -39,8 +47,12 @@ func _ready() -> void:
 	pivot_offset = custom_minimum_size * 0.5
 
 
+func _lit() -> bool:
+	return is_hovered() and not disabled if MenuMouse.active else has_focus()
+
+
 func _process(delta: float) -> void:
-	var goal := 1.0 if has_focus() else 0.0
+	var goal := 1.0 if _lit() else 0.0
 	_lift = lerpf(_lift, goal, 1.0 - exp(-delta * 16.0))
 	scale = Vector2.ONE * (1.0 + _lift * 0.06)
 	rotation = _lift * -0.018
@@ -49,7 +61,7 @@ func _process(delta: float) -> void:
 	_dots.size = Vector2(size.x - 20, size.y * art_part - 40)
 	_stock.position = Vector2(0, _dots.position.y + _dots.size.y)
 	_stock.size = Vector2(size.x, size.y - _stock.position.y)
-	var paper := Defs.YELLOW if has_focus() else Defs.PAPER
+	var paper := Defs.YELLOW if _lit() else Defs.PAPER
 	var stock := _stock.material as ShaderMaterial
 	stock.set_shader_parameter(&"base", paper)
 	stock.set_shader_parameter(&"ink", paper.lerp(colour, 0.35))
@@ -59,7 +71,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var drop := 8.0 + _lift * 8.0
-	var frame := Defs.YELLOW if has_focus() else Defs.PAPER
+	var frame := Defs.YELLOW if _lit() else Defs.PAPER
 	# The dots sit behind this control, so leave holes where the art and the text go.
 	draw_rect(Rect2(r.position + Vector2(size.x, drop), Vector2(drop, size.y)), Defs.INK)
 	draw_rect(Rect2(Vector2(drop, size.y), Vector2(size.x, drop)), Defs.INK)
@@ -68,12 +80,15 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, hole.position.x, hole.end.y), frame)
 	draw_rect(Rect2(hole.end.x, 0, size.x - hole.end.x, hole.end.y), frame)
 	if footnote != "":
-		draw_rect(Rect2(0, size.y - FOOT, size.x, FOOT), colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25))
-		draw_line(Vector2(0, size.y - FOOT), Vector2(size.x, size.y - FOOT), Defs.INK, 4.0)
-		draw_string(Look.BODY, Vector2(12, size.y - 11), footnote, HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, 18, Defs.PAPER)
+		_draw_footer()
 	draw_rect(r, Defs.INK, false, 5.0)
 	draw_rect(hole, Defs.INK, false, 4.0)
-	draw_string(Look.TITLE, Vector2(14, 35), masthead, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 28, colour.darkened(0.15))
+	var text_x := 14.0
+	if masthead_icon:
+		draw_texture_rect(masthead_icon, Rect2(10, 8, 34, 34), false)
+		text_x = 50.0
+	var masthead_ink := masthead_colour if masthead_colour.a > 0.0 else colour.darkened(0.15)
+	draw_string(Look.TITLE, Vector2(text_x, 35), masthead, HORIZONTAL_ALIGNMENT_LEFT, size.x - text_x - 14, 28, masthead_ink)
 	if art:
 		var side := minf(hole.size.y - 8.0, hole.size.x) * (1.0 + _lift * 0.08)
 		draw_texture_rect(art, Rect2(hole.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false)
@@ -92,3 +107,20 @@ func _draw() -> void:
 	draw_multiline_string(Look.BODY, Vector2(16, y + 32), blurb, HORIZONTAL_ALIGNMENT_CENTER, size.x - 32, body_size, 5, Defs.INK)
 	if catch_text != "":
 		draw_multiline_string(Look.BODY, Vector2(16, y + 98), "BUT: " + catch_text, HORIZONTAL_ALIGNMENT_CENTER, size.x - 32, body_size, 4, Defs.RED.darkened(0.15))
+
+
+func _draw_footer() -> void:
+	var tall := FOOT_WITH_ICON if footnote_icon else FOOT
+	var top := size.y - tall
+	draw_rect(Rect2(0, top, size.x, tall), colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25))
+	draw_line(Vector2(0, top), Vector2(size.x, top), Defs.INK, 4.0)
+	var icon_room := FOOT_ICON + 6.0 if footnote_icon else 0.0
+	var room := size.x - 24.0 - icon_room
+	var text_size := FOOT_TEXT
+	while Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room and text_size > 14:
+		text_size -= 1
+	var text_w := minf(Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x, room)
+	var x := (size.x - text_w - icon_room) * 0.5
+	draw_string(Look.BODY, Vector2(x, top + tall * 0.5 + 7.0), footnote, HORIZONTAL_ALIGNMENT_LEFT, room, text_size, Defs.PAPER)
+	if footnote_icon:
+		draw_texture_rect(footnote_icon, Rect2(x + text_w + 6.0, top + (tall - FOOT_ICON) * 0.5, FOOT_ICON, FOOT_ICON), false)

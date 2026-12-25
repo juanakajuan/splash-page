@@ -127,6 +127,15 @@ bold colour blocking and no fine noise. Materials whose name contains `glow` are
 - notes: villains, monochrome, rushed, crowd, bigpanel, doubleink, foil, crossover
 - plates: plate_c, plate_m, plate_y, plate_k (printing plates in their colour)
 - misc: heart, ink, hotdog, longbox, skull, lock, coin, leap, ult, civilian, star_full, star_empty
+- ultimates, one per hero on the same jagged blast as `ult`: ult_halftone (inks bursting off the page), ult_ampere (dead bulb with a
+  bolt in it), ult_moth (street lantern ringed by moth discs), ult_granite (stone fist cracking the street)
+
+### Drops: `assets/drops/scraps.png`
+
+1024x512 RGBA atlas of 256 px cells: the torn bits of comic that villains leave behind, worth ink (experience).
+Top row: four small cyan scraps. Bottom row: two magenta panels, two yellow foil covers. White ripped paper edge inside a
+bold ink outline, no white border outside it. Must read at 40 px. Built by `tools/props/scraps.py`; the shader adds the foil.
+Picking up a foil cover pops a small KRAK!
 
 ### Words: `assets/words/<name>.png`
 
@@ -147,7 +156,7 @@ stabs, walking bass, bongos, Hammond organ, drum kit.
 SFX (mono 44.1 kHz 16-bit, peak -3 dBFS, trimmed, no clicks; short sounds that fire often must be soft and unfatiguing):
 punch, laser, zap, disc, shield, stomp, inkbomb_throw, inkbomb_splat, star, hit (enemy hit, very short), kill (soft pop),
 hurt (player), leap (cape whoosh), ult_ready, ult (huge), ink (pickup, pitched up in code), coin, heal, levelup,
-longbox_open, evolve (grand), plate (printing press thunk and shimmer), rescue (crowd cheer), help (muffled two-note plea),
+longbox_open, evolve (grand), plate (printing press thunk and shimmer), rescue (crowd cheer), help (recorded voice shouting "Help! Help me!"),
 panel_warn (tense three-hit stab, 1.5 s), panel_close (heavy paper slam), panel_open (big paper whoosh and brass),
 page_turn, erase (rubbing, loopable 1 s), explosion, boss_intro (brass sting), boss_slam, boss_shot, pencil (scratch slash),
 ui_move, ui_select, ui_back, buy, revive

@@ -86,6 +86,9 @@ class HeroDef:
 	## Animation frames per second when moving and when still.
 	var frame_rate := Vector2(13.0, 8.0)
 
+	func ult_icon() -> StringName:
+		return StringName("ult_" + id)
+
 
 class FoeDef:
 	extends RefCounted
@@ -275,18 +278,18 @@ static func _heroes() -> Dictionary[StringName, HeroDef]:
 		d.bonus = bonus
 		out[id] = d
 	add.call(&"halftone", "Captain Halftone", "He's ninety percent dots and a hundred percent chin.", &"punch",
-		"FULL BLEED!", "A shockwave that fills the page.", "+10% damage, +1 armour", "", RED,
+		"FULL BLEED!", "One huge shockwave. It hits every villain on screen at once and throws back any that survive.", "+10% damage, +1 armour", "", RED,
 		{Stat.MIGHT: 0.10, Stat.ARMOR: 1.0} as Dictionary[Stat, float])
 	add.call(&"ampere", "Lady Ampere", "Certified electrician. Uncertified everything else.", &"bolt",
-		"BLACKOUT!", "Lightning hammers the panel for four seconds.", "+12% move speed, +10% attack speed, -15 health",
+		"BLACKOUT!", "Lightning hammers random villains around you for four seconds. Each bolt also hits and stuns whoever is standing close.", "+12% move speed, +10% attack speed, -15 health",
 		"Reach page 4.", CYAN,
 		{Stat.SPEED: 0.12, Stat.HASTE: 0.10, Stat.MAX_HP: -15.0} as Dictionary[Stat, float])
 	add.call(&"moth", "The Night Moth", "Drawn to crime. Also to porch lights.", &"disc",
-		"LAMPLIGHT!", "A spiral of discs, and nothing can touch you.", "+15% critical hits, ultimate charges 25% faster",
+		"LAMPLIGHT!", "Sixty moth discs spiral out and cut through everything. Nothing can hurt you for four seconds.", "+15% critical hits, ultimate charges 25% faster",
 		"Rescue 8 civilians.", Color("d98a4a"),
 		{Stat.CRIT: 0.15, Stat.ULT: 0.25} as Dictionary[Stat, float])
 	add.call(&"granite", "Gran Granite", "Four hundred million years old and not in the mood.", &"stomp",
-		"GET OFF MY STREET!", "Three quakes that stun the whole street.", "+50 health, +2 armour, -10% move speed",
+		"GET OFF MY STREET!", "Three quakes, each wider than the last. Any survivors are stunned.", "+50 health, +2 armour, -10% move speed",
 		"Beat Professor Primate.", YELLOW,
 		{Stat.MAX_HP: 50.0, Stat.ARMOR: 2.0, Stat.SPEED: -0.10} as Dictionary[Stat, float])
 	out[&"halftone"].flies = true
@@ -367,7 +370,7 @@ static func _note(id: StringName, title: String, boon: String, catch_text: Strin
 
 
 static func _notes() -> Dictionary[StringName, NoteDef]:
-	var villains := _note(&"villains", "More Villains!", "Ink is worth 40% more.", "40% more villains.")
+	var villains := _note(&"villains", "More Villains!", "Comic scraps are worth 40% more.", "40% more villains.")
 	villains.quota = 1.4
 	villains.ink = 1.4
 	var mono := _note(&"monochrome", "Cut the Colour Budget", "You deal 30% more damage.", "Printed in black and white. You take 25% more damage.")
@@ -384,7 +387,7 @@ static func _notes() -> Dictionary[StringName, NoteDef]:
 	var big := _note(&"bigpanel", "Extra-Wide Panel", "The tight panel is a third bigger.", "Villains are 25% tougher.")
 	big.panel = 1.33
 	big.foe_hp = 1.25
-	var ink := _note(&"doubleink", "Double Ink", "Ink is worth double.", "The splash page is 40% shorter.")
+	var ink := _note(&"doubleink", "Double Ink", "Comic scraps are worth double.", "The splash page is 40% shorter.")
 	ink.ink = 2.0
 	ink.splash = 0.6
 	var foil := _note(&"foil", "Foil Cover", "Long boxes hold two more upgrades.", "The tight panel is a fifth smaller.")

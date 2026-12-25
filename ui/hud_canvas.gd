@@ -12,6 +12,7 @@ const FACES: Dictionary[StringName, Rect2] = {
 
 var run: Run
 var caption_text := ""
+var caption_icon: Texture2D
 var caption_age := 99.0
 var caption_editor := false
 var title_text := ""
@@ -181,20 +182,21 @@ func _loadout() -> void:
 	var x := 18.0
 	for line: int in 2:
 		var owned: Dictionary[StringName, int] = run.hero.powers if line == 0 else run.hero.gear
-		var y := size.y - 122.0 + line * 60.0
 		var side := 54.0 if line == 0 else 42.0
+		var strip := 19.0 if line == 0 else 16.0
+		var y := size.y - (160.0 if line == 0 else 78.0)
 		var i := 0
 		for id: StringName in owned:
 			var level: int = owned[id]
 			var evolved := line == 0 and level > Defs.MAX_LEVEL
-			var r := Rect2(x + i * (side + 8.0), y, side, side)
+			var r := Rect2(x + i * (side + 8.0), y, side, side + strip)
 			draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Defs.INK)
 			draw_rect(r, Defs.YELLOW if evolved else (Defs.PAPER if line == 0 else Color("bfe3ee")))
-			draw_texture_rect(Defs.icon(Defs.powers[id].evo_id if evolved else id), r.grow(-3), false)
+			draw_texture_rect(Defs.icon(Defs.powers[id].evo_id if evolved else id), Rect2(x + i * (side + 8.0), y + (strip * 0.5 if evolved else 0.0), side, side).grow(-3), false)
 			draw_rect(r, Defs.INK, false, 3.0)
 			if not evolved:
-				for p: int in level:
-					draw_rect(Rect2(r.position.x + 5 + p * (side - 8) / 5.0, r.end.y - 7, (side - 8) / 5.0 - 2, 5), Defs.RED if line == 0 else Defs.BLUE)
+				draw_rect(Rect2(r.position.x, y + side, side, strip), Defs.INK)
+				_text(Look.TITLE, Vector2(r.position.x, r.end.y - 3), "LEVEL %d" % level, 18 if line == 0 else 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, side, 0)
 			i += 1
 
 
@@ -213,15 +215,15 @@ func _abilities() -> void:
 			draw_circle(at, r, Defs.YELLOW)
 		else:
 			draw_colored_polygon(pts, Defs.ORANGE)
-	draw_texture_rect(Defs.icon(&"ult"), Rect2(at - Vector2(34, 34), Vector2(68, 68)), false, Color.WHITE if full else Color(1, 1, 1, 0.75))
-	_text(Look.TITLE, at + Vector2(-60, 70), "CLICK!" if full else "%d%%" % int(run.hero.ult * 100.0), 26, Defs.YELLOW if full else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120)
+	draw_texture_rect(Defs.icon(run.hero.def.ult_icon()), Rect2(at - Vector2(34, 34), Vector2(68, 68)), false, Color.WHITE if full else Color(1, 1, 1, 0.75))
+	_text(Look.TITLE, at + Vector2(-60, 70), Settings.key_name(&"ult").to_upper() + "!" if full else "%d%%" % int(run.hero.ult * 100.0), 26, Defs.YELLOW if full else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	var leap_at := at + Vector2(-112, 16)
 	var wait := clampf(run.hero.leap_wait / Hero.LEAP_COOLDOWN, 0.0, 1.0)
 	draw_circle(leap_at + Vector2(3, 4), 36, Defs.INK)
 	draw_circle(leap_at, 35, Defs.INK)
 	draw_circle(leap_at, 32, Defs.CYAN if wait <= 0.0 else Color("3a3450"))
 	draw_texture_rect(Defs.icon(&"leap"), Rect2(leap_at - Vector2(23, 23), Vector2(46, 46)), false, Color(1, 1, 1, 1.0 - wait * 0.7))
-	_text(Look.TITLE, leap_at + Vector2(-50, 54), "R-CLICK", 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100)
+	_text(Look.TITLE, leap_at + Vector2(-50, 54), Settings.key_name(&"leap").to_upper(), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100)
 
 
 func _boss_bar() -> void:
@@ -239,11 +241,14 @@ func _caption() -> void:
 		return
 	var enter := 1.0 - pow(1.0 - clampf(caption_age / 0.25, 0.0, 1.0), 3.0)
 	var leave := smoothstep(4.8, 5.2, caption_age)
-	var w := minf(Look.BODY.get_string_size(caption_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56.0, size.x - 80.0)
+	var icon_room := 60.0 if caption_icon else 0.0
+	var w := minf(Look.BODY.get_string_size(caption_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56.0 + icon_room, size.x - 80.0)
 	var r := Rect2((size.x - w) * 0.5 - (1.0 - enter) * 160.0, 126, w, 52)
 	r.position.y -= leave * 200.0
 	_slab(r, Defs.PAPER if caption_editor else Color("ffe27a"), 0.0)
-	draw_string(Look.BODY, r.position + Vector2(0, 35), caption_text, HORIZONTAL_ALIGNMENT_CENTER, w, 26, Defs.RED.darkened(0.1) if caption_editor else Defs.INK)
+	draw_string(Look.BODY, r.position + Vector2(0, 35), caption_text, HORIZONTAL_ALIGNMENT_CENTER, w - icon_room, 26, Defs.RED.darkened(0.1) if caption_editor else Defs.INK)
+	if caption_icon:
+		draw_texture_rect(caption_icon, Rect2(r.end.x - icon_room - 14.0, r.position.y - 6.0, 64, 64), false)
 
 
 func _page_title() -> void:

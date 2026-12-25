@@ -18,11 +18,13 @@ Run `builds/splash-page.x86_64`, or open the project in Godot and press F5.
 | Pause | Esc or P | Start |
 | Fullscreen | F11 | |
 
+Keyboard and mouse controls can be changed under Settings, along with display, audio and gameplay options.
 Powers fire by themselves, but where you aim. Only Orbit Shields and Sidekicks look after themselves. A level 5 power evolves the next time you open a long box, if you carry its matching gear.
 
 ## Project layout
 
 - `core/defs.gd`: every hero, power, villain, page, Editor's Note and shop item. Balance changes go here.
+- `core/settings.gd`: every option, its default, and how it is applied. `ui/settings_panel.gd` is the screen.
 - `run/`: the game itself. `run.gd` owns the page loop and updates everything in a fixed order.
 - `shaders/`: the comic print. `panel.gdshaderinc` decides what is inked, and `post.gdshader` draws ink lines and CMYK.
 - `ui/`: title, cards, heads-up display, results.
@@ -37,8 +39,14 @@ godot --headless --path . res://tests/compile.tscn
 # Moves a fake mouse and gamepad about and checks that the hero faces where they point
 godot --headless --audio-driver Dummy --path . res://tests/aim.tscn
 
+# Options: defaults, saving, key changes. Uses a throwaway save folder
+tests/settings.sh
+
 # Photographs every screen at 4K, off screen (needs gamescope). Add a width, a height or shot names to narrow it down.
 tests/gallery.sh /tmp/gallery
+
+# Records the hero select clips again after an ultimate changes (needs gamescope and ffmpeg)
+tests/record_ults.sh ampere
 
 # A bot plays a full run in about a minute and prints how it went. It never touches your save.
 godot --headless --audio-driver Dummy --path . res://run/run.tscn -- --bot --speed=14 --hero=halftone --printing=1
@@ -47,4 +55,4 @@ godot --headless --audio-driver Dummy --path . res://run/run.tscn -- --bot --spe
 Heroes: `halftone`, `ampere`, `moth`, `granite`. Printing 1 to 5 sets the difficulty. Add `--no-aim` for a bot that
 never uses the mouse and only faces where it walks. It should do clearly worse than the one that aims.
 
-Fonts: Bangers and Comic Neue, both under the SIL Open Font License (see `assets/fonts`). Everything else was generated for this project.
+Fonts: Bangers and Splash Body (Boogaloo with evened-out letter spacing, built by `tools/fonts/body.py`), both under the SIL Open Font License (see `assets/fonts`). The civilian's shout is remixed from ["HELP HELP ME."](https://freesound.org/people/Legnalegna55/sounds/539276/) by Legnalegna55, CC0. Everything else was generated for this project.

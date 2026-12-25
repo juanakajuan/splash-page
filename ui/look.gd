@@ -3,7 +3,7 @@ extends RefCounted
 ## Shared comic styling for every menu.
 
 const TITLE := preload("res://assets/fonts/Bangers-Regular.ttf")
-const BODY := preload("res://assets/fonts/ComicNeue-Bold.ttf")
+const BODY := preload("res://assets/fonts/SplashBody.ttf")
 const DOTS := preload("res://shaders/ui_dots.gdshader")
 
 
@@ -33,7 +33,8 @@ static func theme() -> Theme:
 	t.set_stylebox("normal", "Button", box(Defs.PAPER, 4, 5, 0.12))
 	t.set_stylebox("hover", "Button", box(Defs.YELLOW, 4, 7, 0.12))
 	t.set_stylebox("focus", "Button", box(Defs.YELLOW, 5, 7, 0.12))
-	t.set_stylebox("pressed", "Button", box(Defs.ORANGE, 4, 2, 0.12))
+	for state: String in ["pressed", "hover_pressed"] as Array[String]:
+		t.set_stylebox(state, "Button", box(Defs.ORANGE, 4, 2, 0.12))
 	t.set_stylebox("disabled", "Button", box(Color("b9b2a6"), 4, 3, 0.12))
 	for state: String in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"] as Array[String]:
 		t.set_color(state, "Button", Defs.INK)
@@ -74,6 +75,24 @@ static func label(text: String, size: int, colour: Color = Defs.INK, title: bool
 	return l
 
 
+static func picture(icon: StringName, side: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = Defs.icon(icon)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.custom_minimum_size = Vector2(side, side)
+	return t
+
+
+## An amount of royalties beside the coin the hero picks up during a run, so the number always reads as money.
+static func royalties(text: String, size: int, colour: Color = Defs.INK) -> HBoxContainer:
+	var r := row(roundi(size * 0.25))
+	var coin := picture(&"coin", size * 1.15)
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(coin)
+	r.add_child(label(text, size, colour))
+	return r
+
+
 static func button(text: String, action: Callable, width: float = 0.0) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -85,8 +104,8 @@ static func button(text: String, action: Callable, width: float = 0.0) -> Button
 static func wire(b: Button, action: Callable) -> void:
 	b.focus_entered.connect(func() -> void: Sfx.play(&"ui_move", -10.0))
 	b.mouse_entered.connect(func() -> void:
-		if not b.disabled:
-			b.grab_focus())
+		if MenuMouse.active and not b.disabled:
+			b.grab_focus(true))
 	b.pressed.connect(func() -> void:
 		Sfx.play(&"ui_select", -6.0)
 		action.call())
@@ -127,51 +146,3 @@ static func centred(root: Control, child: Control) -> void:
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(c)
 	c.add_child(child)
-
-
-## The sound, screen and accessibility options, used by both the title and the pause menu.
-static func settings() -> VBoxContainer:
-	var v := column(10)
-	v.custom_minimum_size.x = 520
-	v.add_child(_slider("Music", Save.music_volume, func(x: float) -> void:
-		Save.music_volume = x
-		Sfx.apply_volume()))
-	v.add_child(_slider("Sound effects", Save.sfx_volume, func(x: float) -> void:
-		Save.sfx_volume = x
-		Sfx.apply_volume()
-		Sfx.play(&"coin", -4.0, 1.0, 120)))
-	v.add_child(_slider("Screen shake", Save.shake, func(x: float) -> void: Save.shake = x))
-	var r := row()
-	var numbers := button("", func() -> void: pass, 250)
-	numbers.text = "Numbers: " + ("On" if Save.numbers else "Off")
-	numbers.pressed.connect(func() -> void:
-		Save.numbers = not Save.numbers
-		numbers.text = "Numbers: " + ("On" if Save.numbers else "Off"))
-	var full := button("", func() -> void: pass, 250)
-	full.text = "Fullscreen: " + ("On" if Save.fullscreen else "Off")
-	full.pressed.connect(func() -> void:
-		Save.fullscreen = not Save.fullscreen
-		Save.apply_window()
-		full.text = "Fullscreen: " + ("On" if Save.fullscreen else "Off"))
-	r.add_child(numbers)
-	r.add_child(full)
-	v.add_child(r)
-	return v
-
-
-static func _slider(text: String, value: float, changed: Callable) -> HBoxContainer:
-	var r := row(20)
-	var l := label(text, 24, Defs.INK, false)
-	l.custom_minimum_size.x = 170
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var s := HSlider.new()
-	s.min_value = 0.0
-	s.max_value = 1.0
-	s.step = 0.05
-	s.value = value
-	s.custom_minimum_size = Vector2(320, 34)
-	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	s.value_changed.connect(changed)
-	r.add_child(l)
-	r.add_child(s)
-	return r

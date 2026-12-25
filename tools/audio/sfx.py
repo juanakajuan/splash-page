@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 
-from synth import OUT, SR, Band, F, band, bell, brass, db, drum, eq, eqp, metal, midi, organ, pluck, rng, room_ir, sfft, tt, vibes, write_wav
+from synth import OUT, SR, Band, F, band, bell, brass, db, drum, eq, eqp, metal, midi, organ, pluck, read_audio, rng, room_ir, sfft, tt, vibes, write_wav
 
 FX: dict[str, Callable[[], F]] = {}
 
@@ -314,11 +315,23 @@ def rescue() -> F:
     return eqp(verb(mix(*parts, (0.32, 0.10, whistle), (0.05, 0.45, chord("E4 G#4 B4", 0.35, 0.6, "tpt", "sus", "rs"))), 0.35, 0.8, 0.35), band("pk", 2900, 0.7, -5), band("lp", 7000))
 
 
+def shout(file: str, cuts: list[tuple[float, float, float]], semis: float) -> F:
+    """Recorded voice from sources/, pitch-shifted. cuts = (start in the recording, end, start in the result), seconds."""
+    raw = read_audio(Path(__file__).parent / "sources" / file, 1, f"rubberband=pitch={2 ** (semis / 12):.5f}:formant=shifted")[0]
+    parts = []
+    for a, b, at in cuts:
+        x = raw[int(a * SR) : int(b * SR)].copy()
+        i, o = int(0.008 * SR), int(0.06 * SR)
+        x[:i] *= np.linspace(0, 1, i)
+        x[-o:] *= np.linspace(1, 0, o) ** 1.5
+        parts.append((at, 1.0, x / np.abs(x).max()))
+    return mix(*parts)
+
+
 @fx
 def help() -> F:  # noqa: A001 - contract name
-    a = voice(0.24, [(0, 392), (0.3, 440), (1, 432)], [(0, "eh"), (1, "eh")], "h1", 1.12, 0.1) * hump(0.24, 0.3, 0.7)
-    b = voice(0.36, [(0, 345), (0.5, 330), (1, 300)], [(0, "eh"), (0.45, "oo"), (1, "mm")], "h2", 1.12, 0.1) * hump(0.36, 0.2, 0.9)
-    return verb(eqp(mix((0, 0.9, a), (0.25, 1.0, b)), band("lp", 1300, 0.9), band("hp", 200)), 0.3, 0.6, 0.2)
+    x = shout("help_freesound_539276.mp3", [(0.02, 0.52, 0.0), (0.78, 1.70, 0.50)], -1)
+    return verb(eqp(x, band("hp", 250), band("pk", 2600, 0.7, 4), band("lp", 8000)), 0.15, 0.4, 0.15)
 
 
 # ------------------------------------------------------------ the panel

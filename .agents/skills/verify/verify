@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+case "${1:-}" in
+    doctor|help|highlight|settings|cover|shop|issue) journey=$1 ;;
+    *) echo "usage: $0 doctor|help|highlight|settings|cover|shop|issue" >&2; exit 2 ;;
+esac
+
+base=${XDG_STATE_HOME:-"$HOME/.local/state"}/splash-page/verify
+mkdir -p "$base"
+export PROOF
+PROOF=$(mktemp -d "$base/$journey.XXXXXXXX")
+echo "Evidence: $PROOF"
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+export XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config"
+mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
+save="$XDG_DATA_HOME/godot/app_userdata/Splash Page/save.cfg"
+if [[ $journey == shop ]]; then
+    mkdir -p "$(dirname "$save")"
+    printf '[progress]\ncoins=60\n' > "$save"
+    cp "$save" "$PROOF/initial.cfg"
+fi
+
+drive() {
+    local log="$PROOF/$1.log"
+    echo "$1 $(git rev-parse HEAD) $(godot --version) $XDG_DATA_HOME" | tee "$log"
+    local status=0
+    # Gamescope can return success even when Godot failed to load the scene.
+    timeout -k 5s 90s gamescope --backend headless -W 1600 -H 900 -w 1600 -h 900 -- \
+        bash -c '
+            godot --path . --audio-driver Dummy --resolution 1600x900 \
+                res://.agents/skills/verify/drive.tscn -- "$1"
+            echo "Godot exit: $?"
+        ' verify "$1" >> "$log" 2>&1 || status=$?
+    echo "Gamescope exit: $status" >> "$log"
+    if [[ -f $save ]]; then cp "$save" "$PROOF/$1.cfg"; fi
+    grep '^VERIFY ' "$log" || true
+    if (( status != 0 )) || ! grep -Fxq "Godot exit: 0" "$log" ||
+        ! grep -Fxq "VERIFY PASS $1" "$log" || grep -E '^(SCRIPT )?ERROR:' "$log"; then
+        tail -40 "$log" >&2
+        exit 1
+    fi
+}
+
+drive "$journey"
+if [[ $journey == settings ]]; then drive reload; fi
+if [[ $journey == doctor ]]; then test ! -e "$save"; fi
