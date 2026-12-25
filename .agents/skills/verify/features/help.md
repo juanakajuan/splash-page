@@ -17,7 +17,7 @@ Preconditions: Doctor passed on a fresh title screen.
 
 - **Read.** Run `.agents/skills/verify/verify help`. The first click opens
   `HOW TO PLAY`. Check the eight-page goal, Splash page, Tight panel, Powers,
-  Long boxes, Editor's Notes, Ultimate and the move, leap, ultimate and pause keys.
+  Comic stashes, Editor's Notes, Ultimate and the move, leap, ultimate and pause keys.
 - **Return.** The same run clicks Back, opens the guide again and presses
   Escape. Both returned frames must show `Start a new issue`.
 

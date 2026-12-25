@@ -74,22 +74,26 @@ func _focus(b: Control) -> void:
 	b.grab_focus.call_deferred()
 
 
-## Cards ignore input for a moment so a held key cannot pick one by accident.
-func _deal(cards: Array[CoverCard]) -> void:
+func _deal(cards: Array[Button]) -> void:
 	for i: int in cards.size():
 		var c := cards[i]
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		c.focus_mode = Control.FOCUS_NONE
 		c.modulate.a = 0.0
 		var t := create_tween().set_parallel()
 		t.tween_property(c, "modulate:a", 1.0, 0.12).set_delay(i * 0.07)
+
+
+## Ignores input for a moment so a held key cannot press anything by accident, then focuses the first button.
+func _unlock_soon(buttons: Array[Button]) -> void:
+	for b: Button in buttons:
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.focus_mode = Control.FOCUS_NONE
 	get_tree().create_timer(0.38, true, false, true).timeout.connect(func() -> void:
-		for c: CoverCard in cards:
-			if is_instance_valid(c):
-				c.mouse_filter = Control.MOUSE_FILTER_STOP
-				c.focus_mode = Control.FOCUS_ALL
-		if is_instance_valid(cards[0]):
-			cards[0].grab_focus())
+		for b: Button in buttons:
+			if is_instance_valid(b):
+				b.mouse_filter = Control.MOUSE_FILTER_STOP
+				b.focus_mode = Control.FOCUS_ALL
+		if is_instance_valid(buttons[0]):
+			buttons[0].grab_focus())
 
 
 func _offer_card(o: Draft.Offer) -> CoverCard:
@@ -123,7 +127,7 @@ func show_draft(offers: Array[Draft.Offer], rerolls: int, pick: Callable, again:
 	var v := Look.column(26)
 	v.add_child(Look.label("LEVEL UP! PICK A COVER", 60, Defs.YELLOW, true, 16))
 	var r := Look.row(34)
-	var cards: Array[CoverCard] = []
+	var cards: Array[Button] = []
 	for o: Draft.Offer in offers:
 		var c := _offer_card(o)
 		Look.wire(c, func() -> void:
@@ -138,27 +142,33 @@ func show_draft(offers: Array[Draft.Offer], rerolls: int, pick: Callable, again:
 	v.add_child(b)
 	Look.centred(root, v)
 	_deal(cards)
+	_unlock_soon(cards)
 
 
+## Everything in the stash is already the hero's, so the covers only show it and one button claims the lot.
 func show_box(offers: Array[Draft.Offer], done: Callable) -> void:
 	var root := _open(0.7)
 	var evolved := offers[0].kind == Draft.Kind.EVOLVE
 	Sfx.play(&"evolve" if evolved else &"longbox_open")
 	var v := Look.column(26)
-	v.add_child(Look.label("A POWER HAS EVOLVED!" if evolved else "LONG BOX!", 66, Defs.YELLOW, true, 16))
-	var r := Look.row(28)
-	var cards: Array[CoverCard] = []
+	v.add_child(Look.label("A POWER HAS EVOLVED!" if evolved else "COMIC STASH!", 66, Defs.YELLOW, true, 16))
+	var r := Look.row(16)
+	var cards: Array[Button] = []
 	for o: Draft.Offer in offers:
 		var c := _offer_card(o)
-		Look.wire(c, func() -> void:
-			_close()
-			done.call())
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.focus_mode = Control.FOCUS_NONE
 		cards.append(c)
 		r.add_child(c)
 	v.add_child(r)
-	v.add_child(Look.label("Everything here is yours. Press any cover to carry on.", 24, Defs.PAPER, false, 6))
+	var claim := Look.button("Claim all" if offers.size() > 1 else "Claim", func() -> void:
+		_close()
+		done.call(), 320)
+	claim.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(claim)
 	Look.centred(root, v)
 	_deal(cards)
+	_unlock_soon([claim])
 
 
 func show_notes(page: int, notes: Array[Defs.NoteDef], pick: Callable) -> void:
@@ -168,7 +178,7 @@ func show_notes(page: int, notes: Array[Defs.NoteDef], pick: Callable) -> void:
 	v.add_child(Look.label("EDITOR'S NOTES", 62, Defs.RED, true, 16))
 	v.add_child(Look.label("\"Page %d needs changes. Pick one.\"" % page, 28, Defs.PAPER, false, 6))
 	var r := Look.row(60)
-	var cards: Array[CoverCard] = []
+	var cards: Array[Button] = []
 	for n: Defs.NoteDef in notes:
 		var c := CoverCard.new()
 		c.custom_minimum_size = Vector2(350, 480)
@@ -188,6 +198,7 @@ func show_notes(page: int, notes: Array[Defs.NoteDef], pick: Callable) -> void:
 	v.add_child(r)
 	Look.centred(root, v)
 	_deal(cards)
+	_unlock_soon(cards)
 
 
 func show_pause(resume: Callable, quit: Callable) -> void:
