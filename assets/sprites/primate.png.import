@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmeibosqjbqqk"
-path="res://.godot/imported/primate.png-c71f6a8da2c94deeeaedb9452d0d7a4b.ctex"
+path.bptc="res://.godot/imported/primate.png-c71f6a8da2c94deeeaedb9452d0d7a4b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/sprites/primate.png"
-dest_files=["res://.godot/imported/primate.png-c71f6a8da2c94deeeaedb9452d0d7a4b.ctex"]
+dest_files=["res://.godot/imported/primate.png-c71f6a8da2c94deeeaedb9452d0d7a4b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
 compress/uastc_level=0
