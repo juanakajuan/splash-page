@@ -3,7 +3,7 @@ extends RefCounted
 ## Shared comic styling for every menu.
 
 const TITLE := preload("res://assets/fonts/Bangers-Regular.ttf")
-const BODY := preload("res://assets/fonts/ComicNeue-Bold.ttf")
+const BODY := preload("res://assets/fonts/SplashBody.ttf")
 const DOTS := preload("res://shaders/ui_dots.gdshader")
 
 

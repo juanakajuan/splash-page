@@ -45,4 +45,4 @@ godot --headless --audio-driver Dummy --path . res://run/run.tscn -- --bot --spe
 
 Heroes: `halftone`, `ampere`, `moth`, `granite`. Printing 1 to 5 sets the difficulty.
 
-Fonts: Bangers and Comic Neue, both under the SIL Open Font License (see `assets/fonts`). Everything else was generated for this project.
+Fonts: Bangers and Splash Body (Boogaloo with evened-out letter spacing, built by `tools/fonts/body.py`), both under the SIL Open Font License (see `assets/fonts`). Everything else was generated for this project.

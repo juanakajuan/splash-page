@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://de0g1qh7qomly"
-path="res://.godot/imported/ComicNeue-Bold.ttf-af8ff781fdbc1d8383a23353a1bad950.fontdata"
+uid="uid://cfuruhl3l21hf"
+path="res://.godot/imported/SplashBody.ttf-f327702d1950930a3ed44b55efd601a7.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/ComicNeue-Bold.ttf"
-dest_files=["res://.godot/imported/ComicNeue-Bold.ttf-af8ff781fdbc1d8383a23353a1bad950.fontdata"]
+source_file="res://assets/fonts/SplashBody.ttf"
+dest_files=["res://.godot/imported/SplashBody.ttf-f327702d1950930a3ed44b55efd601a7.fontdata"]
 
 [params]
 
@@ -23,7 +23,7 @@ allow_system_fallback=true
 force_autohinter=false
 modulate_color_glyphs=false
 hinting=3
-subpixel_positioning=4
+subpixel_positioning=3
 keep_rounding_remainders=true
 oversampling=0.0
 Fallbacks=null
