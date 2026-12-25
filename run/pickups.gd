@@ -10,6 +10,10 @@ const STRIDE := 16
 const PANEL_VALUE := 3.0
 const COVER_VALUE := 8.0
 const KRAK_WAIT := 0.6
+## A rescue's long box falls, then rests, so the player sees it before it flies to the hero.
+const REWARD_HOLD := 1.2
+const REWARD_FALL := 0.3
+const REWARD_HEIGHT := 4.0
 const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox"}
 ## Width in metres.
 const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1}
@@ -26,6 +30,8 @@ class Item:
 	## Seconds since it started flying to the hero.
 	var flight := 0.0
 	var pulled := false
+	## Dropped by a rescued civilian.
+	var reward := false
 	var node: Sprite3D
 
 
@@ -74,14 +80,15 @@ func drop_ink(at: Vector2, value: float) -> void:
 	_ink_count += 1
 
 
-func drop(kind: Kind, at: Vector2) -> void:
+func drop(kind: Kind, at: Vector2, reward: bool = false) -> void:
 	var item := _add(kind, at)
+	item.reward = reward
 	var s := Sprite3D.new()
 	s.texture = Defs.icon(ICONS[kind])
 	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	s.pixel_size = SIZES[kind] / s.texture.get_width()
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	s.position = Vector3(at.x, 1.0, at.y)
+	s.position = Vector3(at.x, REWARD_HEIGHT if reward else 1.0, at.y)
 	add_child(s)
 	item.node = s
 
@@ -114,9 +121,10 @@ func tick(delta: float) -> void:
 	for item: Item in items:
 		var to := hero - item.pos
 		var dist := to.length()
-		if dist < reach or vacuum:
-			item.pulled = true
 		item.age += delta
+		var held := item.reward and item.age < REWARD_HOLD and not vacuum
+		if not held and (dist < reach or vacuum):
+			item.pulled = true
 		if item.pulled:
 			item.flight += delta
 			item.vel = item.vel.lerp(to / maxf(dist, 0.01) * 19.0, minf(delta * 7.0, 1.0))
@@ -125,7 +133,7 @@ func tick(delta: float) -> void:
 		else:
 			item.vel *= maxf(1.0 - delta * 5.0, 0.0)
 		item.pos += item.vel * delta
-		if dist < 0.9 or (vacuum and dist < item.vel.length() * delta * 1.5):
+		if not held and dist < 0.9 or (vacuum and dist < item.vel.length() * delta * 1.5):
 			_collect(item)
 			continue
 		items[keep] = item
@@ -136,7 +144,8 @@ func tick(delta: float) -> void:
 				n += 1
 		else:
 			item.phase += delta
-			item.node.position = Vector3(item.pos.x, 0.9 + sin(item.phase * 3.5) * 0.12, item.pos.y)
+			var fall := maxf(1.0 - pow(item.age / REWARD_FALL, 2.0), 0.0) * REWARD_HEIGHT if item.reward else 0.0
+			item.node.position = Vector3(item.pos.x, 0.9 + fall + sin(item.phase * 3.5) * 0.12, item.pos.y)
 			var size := 2.6 if item.kind == Kind.BOX else 1.1
 			_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(item.pos.x, 0.035, item.pos.y), 0.0, Vector2(size, size * 0.6) * 0.7, Color.BLACK, 0.0)
 			if item.kind == Kind.BOX:
@@ -187,6 +196,6 @@ func _collect(item: Item) -> void:
 			Sfx.play(&"heal", -4.0)
 			_run.fx.ring(_run.hero.pos, 2.0, Defs.GREEN)
 		Kind.BOX:
-			_run.open_box()
+			_run.open_box(item.reward)
 	if item.node:
 		item.node.queue_free()

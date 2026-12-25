@@ -143,7 +143,7 @@ func drain_colour() -> void:
 	crisis.set_mono(true)
 
 
-func open_box() -> void:
+func open_box(from_rescue: bool) -> void:
 	var rolls := 1 + note.box_rolls
 	if randf() < 0.12:
 		rolls += 2
@@ -154,7 +154,7 @@ func open_box() -> void:
 		if bot:
 			_close_modal()
 		else:
-			hud.show_box(offers, _close_modal))
+			hud.show_box(offers, from_rescue, _close_modal))
 
 
 func pause_game() -> void:

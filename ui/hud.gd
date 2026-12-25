@@ -138,12 +138,15 @@ func show_draft(offers: Array[Draft.Offer], rerolls: int, pick: Callable, again:
 	_deal(cards)
 
 
-func show_box(offers: Array[Draft.Offer], done: Callable) -> void:
+func show_box(offers: Array[Draft.Offer], from_rescue: bool, done: Callable) -> void:
 	var root := _open(0.7)
 	var evolved := offers[0].kind == Draft.Kind.EVOLVE
 	Sfx.play(&"evolve" if evolved else &"longbox_open")
+	var heading := "RESCUE REWARD: LONG BOX!" if from_rescue else "LONG BOX!"
+	if evolved:
+		heading = "A POWER HAS EVOLVED!"
 	var v := Look.column(26)
-	v.add_child(Look.label("A POWER HAS EVOLVED!" if evolved else "LONG BOX!", 66, Defs.YELLOW, true, 16))
+	v.add_child(Look.label(heading, 66, Defs.YELLOW, true, 16))
 	var r := Look.row(28)
 	var cards: Array[CoverCard] = []
 	for o: Draft.Offer in offers:

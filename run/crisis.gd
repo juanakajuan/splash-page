@@ -167,7 +167,7 @@ func _rescue(c: Civilian) -> void:
 	_run.hero.heal(12.0)
 	_run.hero.charge(0.3)
 	_run.add_coins(3)
-	_run.pickups.drop(Pickups.Kind.BOX, c.pos + (_run.hero.pos - c.pos) * 0.4)
+	_run.pickups.drop(Pickups.Kind.BOX, c.pos + (_run.hero.pos - c.pos) * 0.4, true)
 
 
 func _take_plate() -> void:
