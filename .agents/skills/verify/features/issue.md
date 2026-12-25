@@ -20,7 +20,7 @@ Preconditions: Doctor passed. Start with no previous best page.
 
 - **Pause and resume.** Run `.agents/skills/verify/verify issue`. The first
   arena frame shows page one. P brings up `TO BE CONTINUED...`. After turning
-  damage numbers off, Back to the action restores the unobstructed arena.
+  damage numbers off on the Gameplay tab, Back to the action restores the unobstructed arena.
 - **End.** Escape reopens pause. End this issue leads to `CANCELLED!` with
   page one, run stats and royalties. Check `best_page=1` in `issue.cfg`.
 - **Replay and return.** Next issue launches another live page one. The run
