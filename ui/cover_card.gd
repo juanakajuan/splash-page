@@ -6,6 +6,8 @@ const FOOT := 36.0
 
 var masthead := "NEW!"
 var masthead_icon: Texture2D
+## Left transparent, the masthead takes a darker shade of the card colour.
+var masthead_colour := Color.TRANSPARENT
 var title := ""
 var blurb := ""
 var catch_text := ""
@@ -78,7 +80,8 @@ func _draw() -> void:
 	if masthead_icon:
 		draw_texture_rect(masthead_icon, Rect2(10, 8, 34, 34), false)
 		text_x = 50.0
-	draw_string(Look.TITLE, Vector2(text_x, 35), masthead, HORIZONTAL_ALIGNMENT_LEFT, size.x - text_x - 14, 28, colour.darkened(0.15))
+	var masthead_ink := masthead_colour if masthead_colour.a > 0.0 else colour.darkened(0.15)
+	draw_string(Look.TITLE, Vector2(text_x, 35), masthead, HORIZONTAL_ALIGNMENT_LEFT, size.x - text_x - 14, 28, masthead_ink)
 	if art:
 		var side := minf(hole.size.y - 8.0, hole.size.x) * (1.0 + _lift * 0.08)
 		draw_texture_rect(art, Rect2(hole.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false)
