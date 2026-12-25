@@ -169,7 +169,7 @@ func _interrupts() -> void:
 	get_tree().paused = true
 	var none := func(_x: Variant = null) -> void: pass
 	var hud := _run.hud
-	var picks: Array[Defs.NoteDef] = [Defs.notes[&"villains"], Defs.notes[&"foil"]]
+	var picks: Array[Defs.NoteDef] = [Defs.notes[&"villains"], Defs.notes[&"rushed"]]
 	var news: Array[String] = ["The Night Moth joins the roster!"]
 	var screens: Dictionary[String, Callable] = {
 		"draft": func() -> void: hud.show_draft(Draft.options(_run.hero, 3), 1, none, none),

@@ -74,6 +74,19 @@ static func label(text: String, size: int, colour: Color = Defs.INK, title: bool
 	return l
 
 
+## An amount of royalties beside the coin the hero picks up during a run, so the number always reads as money.
+static func royalties(text: String, size: int, colour: Color = Defs.INK) -> HBoxContainer:
+	var r := row(roundi(size * 0.25))
+	var coin := TextureRect.new()
+	coin.texture = Defs.icon(&"coin")
+	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin.custom_minimum_size = Vector2.ONE * size * 1.15
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(coin)
+	r.add_child(label(text, size, colour))
+	return r
+
+
 static func button(text: String, action: Callable, width: float = 0.0) -> Button:
 	var b := Button.new()
 	b.text = text

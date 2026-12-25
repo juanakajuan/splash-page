@@ -172,6 +172,7 @@ func show_notes(page: int, notes: Array[Defs.NoteDef], pick: Callable) -> void:
 		c.blurb = n.boon
 		c.catch_text = n.catch_text
 		c.art = Defs.icon(n.id)
+		c.badge = Defs.icon(&"coin") if n.coin != 1.0 else null
 		c.colour = Defs.BLUE
 		Look.wire(c, func() -> void:
 			_close()
@@ -247,7 +248,7 @@ func show_results(pay: int, news: Array[String]) -> void:
 	for id: StringName in hero.gear:
 		kit.add_child(_thumb(id))
 	v.add_child(kit)
-	v.add_child(Look.label("+%d ROYALTIES" % pay, 46, Defs.ORANGE.darkened(0.12)))
+	v.add_child(Look.royalties("+%d ROYALTIES" % pay, 46, Defs.ORANGE.darkened(0.12)))
 	for line: String in news:
 		v.add_child(Look.label(line, 24, Defs.MAGENTA.darkened(0.15), false))
 	var again := Look.button("Next issue", func() -> void: _leave("res://run/run.tscn"), 520)

@@ -5,6 +5,7 @@ extends Button
 const FOOT := 36.0
 
 var masthead := "NEW!"
+var masthead_icon: Texture2D
 var title := ""
 var blurb := ""
 var catch_text := ""
@@ -73,7 +74,11 @@ func _draw() -> void:
 		draw_string(Look.BODY, Vector2(12, size.y - 11), footnote, HORIZONTAL_ALIGNMENT_CENTER, size.x - 24, 18, Defs.PAPER)
 	draw_rect(r, Defs.INK, false, 5.0)
 	draw_rect(hole, Defs.INK, false, 4.0)
-	draw_string(Look.TITLE, Vector2(14, 35), masthead, HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 28, colour.darkened(0.15))
+	var text_x := 14.0
+	if masthead_icon:
+		draw_texture_rect(masthead_icon, Rect2(10, 8, 34, 34), false)
+		text_x = 50.0
+	draw_string(Look.TITLE, Vector2(text_x, 35), masthead, HORIZONTAL_ALIGNMENT_LEFT, size.x - text_x - 14, 28, colour.darkened(0.15))
 	if art:
 		var side := minf(hole.size.y - 8.0, hole.size.x) * (1.0 + _lift * 0.08)
 		draw_texture_rect(art, Rect2(hole.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false)

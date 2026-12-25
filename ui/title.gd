@@ -91,6 +91,8 @@ func show_heroes() -> void:
 	var bottom := Look.row(20)
 	if Save.top_printing > 1:
 		var print_button := Look.button("", func() -> void: pass, 420)
+		print_button.icon = Defs.icon(&"coin")
+		print_button.add_theme_constant_override("icon_max_width", 36)
 		var refresh := func() -> void:
 			print_button.text = "Printing %d  (+%d%% royalties)" % [Save.printing, (Save.printing - 1) * 25]
 		refresh.call()
@@ -106,7 +108,13 @@ func show_heroes() -> void:
 func show_shop(focus_id: StringName = &"training") -> void:
 	var v := _open(Color("ffd98a"), Defs.ORANGE)
 	v.add_child(Look.label("THE COMIC SHOP", 66, Defs.PAPER, true, 16))
-	v.add_child(Look.label("%d royalties to spend. Upgrades last forever." % Save.coins, 28, Defs.INK, false))
+	var purse := PanelContainer.new()
+	purse.add_theme_stylebox_override("panel", Look.box(Defs.PAPER, 4, 5))
+	purse.add_child(Look.royalties("%d ROYALTIES" % Save.coins, 36))
+	var top := Look.row(28)
+	top.add_child(purse)
+	top.add_child(Look.label("Grab coins and finish pages to earn royalties.\nUpgrades last forever.", 24, Defs.INK, false))
+	v.add_child(top)
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 20)
@@ -117,6 +125,7 @@ func show_shop(focus_id: StringName = &"training") -> void:
 		c.custom_minimum_size = Vector2(250, 290)
 		var full := Save.rank(id) >= def.ranks
 		c.masthead = "SOLD OUT" if full else "%d" % Save.price(def)
+		c.masthead_icon = null if full else Defs.icon(&"coin")
 		c.title = def.title
 		c.blurb = def.blurb
 		c.art = Defs.icon(id)
