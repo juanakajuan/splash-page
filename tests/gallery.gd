@@ -140,6 +140,8 @@ func _pages() -> void:
 		await _snap("crowd")
 	if _wanted("lineup"):
 		await _lineup()
+	if _any(["drops", "drops_krak"]):
+		await _drops()
 	for id: StringName in [&"primate", &"tyrant", &"editor"] as Array[StringName]:
 		if _wanted(id):
 			await _start(&"granite", 5, 4)
@@ -168,6 +170,30 @@ func _lineup() -> void:
 	_run.fx.finish(0.0)
 	await _wait(0.2)
 	await _snap("lineup")
+
+
+## Every size of comic scrap lying around the hero, then the moment they are all swept up.
+func _drops() -> void:
+	await _start(&"halftone", 1, 4)
+	_run.set_process(false)
+	await _wait(3.0)
+	for i: int in 36:
+		var value: float = [1.0, 1.0, 3.0, 8.0][i % 4]
+		_run.pickups.drop_ink(_run.hero.pos + Vector2.from_angle(i * 0.7) * (3.6 + i * 0.16), value)
+	await _step_drops(60)
+	await _snap("drops")
+	_run.pickups.vacuum = true
+	await _step_drops(22)
+	await _snap("drops_krak")
+
+
+func _step_drops(frames: int) -> void:
+	for i: int in frames:
+		_run.fx.begin(1.0 / 60.0)
+		_run.pickups.tick(1.0 / 60.0)
+		_run.hero.tick(0.0)
+		_run.fx.finish(1.0 / 60.0)
+		await get_tree().process_frame
 
 
 func _interrupts() -> void:

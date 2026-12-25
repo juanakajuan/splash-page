@@ -359,7 +359,7 @@ static func _note(id: StringName, title: String, boon: String, catch_text: Strin
 
 
 static func _notes() -> Dictionary[StringName, NoteDef]:
-	var villains := _note(&"villains", "More Villains!", "Ink is worth 40% more.", "40% more villains.")
+	var villains := _note(&"villains", "More Villains!", "Comic scraps are worth 40% more.", "40% more villains.")
 	villains.quota = 1.4
 	villains.ink = 1.4
 	var mono := _note(&"monochrome", "Cut the Colour Budget", "You deal 30% more damage.", "Printed in black and white. You take 25% more damage.")
@@ -376,7 +376,7 @@ static func _notes() -> Dictionary[StringName, NoteDef]:
 	var big := _note(&"bigpanel", "Extra-Wide Panel", "The tight panel is a third bigger.", "Villains are 25% tougher.")
 	big.panel = 1.33
 	big.foe_hp = 1.25
-	var ink := _note(&"doubleink", "Double Ink", "Ink is worth double.", "The splash page is 40% shorter.")
+	var ink := _note(&"doubleink", "Double Ink", "Comic scraps are worth double.", "The splash page is 40% shorter.")
 	ink.ink = 2.0
 	ink.splash = 0.6
 	var foil := _note(&"foil", "Foil Cover", "Long boxes hold two more upgrades.", "The tight panel is a fifth smaller.")

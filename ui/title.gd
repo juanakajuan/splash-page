@@ -216,7 +216,7 @@ func show_help() -> void:
 	tips.add_theme_constant_override("v_separation", 14)
 	tips.add_child(_tip(&"civilian", "Splash page", "The whole city is open. Rescue civilians, find long boxes and colour plates."))
 	tips.add_child(_tip(&"tectonic", "Tight panel", "The page is cut to one small panel. Outside it you are erased."))
-	tips.add_child(_tip(&"punch", "Powers", "They fire by themselves. Collect ink to level up and pick new ones."))
+	tips.add_child(_tip(&"punch", "Powers", "They fire by themselves. Collect comic scraps to level up and pick new ones."))
 	tips.add_child(_tip(&"longbox", "Long boxes", "A level 5 power evolves in one if you carry its matching gear."))
 	tips.add_child(_tip(&"villains", "Editor's Notes", "They change the next page. Each one has a catch."))
 	tips.add_child(_tip(&"ult", "Ultimate", "Fills up as you fight. Let it go when the page gets crowded."))

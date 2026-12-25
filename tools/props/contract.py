@@ -9,6 +9,7 @@ PROPS_DIR = ROOT / "assets/props"
 ICONS_DIR = ROOT / "assets/icons"
 WORDS_DIR = ROOT / "assets/words"
 BRAND_DIR = ROOT / "assets/brand"
+SCRAPS = ROOT / "assets/drops/scraps.png"
 FONT = ROOT / "assets/fonts/Bangers-Regular.ttf"
 
 Range = tuple[float, float]
@@ -77,3 +78,4 @@ WORDS: list[str] = "pow bam zap krak wham thoom biff splat fwoosh crunch kaboom 
 ICON_SCALE, WORD_SCALE = 4, 2
 ICON_SIZE = (128 * ICON_SCALE, 128 * ICON_SCALE)
 WORD_SIZE = (512 * WORD_SCALE, 320 * WORD_SCALE)
+SCRAP_CELL, SCRAP_GRID = 256, (4, 2)
