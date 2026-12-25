@@ -31,7 +31,7 @@ the checkout. Do not reimport while another process is using it.
 Run `.agents/skills/verify/verify doctor` first when anything looks off. This
 read-only title check sends no input and fails if a save appears. Require
 `VERIFY READY res://ui/title.tscn` with the temporary profile, a title PNG with
-`Start a new issue` focused, `VERIFY PASS doctor` and exit 0. The log identifies
+no button highlighted, `VERIFY PASS doctor` and exit 0. The log identifies
 the checkout revision and engine version. Every journey repeats the readiness
 check in its own instance. Never attach to a running player's window.
 
@@ -39,6 +39,7 @@ check in its own instance. Never attach to a running player's window.
 
 ```sh
 .agents/skills/verify/verify help
+.agents/skills/verify/verify highlight
 .agents/skills/verify/verify settings
 .agents/skills/verify/verify cover
 .agents/skills/verify/verify shop

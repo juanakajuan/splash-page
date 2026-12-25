@@ -20,7 +20,7 @@ func _ready() -> void:
 	if Save.best_page > 0:
 		var best := "Best: page %d of %d, %d villains" % [Save.best_page, Defs.PAGES, Save.best_kills]
 		_main.add_child(Look.label(best + (", %d issues saved" % Save.wins if Save.wins > 0 else ""), 20, Defs.PAPER, false, 6))
-	play.grab_focus.call_deferred()
+	play.grab_focus.call_deferred(MenuMouse.active)
 	# Lets an exported build be soak-tested: ./splash-page.x86_64 --headless -- --bot
 	if OS.get_cmdline_user_args().has("--bot"):
 		get_tree().change_scene_to_file.call_deferred("res://run/run.tscn")
@@ -38,7 +38,7 @@ func _back() -> void:
 	_page.visible = false
 	_main.visible = true
 	_logo.visible = true
-	(_main.get_child(0) as Control).grab_focus()
+	(_main.get_child(0) as Control).grab_focus(MenuMouse.active)
 
 
 ## `back` is what Escape does; it should match the screen's own Back button.
@@ -68,14 +68,15 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		var open: bool = Save.unlocked.get(id, false)
 		var c := CoverCard.new()
 		c.custom_minimum_size = Vector2(340, 590)
-		c.art_part = 0.62
-		c.masthead = "STARRING" if open else "COMING SOON"
+		c.art_part = 0.6
+		c.masthead = "FEATURING" if open else "COMING SOON"
 		c.title = def.title if open else "???"
 		c.blurb = def.tagline + "\n" + def.trait_text if open else "To unlock: " + def.unlock_text
 		c.colour = def.colour if open else Color("77727f")
 		c.art = load("res://assets/portraits/%s.png" % id) as Texture2D if open else Defs.icon(&"lock")
 		c.badge = Defs.icon(def.power) if open else null
 		c.footnote = Defs.powers[def.power].title + "  /  " + def.ult_title if open else ""
+		c.footnote_icon = Defs.icon(def.ult_icon()) if open else null
 		c.disabled = not open
 		c.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
 		if open:
@@ -87,6 +88,9 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		var watch := Look.button("Watch ultimate" if open else "???", show_ultimate.bind(id), 300)
 		watch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		watch.disabled = not open
+		if open:
+			watch.icon = Defs.icon(def.ult_icon())
+			watch.add_theme_constant_override("icon_max_width", 40)
 		watch.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
 		stack.add_child(watch)
 		r.add_child(stack)
@@ -105,7 +109,7 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		bottom.add_child(print_button)
 	bottom.add_child(Look.button("Back", _back, 200))
 	v.add_child(bottom)
-	first.grab_focus.call_deferred()
+	first.grab_focus.call_deferred(MenuMouse.active)
 
 
 func _play_as(id: StringName) -> void:
@@ -120,7 +124,10 @@ func show_ultimate(id: StringName) -> void:
 	var def := Defs.heroes[id]
 	var back := show_heroes.bind(id)
 	var v := _open(def.colour.lightened(0.45), def.colour, back)
-	v.add_child(Look.label(def.ult_title, 66, Defs.YELLOW, true, 16))
+	var heading := Look.row(18)
+	heading.add_child(Look.picture(def.ult_icon(), 104))
+	heading.add_child(Look.label(def.ult_title, 66, Defs.YELLOW, true, 16))
+	v.add_child(heading)
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var inner := Look.column(12)
@@ -143,7 +150,7 @@ func show_ultimate(id: StringName) -> void:
 	bottom.add_child(play)
 	bottom.add_child(Look.button("Back", back, 200))
 	v.add_child(bottom)
-	play.grab_focus.call_deferred()
+	play.grab_focus.call_deferred(MenuMouse.active)
 
 
 func show_shop(focus_id: StringName = &"training") -> void:
@@ -181,7 +188,7 @@ func show_shop(focus_id: StringName = &"training") -> void:
 				show_shop(id))
 		grid.add_child(c)
 		if id == focus_id:
-			c.grab_focus.call_deferred()
+			c.grab_focus.call_deferred(MenuMouse.active)
 	v.add_child(grid)
 	var r := Look.row(20)
 	r.add_child(Look.button("Refund everything", func() -> void:
@@ -201,7 +208,7 @@ func show_settings() -> void:
 	inner.add_child(b)
 	p.add_child(inner)
 	v.add_child(p)
-	b.grab_focus.call_deferred()
+	b.grab_focus.call_deferred(MenuMouse.active)
 
 
 func show_help() -> void:
@@ -227,7 +234,7 @@ func show_help() -> void:
 	inner.add_child(b)
 	p.add_child(inner)
 	v.add_child(p)
-	b.grab_focus.call_deferred()
+	b.grab_focus.call_deferred(MenuMouse.active)
 
 
 func _keys() -> String:
@@ -237,11 +244,7 @@ func _keys() -> String:
 
 func _tip(icon: StringName, heading: String, text: String) -> HBoxContainer:
 	var r := Look.row(16)
-	var art := TextureRect.new()
-	art.texture = Defs.icon(icon)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.custom_minimum_size = Vector2(96, 96)
-	r.add_child(art)
+	r.add_child(Look.picture(icon, 96))
 	var words := Look.column(0)
 	var head := Look.label(heading.to_upper(), 32, Defs.BLUE)
 	var body := Look.label(text, 22, Defs.INK, false)

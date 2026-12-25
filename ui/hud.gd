@@ -28,8 +28,10 @@ func _notification(what: int) -> void:
 		_run.pause_game()
 
 
-func caption(text: String, editor: bool = false) -> void:
+## `icon` is drawn after the text, as the picture of what it talks about.
+func caption(text: String, editor: bool = false, icon: Texture2D = null) -> void:
 	_canvas.caption_text = text
+	_canvas.caption_icon = icon
 	_canvas.caption_editor = editor
 	_canvas.caption_age = 0.0
 
@@ -69,7 +71,7 @@ func _close() -> void:
 
 
 func _focus(b: Control) -> void:
-	b.grab_focus.call_deferred()
+	b.grab_focus.call_deferred(MenuMouse.active)
 
 
 ## Cards ignore input for a moment so a held key cannot pick one by accident.
@@ -87,7 +89,7 @@ func _deal(cards: Array[CoverCard]) -> void:
 				c.mouse_filter = Control.MOUSE_FILTER_STOP
 				c.focus_mode = Control.FOCUS_ALL
 		if is_instance_valid(cards[0]):
-			cards[0].grab_focus())
+			cards[0].grab_focus(MenuMouse.active))
 
 
 func _offer_card(o: Draft.Offer) -> CoverCard:
@@ -249,9 +251,9 @@ func show_results(pay: int, news: Array[String]) -> void:
 	v.add_child(grid)
 	var kit := Look.row(6)
 	for id: StringName in hero.powers:
-		kit.add_child(_thumb(Defs.powers[id].evo_id if hero.powers[id] > Defs.MAX_LEVEL else id))
+		kit.add_child(Look.picture(Defs.powers[id].evo_id if hero.powers[id] > Defs.MAX_LEVEL else id, 48))
 	for id: StringName in hero.gear:
-		kit.add_child(_thumb(id))
+		kit.add_child(Look.picture(id, 48))
 	v.add_child(kit)
 	v.add_child(Look.royalties("+%d ROYALTIES" % pay, 46, Defs.ORANGE.darkened(0.12)))
 	for line: String in news:
@@ -266,14 +268,6 @@ func show_results(pay: int, news: Array[String]) -> void:
 	root.add_child(c)
 	c.add_child(p)
 	_focus(again)
-
-
-func _thumb(id: StringName) -> TextureRect:
-	var t := TextureRect.new()
-	t.texture = Defs.icon(id)
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.custom_minimum_size = Vector2(48, 48)
-	return t
 
 
 func _leave(scene: String) -> void:
@@ -297,7 +291,9 @@ func cut_in(done: Callable) -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.size = Vector2(900, 900)
 	band.add_child(art)
-	var text := Look.label(hero.ult_title, 120, Defs.YELLOW, true, 30)
+	var text := Look.row(20)
+	text.add_child(Look.picture(hero.ult_icon(), 160))
+	text.add_child(Look.label(hero.ult_title, 120, Defs.YELLOW, true, 30))
 	text.rotation = -0.06
 	band.add_child(text)
 	var frame := ReferenceRect.new()
@@ -312,7 +308,9 @@ func cut_in(done: Callable) -> void:
 	Sfx.play(&"boss_intro", -4.0, 1.25)
 	var t := create_tween().set_parallel()
 	t.tween_property(art, "position:x", w.x * 0.05, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	t.tween_property(text, "position:x", w.x * 0.44, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	# The longest names start further left so they end on the screen.
+	var text_x := minf(w.x * 0.44, w.x - text.get_combined_minimum_size().x - 40.0)
+	t.tween_property(text, "position:x", text_x, 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	t.chain().tween_property(art, "position:x", w.x * 0.09, 0.5)
 	t.chain().tween_callback(func() -> void:
 		_close()

@@ -70,7 +70,7 @@ func _rebuild() -> void:
 	var row := focused.get_index() if focused and focused.get_parent() == _rows else -1
 	_show(_tab)
 	if row >= 0 and row < _rows.get_child_count():
-		(_rows.get_child(row) as Control).grab_focus()
+		(_rows.get_child(row) as Control).grab_focus(MenuMouse.active)
 
 
 func _display() -> void:

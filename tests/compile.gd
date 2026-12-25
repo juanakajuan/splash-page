@@ -1,5 +1,5 @@
 extends Node
-## Loads every script and scene, and every hero's ultimate clip, so anything broken or missing fails loudly.
+## Loads every script and scene, and every hero's ultimate clip and icon, so anything broken or missing fails loudly.
 
 
 func _ready() -> void:
@@ -15,5 +15,8 @@ func _ready() -> void:
 		if not load("res://assets/clips/%s.ogv" % id) is VideoStream:
 			bad += 1
 			print("NO CLIP ", id)
+		if Defs.icon(Defs.heroes[id].ult_icon()) == null:
+			bad += 1
+			print("NO ULTIMATE ICON ", id)
 	print("COMPILE bad=", bad)
 	get_tree().quit(bad)

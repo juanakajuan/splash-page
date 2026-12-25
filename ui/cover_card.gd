@@ -31,7 +31,7 @@ var _lift := 0.0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(300, 460)
-	for s: String in ["normal", "hover", "pressed", "focus", "disabled"] as Array[String]:
+	for s: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"] as Array[String]:
 		add_theme_stylebox_override(s, StyleBoxEmpty.new())
 
 
@@ -47,8 +47,12 @@ func _ready() -> void:
 	pivot_offset = custom_minimum_size * 0.5
 
 
+func _lit() -> bool:
+	return is_hovered() and not disabled if MenuMouse.active else has_focus()
+
+
 func _process(delta: float) -> void:
-	var goal := 1.0 if has_focus() else 0.0
+	var goal := 1.0 if _lit() else 0.0
 	_lift = lerpf(_lift, goal, 1.0 - exp(-delta * 16.0))
 	scale = Vector2.ONE * (1.0 + _lift * 0.06)
 	rotation = _lift * -0.018
@@ -57,7 +61,7 @@ func _process(delta: float) -> void:
 	_dots.size = Vector2(size.x - 20, size.y * art_part - 40)
 	_stock.position = Vector2(0, _dots.position.y + _dots.size.y)
 	_stock.size = Vector2(size.x, size.y - _stock.position.y)
-	var paper := Defs.YELLOW if has_focus() else Defs.PAPER
+	var paper := Defs.YELLOW if _lit() else Defs.PAPER
 	var stock := _stock.material as ShaderMaterial
 	stock.set_shader_parameter(&"base", paper)
 	stock.set_shader_parameter(&"ink", paper.lerp(colour, 0.35))
@@ -67,7 +71,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var drop := 8.0 + _lift * 8.0
-	var frame := Defs.YELLOW if has_focus() else Defs.PAPER
+	var frame := Defs.YELLOW if _lit() else Defs.PAPER
 	# The dots sit behind this control, so leave holes where the art and the text go.
 	draw_rect(Rect2(r.position + Vector2(size.x, drop), Vector2(drop, size.y)), Defs.INK)
 	draw_rect(Rect2(Vector2(drop, size.y), Vector2(size.x, drop)), Defs.INK)
@@ -112,8 +116,11 @@ func _draw_footer() -> void:
 	draw_line(Vector2(0, top), Vector2(size.x, top), Defs.INK, 4.0)
 	var icon_room := FOOT_ICON + 6.0 if footnote_icon else 0.0
 	var room := size.x - 24.0 - icon_room
-	var text_w := minf(Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, FOOT_TEXT).x, room)
+	var text_size := FOOT_TEXT
+	while Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room and text_size > 14:
+		text_size -= 1
+	var text_w := minf(Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x, room)
 	var x := (size.x - text_w - icon_room) * 0.5
-	draw_string(Look.BODY, Vector2(x, top + tall * 0.5 + 7.0), footnote, HORIZONTAL_ALIGNMENT_LEFT, room, FOOT_TEXT, Defs.PAPER)
+	draw_string(Look.BODY, Vector2(x, top + tall * 0.5 + 7.0), footnote, HORIZONTAL_ALIGNMENT_LEFT, room, text_size, Defs.PAPER)
 	if footnote_icon:
 		draw_texture_rect(footnote_icon, Rect2(x + text_w + 6.0, top + (tall - FOOT_ICON) * 0.5, FOOT_ICON, FOOT_ICON), false)

@@ -768,12 +768,67 @@ def leap(c: Canvas) -> None:
     c.shape(svg("M70 32 C68 16 82 14 94 20 C98 24 97 28 96 30 L84 28 Z"), RED)
 
 
+def blast(c: Canvas, rim: str = RED, rim_sh: str = "#a81f2b", col: str = YELLOW, sh: str = "#ffb01e") -> None:
+    """Jagged two-tone backdrop that marks an ultimate."""
+    c.shape(star(64, 64, 11, 58, 38, 8, (0, 0.05, -0.12, 0, 0.04, -0.03)), rim, rim_sh, w=3.6, d=(3, 3))
+    c.shape(star(64, 64, 11, 45, 30, 8, (0, 0.05, -0.12, 0, 0.04, -0.03)), col, sh, w=3, d=(3, 3))
+
+
 def ult(c: Canvas) -> None:
-    c.shape(star(64, 64, 11, 58, 38, 8, (0, 0.05, -0.12, 0, 0.04, -0.03)), RED, "#a81f2b", w=3.6, d=(3, 3))
-    c.shape(star(64, 64, 11, 45, 30, 8, (0, 0.05, -0.12, 0, 0.04, -0.03)), YELLOW, "#ffb01e", w=3, d=(3, 3))
+    blast(c)
     with c.at(66, 62, 9):
         c.shape(poly([(-11, -38), (13, -38), (7, 12), (-6, 12)]), WHITE, "#d8d2e4", w=4.2)
         c.shape(ell(0, 27, 9.5), WHITE, "#d8d2e4", w=4.2)
+
+
+def ult_halftone(c: Canvas) -> None:
+    """FULL BLEED: cyan, magenta and yellow shockwaves bursting past the edges of the page."""
+    with c.at(64, 64, -8):
+        c.shape(rr(-40, -54, 80, 108, 2), PAPER)
+    jag = (0, 0.05, -0.12, 0, 0.04, -0.03)
+    for r, col, sh in ((60, CYAN, "#1483b5"), (45, MAGENTA, "#a81a63"), (30, YELLOW, "#ffb01e")):
+        c.shape(star(64, 64, 11, r, r * 0.7, 8, jag), col, sh, w=3.4, d=(3, 3))
+    c.shape(star(64, 64, 8, 15, 8, 8), WHITE, w=2.8, d=(0, 0))
+
+
+def ult_ampere(c: Canvas) -> None:
+    """BLACKOUT: a dead light bulb with the lightning that killed it."""
+    blast(c, BLUE, DBLUE, CYAN, "#1483b5")
+    with c.at(64, 60, 10):
+        c.shape(rr(-15, 30, 30, 24, 5), STEEL_L, "#8a90b8", hi=WHITE)
+        for y in (38, 46):
+            c.line(poly([(-15, y + 2), (15, y - 2)], False), INK, 3)
+        c.shape(svg("M-16 32 C-17 20 -38 12 -38 -14 C-38 -36 -21 -51 0 -51 C21 -51 38 -36 38 -14 C38 12 17 20 16 32 Z"), "#3a3170", "#211b47", hi="#9d8ff0")
+        with c.at(1, -10, 2, 0.8):
+            bolt(c)
+
+
+def ult_moth(c: Canvas) -> None:
+    """LAMPLIGHT: a street lantern with moth discs wheeling round it."""
+    blast(c, LEATHER, "#7d3218", YELLOW, "#ffb01e")
+    c.shape(rr(58, 92, 12, 30, 2), DARK)
+    c.shape(poly([(41, 44), (87, 44), (78, 90), (50, 90)]), "#fff6cf", "#ffd76a")
+    c.shape(smooth([(64, 52), (74, 68), (70, 82), (58, 82), (54, 68)]), ORANGE, w=3)
+    c.fill(ell(64, 76, 4, 6), YELLOW)
+    c.shape(rr(46, 87, 36, 10, 3), DARK, hi="#8a8fc0")
+    c.shape(svg("M34 46 C38 30 50 24 64 22 C78 24 90 30 94 46 Z"), DARK, hi="#8a8fc0")
+    c.shape(ell(64, 18, 6), GOLD, w=3)
+    for x, y, r, s in ((22, 44, -30, 0.44), (107, 60, 28, 0.44), (28, 98, -60, 0.4)):
+        with c.at(x, y, r, s):
+            moth(c, 2.6, False)
+
+
+def ult_granite(c: Canvas) -> None:
+    """GET OFF MY STREET: a stone fist coming down through the road."""
+    blast(c, RED, "#a81f2b", YELLOW, "#ffb01e")
+    c.shape(poly([(4, 88), (50, 80), (58, 96), (50, 106), (56, 122), (16, 116)]), "#5b6078", "#3a3d58", hi="#a9a6b4")
+    c.shape(poly([(124, 88), (78, 80), (70, 96), (80, 106), (72, 122), (112, 116)]), "#5b6078", "#3a3d58", hi="#a9a6b4")
+    c.fill(poly([(14, 99), (36, 97), (37, 103), (16, 105)]), WHITE)
+    c.fill(poly([(114, 99), (92, 97), (91, 103), (112, 105)]), WHITE)
+    with c.at(64, 56, 90, 1.02):
+        fist(c, "#b8b2c8", GOLD, "#fff0a8")
+    rock(c, 17, 66, 9, rot=15)
+    rock(c, 112, 64, 10, rot=-20)
 
 
 def civilian(c: Canvas) -> None:
