@@ -157,9 +157,11 @@ func _expect_lit(text: String) -> void:
 	var lit: Array[String] = []
 	for node: Node in tree.root.find_children("*", "Button", true, false):
 		var button := node as Button
-		if button and button.is_visible_in_tree() and not button.disabled and (button.is_hovered() or button.has_focus(true)):
+		if button and button.is_visible_in_tree() and not button.disabled:
 			var card := button as CoverCard
-			lit.append(card.title if card else button.text)
+			var is_lit := card._lit() if card else (button.is_hovered() or button.has_focus(true))
+			if is_lit:
+				lit.append(card.title if card else button.text)
 	var expected: Array[String] = []
 	if text != "":
 		expected.append(text)

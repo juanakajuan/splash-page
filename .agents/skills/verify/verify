@@ -47,4 +47,4 @@ drive() {
 
 drive "$journey"
 if [[ $journey == settings ]]; then drive reload; fi
-if [[ $journey == doctor ]]; then test ! -e "$save" && test ! -e "$settings"; fi
+if [[ $journey == doctor || $journey == help ]]; then test ! -e "$save" && test ! -e "$settings"; fi
