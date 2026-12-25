@@ -117,7 +117,7 @@ func _draw_footer() -> void:
 	var icon_room := FOOT_ICON + 6.0 if footnote_icon else 0.0
 	var room := size.x - 24.0 - icon_room
 	var text_size := FOOT_TEXT
-	while Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room and text_size > 14:
+	while Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room and text_size > 12:
 		text_size -= 1
 	var text_w := minf(Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x, room)
 	var x := (size.x - text_w - icon_room) * 0.5

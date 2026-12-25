@@ -30,6 +30,10 @@ const HOVER_DRIFT := 0.08
 ## Fading copies left behind by a dash, and the metres between them.
 const GHOSTS := 3
 const GHOST_GAP := 1.3
+const GHOST_CAP := 16
+const BLITZ_GHOST_CAP := 10
+const DASH_CHAIN_TIME := 2.6
+const LEAP_BUFFER := 0.14
 
 var def: Defs.HeroDef
 var pos := Vector2(0, 6)
@@ -50,12 +54,19 @@ var shielded := 0.0
 var in_gutter := false
 var gutter_time := 0.0
 var leap_wait := 0.0
+var dash_chain := 0
 var damage_taken := 0.0
 var alive := true
 
 var _run: Run
 var _leap := 0.0
 var _leap_dir := Vector2.RIGHT
+var _leap_hits: Dictionary[Foe, bool] = {}
+var _leap_reset := false
+var _leap_buffer := 0.0
+var _dash_chain_left := 0.0
+var _blitz_left := 0.0
+var _blitz_ghosts: Array[Dictionary] = []
 var _mercy := 0.0
 var _phase := 0.0
 var _flash := 0.0
@@ -80,7 +91,7 @@ func setup(run: Run, hero: Defs.HeroDef) -> void:
 	_batch.setup(atlas, 192, DIRECTIONS, 1, 6.0, strips() * FRAMES)
 	_batch.mark_as_hero()
 	_ghosts.top_level = true
-	_ghosts.setup(atlas, 192, DIRECTIONS, GHOSTS, 2.0, strips() * FRAMES)
+	_ghosts.setup(atlas, 192, DIRECTIONS, GHOST_CAP, 2.0, strips() * FRAMES)
 	_ghosts.mark_as_ghost()
 	powers[def.power] = 1
 	recalc()
@@ -147,7 +158,7 @@ func heal(amount: float) -> void:
 
 
 func hurt(amount: float, pierce_armor: bool = false) -> void:
-	if not alive or shielded > 0.0 or (_mercy > 0.0 and not pierce_armor) or _leap > 0.0 and not pierce_armor:
+	if not alive or shielded > 0.0 or (_mercy > 0.0 and not pierce_armor) or (_leap > 0.0 or _blitz_left > 0.0) and not pierce_armor:
 		return
 	var final := amount * _run.note.taken * _run.printing_damage
 	if not pierce_armor:
@@ -177,33 +188,93 @@ func look(offset: Vector2) -> void:
 
 
 func leap() -> void:
-	if leap_wait > 0.0 or _leap > 0.0:
+	if _blitz_left > 0.0:
 		return
-	_leap = LEAP_TIME
-	leap_wait = LEAP_COOLDOWN / (1.0 + stats[Defs.Stat.HASTE] * 0.5)
-	_leap_dir = steer.normalized() if steer.length_squared() > 0.05 else facing
-	_run.fx.ring(pos, 1.5, Color.WHITE, 0.25)
-	Sfx.play(&"leap", -3.0)
+	if _leap > 0.0:
+		if _leap_reset or leap_wait <= 0.0:
+			_leap_buffer = LEAP_BUFFER
+		return
+	if leap_wait > 0.0:
+		return
+	_leap = def.dash_time
+	leap_wait = def.dash_cooldown / (1.0 + stats[Defs.Stat.HASTE] * 0.5)
+	_leap_hits.clear()
+	_leap_reset = false
+	_leap_buffer = 0.0
+	_leap_dir = facing if def.dash_aims else (steer.normalized() if steer.length_squared() > 0.05 else facing)
+	_run.fx.ring(pos, 1.5, def.colour if def.dash_resets_on_mark else Color.WHITE, 0.25)
+	Sfx.play(&"leap", -3.0, minf(1.0 + dash_chain * 0.07, 1.45))
 
 
 func is_leaping() -> bool:
-	return _leap > 0.0
+	return _leap > 0.0 or _blitz_left > 0.0
+
+
+func start_blitz(duration: float) -> void:
+	_leap = 0.0
+	_leap_buffer = 0.0
+	_blitz_left = duration
+	shielded = maxf(shielded, duration + 0.6)
+
+
+func blitz_hop(target: Vector2, colour: Color) -> void:
+	var limit := City.HALF - 1.0
+	var dest := target.clamp(Vector2(-limit, -limit), Vector2(limit, limit))
+	dest = _run.city.resolve(dest, RADIUS)
+	var delta_pos := dest - pos
+	if delta_pos.length_squared() > 0.01:
+		_leap_dir = delta_pos.normalized()
+		_turn = atan2(_leap_dir.x, _leap_dir.y)
+		var step := TAU / DIRECTIONS
+		_view = posmod(roundi(_turn / step), DIRECTIONS)
+	var frame := _dash_frame()
+	_add_blitz_ghost(Vector3(pos.x, 0.35, pos.y), frame, _view, 0.45, colour)
+	var mid := (pos + dest) * 0.5
+	_add_blitz_ghost(Vector3(mid.x, 0.35, mid.y), frame, _view, 0.32, colour.lightened(0.2))
+	_run.fx.strip(Fx.Mode.STREAK, pos, dest, 1.4, colour, 0.32, 0.9)
+	_run.fx.strip(Fx.Mode.BEAM, pos, dest, 0.45, Color.WHITE, 0.2, 0.95)
+	pos = dest
+	position = Vector3(pos.x, 0.35, pos.y)
+
+
+func finish_blitz() -> void:
+	_blitz_left = 0.0
+	pos = _run.city.resolve(pos, RADIUS)
+	pos = pos.clamp(Vector2(-City.HALF, -City.HALF), Vector2(City.HALF, City.HALF))
+	leap_wait = 0.0
 
 
 func tick(delta: float) -> void:
 	_mercy -= delta
 	_flash -= delta
 	shielded -= delta
-	leap_wait -= delta
+	leap_wait = maxf(leap_wait - delta, 0.0)
+	if _dash_chain_left > 0.0:
+		_dash_chain_left -= delta
+		if _dash_chain_left <= 0.0:
+			dash_chain = 0
+	if _leap_buffer > 0.0:
+		_leap_buffer = maxf(_leap_buffer - delta, 0.0)
+	_tick_blitz_ghosts(delta)
 	heal(stats[Defs.Stat.REGEN] * delta)
+	if _blitz_left > 0.0:
+		_blitz_left = maxf(_blitz_left - delta, 0.0)
+		shielded = maxf(shielded, 0.2)
+		_moving = true
+		_backpedal = false
+		_draw(delta)
+		return
 	var velocity := Vector2.ZERO
+	var landed := false
+	var prev_pos := pos
 	if _leap > 0.0:
 		_leap -= delta
-		velocity = _leap_dir * LEAP_SPEED
+		velocity = _leap_dir * def.dash_speed
 		var tail := pos - _leap_dir * 1.8
-		_run.fx.strip(Fx.Mode.STREAK, tail, pos, 0.9, Color.WHITE, 0.2, 0.7 + (HOVER_HEIGHT + 0.2 if def.flies else 0.0))
+		var streak_colour := Defs.CYAN.lerp(Defs.YELLOW, minf(dash_chain * 0.25, 1.0)) if def.dash_resets_on_mark else Color.WHITE
+		_run.fx.strip(Fx.Mode.STREAK, tail, pos, 0.9, streak_colour, 0.2, 0.7 + (HOVER_HEIGHT + 0.2 if def.flies else 0.0))
 		if _leap <= 0.0:
-			_land()
+			landed = true
 	else:
 		velocity = steer.limit_length(1.0) * BASE_SPEED * (1.0 + stats[Defs.Stat.SPEED])
 		if in_gutter:
@@ -211,18 +282,100 @@ func tick(delta: float) -> void:
 	_moving = velocity.length_squared() > 0.2
 	_backpedal = _moving and velocity.dot(facing) < 0.0 and not def.flies
 	pos += velocity * delta
-	if _leap <= 0.0:
+	if _leap <= 0.0 and not landed:
 		pos = _run.city.resolve(pos, RADIUS)
 	pos = pos.clamp(Vector2(-City.HALF, -City.HALF), Vector2(City.HALF, City.HALF))
+	if (_leap > 0.0 or landed) and def.dash_slice_width > 0.0:
+		_slice_corridor(prev_pos, pos)
+	if landed:
+		_land()
+		if _leap_buffer > 0.0 and leap_wait <= 0.0:
+			leap()
 	_erode(delta)
 	_draw(delta)
 
 
+func _slice_corridor(from: Vector2, to: Vector2) -> void:
+	for f: Foe in _run.swarm.in_strip(from, to, def.dash_slice_width):
+		_hit_dash_foe(f, from, LEAP_DAMAGE, 7.0)
+
+
 func _land() -> void:
-	_run.fx.ring(pos, 2.8, Defs.PAPER, 0.3)
+	_run.fx.ring(pos, 2.8, def.colour if def.dash_resets_on_mark else Defs.PAPER, 0.3)
 	for f: Foe in _run.swarm.in_circle(pos, 2.8):
-		_run.swarm.hurt(f, LEAP_DAMAGE * (1.0 + stats[Defs.Stat.MIGHT]), (f.pos - pos).normalized() * 9.0)
+		_hit_dash_foe(f, pos, LEAP_DAMAGE, 9.0)
 	pos = _run.city.resolve(pos, RADIUS)
+
+
+func _hit_dash_foe(f: Foe, origin: Vector2, base_damage: float, knock_force: float) -> void:
+	if not f.alive or _leap_hits.has(f):
+		return
+	_leap_hits[f] = true
+	var was_marked := f.mark > 0.0
+	_run.swarm.hurt(f, base_damage * (1.0 + stats[Defs.Stat.MIGHT]), (f.pos - origin).normalized() * knock_force)
+	if not was_marked:
+		return
+	f.mark = 0.0
+	_detonate_mark(f)
+	if def.dash_resets_on_mark and not _leap_reset:
+		_leap_reset = true
+		leap_wait = 0.0
+		dash_chain = mini(dash_chain + 1, 99)
+		_dash_chain_left = DASH_CHAIN_TIME
+		shielded = maxf(shielded, 0.35)
+		heal(2.0)
+		charge(0.015)
+		Sfx.play(&"zap", -6.0, minf(1.05 + dash_chain * 0.06, 1.55), 50, 0.02)
+		_add_blitz_ghost(Vector3(pos.x, 0.35, pos.y), _dash_frame(), _view, 0.36, Defs.CYAN.lerp(Defs.YELLOW, minf(dash_chain * 0.25, 1.0)))
+
+
+func _detonate_mark(f: Foe) -> void:
+	var rend := (20.0 + level * 5.0) * (1.0 + stats[Defs.Stat.MIGHT])
+	if f.alive:
+		_run.swarm.hurt(f, rend, Vector2.ZERO, true)
+	_run.fx.pow_burst(f.pos, 2.2, Defs.YELLOW, 0.26)
+	_run.fx.ring(f.pos, 2.4, Defs.CYAN, 0.28)
+	if not _leap_reset or randf() < stats[Defs.Stat.CRIT] + 0.15:
+		_run.fx.word(&"krak" if dash_chain % 2 == 0 else &"zap", f.ground(), 0.9)
+	if powers.get(&"tag", 0) > Defs.MAX_LEVEL:
+		_run.fx.ring(f.pos, 3.4, Defs.ORANGE, 0.32)
+		for other: Foe in _run.swarm.in_circle(f.pos, 3.4):
+			if other != f and other.alive:
+				_run.swarm.hurt(other, rend * 0.75, (other.pos - f.pos).normalized() * 8.0, true)
+				_run.swarm.mark(other, 4.0)
+
+
+func _dash_frame() -> int:
+	if _leap > 0.0:
+		var t := clampf(1.0 - _leap / def.dash_time, 0.0, 0.999)
+		return (strips() - 1) * FRAMES + mini(int(t * FRAMES), FRAMES - 1)
+	return (strips() - 1) * FRAMES + int(_phase) % FRAMES
+
+
+func _add_blitz_ghost(at: Vector3, frame: int, view: int, life: float, colour: Color) -> void:
+	if _blitz_ghosts.size() >= BLITZ_GHOST_CAP:
+		_blitz_ghosts.pop_front()
+	_blitz_ghosts.append({
+		"pos": at,
+		"frame": frame,
+		"view": view,
+		"age": 0.0,
+		"life": life,
+		"colour": colour,
+	})
+
+
+func _tick_blitz_ghosts(delta: float) -> void:
+	var keep := 0
+	for g: Dictionary in _blitz_ghosts:
+		var age: float = g["age"]
+		var life: float = g["life"]
+		age += delta
+		if age < life:
+			g["age"] = age
+			_blitz_ghosts[keep] = g
+			keep += 1
+	_blitz_ghosts.resize(keep)
 
 
 func _erode(delta: float) -> void:
@@ -256,8 +409,9 @@ func _revive() -> void:
 ## Swings the body round the short way and picks the nearest drawn direction. A dash throws the whole body the way
 ## it goes; the aim stays on the cursor.
 func _turn_body(delta: float) -> void:
-	var to := _leap_dir if _leap > 0.0 else facing
-	_turn = atan2(to.x, to.y) if _leap > 0.0 else lerp_angle(_turn, atan2(to.x, to.y), 1.0 - exp(-delta * TURN_RATE))
+	var dashing := _leap > 0.0 or _blitz_left > 0.0
+	var to := _leap_dir if dashing else facing
+	_turn = atan2(to.x, to.y) if dashing else lerp_angle(_turn, atan2(to.x, to.y), 1.0 - exp(-delta * TURN_RATE))
 	var step := TAU / DIRECTIONS
 	# Holding on a little past halfway stops the picture flickering between two neighbours.
 	if absf(angle_difference(_view * step, _turn)) > step * 0.6:
@@ -272,9 +426,12 @@ func _draw(delta: float) -> void:
 	var y := HOVER_HEIGHT + sin(_air * 2.4) * HOVER_DRIFT if def.flies else 0.0
 	var frame := int(_phase) % FRAMES + (FRAMES if not _moving and not def.flies else 0)
 	if _leap > 0.0:
-		var t := 1.0 - _leap / LEAP_TIME
+		var t := 1.0 - _leap / def.dash_time
 		y += sin(t * PI) * (0.4 if def.flies else 1.0)
 		frame = (strips() - 1) * FRAMES + mini(int(t * FRAMES), FRAMES - 1)
+	elif _blitz_left > 0.0:
+		y += 0.35
+		frame = _dash_frame()
 	position = Vector3(pos.x, y, pos.y)
 	var tint := Color.WHITE
 	if _mercy > 0.0 and fmod(_mercy, 0.14) < 0.06:
@@ -287,12 +444,21 @@ func _draw(delta: float) -> void:
 	_ghosts.begin()
 	if _leap > 0.0:
 		# No further back than where the dash began.
-		var gone := (LEAP_TIME - _leap) * LEAP_SPEED
+		var gone := (def.dash_time - _leap) * def.dash_speed
 		for i: int in GHOSTS:
 			var back := (i + 1) * GHOST_GAP
 			if back < gone:
 				var at := pos - _leap_dir * back
 				_ghosts.push(Vector3(at.x, y, at.y), 1.0, frame, _view, 1.0, 0.0, Color(def.colour, 0.85 - i * 0.22))
+	for g: Dictionary in _blitz_ghosts:
+		var g_pos: Vector3 = g["pos"]
+		var g_frame: int = g["frame"]
+		var g_view: int = g["view"]
+		var g_age: float = g["age"]
+		var g_life: float = g["life"]
+		var g_colour: Color = g["colour"]
+		var alpha := clampf(1.0 - g_age / maxf(g_life, 0.01), 0.0, 1.0) * 0.85
+		_ghosts.push(g_pos, 1.0, g_frame, g_view, 1.0, 0.0, Color(g_colour, alpha))
 	_ghosts.finish()
 	_run.fx.draw_shape(Fx.Mode.AURA, Vector3(pos.x, 0.05, pos.y), 0.0, Vector2(1.9, 1.9), Color(1, 1, 1, 0.9), 0.0, 0.0)
 	var tip := pos + facing * 2.1

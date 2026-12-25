@@ -63,6 +63,11 @@ func steer() -> void:
 	want += Vector2.from_angle(_run.time * 0.6) * 0.3
 	hero.steer = hero.steer.lerp(want.limit_length(1.0), 0.25)
 	_aim()
+	if hero.def.dash_resets_on_mark and hero.leap_wait <= 0.0 and not hero.is_leaping():
+		var marked := _nearest_marked(hero.pos, 8.5)
+		if marked != null:
+			hero.look(marked.pos - hero.pos)
+			hero.leap()
 	if crowd > 9 or (hero.in_gutter and hero.gutter_time > 0.4):
 		hero.leap()
 	if hero.ult >= 1.0 and (crowd > 6 or not _run.swarm.bosses.is_empty()):
@@ -80,6 +85,21 @@ func _aim() -> void:
 		var to := foe.pos - hero.pos
 		var turn := rotate_toward(hero.facing.angle(), to.angle(), 7.0 * _run.get_process_delta_time())
 		hero.look(Vector2.from_angle(turn) * to.length())
+
+
+func _nearest_marked(at: Vector2, reach: float) -> Foe:
+	var best: Foe = null
+	var best_d := reach * reach
+	for f: Foe in _run.swarm.in_circle(at, reach):
+		if f.mark <= 0.0:
+			continue
+		if _run.panel.is_tight and not _run.panel.is_inked(f.pos):
+			continue
+		var d := f.pos.distance_squared_to(at)
+		if d < best_d:
+			best_d = d
+			best = f
+	return best
 
 
 ## Steps out of telegraphed circles, lanes and sweeping beams, as a player watching the screen would.

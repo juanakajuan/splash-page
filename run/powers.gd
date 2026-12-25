@@ -116,6 +116,8 @@ func _use(id: StringName, s: Defs.PowerStats) -> bool:
 			return _stomp(s)
 		&"inkbomb":
 			return _inkbomb(s)
+		&"tag":
+			return _tag(s)
 	return true
 
 
@@ -283,6 +285,28 @@ func _inkbomb(s: Defs.PowerStats) -> bool:
 	return true
 
 
+func _tag(s: Defs.PowerStats) -> bool:
+	var hero := _run.hero
+	if _run.swarm.nearest(hero.pos, s.speed + 2.0) == null:
+		return false
+	var total := _count(s)
+	var blast := s.area * _area()
+	var evolved := _evolved(&"tag")
+	for i: int in total:
+		var dir := Vector2.from_angle(_fan(i, total, 0.22))
+		var picks := _run.swarm.in_cone(hero.pos, dir, 0.24, s.speed)
+		var at := picks[0].pos if not picks.is_empty() else hero.pos + dir * minf(hero.aim.length(), s.speed)
+		_run.fx.strip(Fx.Mode.STREAK, hero.pos, at, 0.7 if evolved else 0.55, Defs.YELLOW if evolved else Defs.CYAN, 0.2, 1.0)
+		_run.fx.strip(Fx.Mode.BEAM, hero.pos, at, 0.28, Color.WHITE, 0.14, 1.05)
+		_run.fx.ring(at, blast, Defs.CYAN, 0.28)
+		_run.fx.pow_burst(at, blast * 0.75, Defs.YELLOW, 0.22)
+		for f: Foe in _run.swarm.in_circle(at, blast):
+			_run.swarm.hurt(f, s.damage * _might(), dir * 4.0, true)
+			_run.swarm.mark(f, s.duration)
+	Sfx.play(&"disc", -8.0, 1.35, 65, 0.08)
+	return true
+
+
 func _tick_puddles(delta: float) -> void:
 	var keep := 0
 	for p: Puddle in _puddles:
@@ -387,7 +411,7 @@ func unleashed() -> bool:
 
 
 func ultimate() -> void:
-	_ult_until = _run.time + (4.2 if _run.hero.def.id != &"halftone" else 0.1)
+	_ult_until = _run.time + _run.hero.def.ult_duration
 	var hero := _run.hero
 	var power := (60.0 + hero.level * 14.0) * _might()
 	hero.shielded = 1.6
@@ -426,3 +450,95 @@ func ultimate() -> void:
 					_run.fx.word(&"thoom", Vector3(hero.pos.x, 1, hero.pos.y - 2.0), 1.7, true)
 					_run.rig.shake(1.0)
 					quake(hero.pos, 13.0 + i * 5.0, power * 1.2, 2.5))
+		&"speedline":
+			_speedline_ult(power)
+
+
+func _speedline_ult(power: float) -> void:
+	var hero := _run.hero
+	var anchor := hero.pos
+	hero.start_blitz(2.55)
+	_run.fx.ring(anchor, 22.0, Defs.BLUE, 0.55)
+	_run.fx.ring(anchor, 14.0, Defs.CYAN, 0.42)
+	Sfx.play(&"leap", -2.0, 1.3)
+	for f: Foe in _run.swarm.in_circle(anchor, 22.0):
+		f.slow = maxf(f.slow, 2.6)
+		_run.swarm.mark(f, 5.5)
+	var visited: Dictionary[Foe, bool] = {}
+	for i: int in 16:
+		_run.after(i * 0.145, func() -> void:
+			if not hero.alive:
+				return
+			var prev := hero.pos
+			var dest := _blitz_pick(anchor, i, visited)
+			var colour := Defs.CYAN if i % 2 == 0 else Defs.YELLOW
+			hero.blitz_hop(dest, colour)
+			for f: Foe in _run.swarm.in_strip(prev, hero.pos, 2.2):
+				_run.swarm.hurt(f, power * 0.38, Vector2.ZERO, true)
+				_run.swarm.mark(f, 5.5)
+				_run.fx.pow_burst(f.pos, 1.6, colour, 0.2)
+			if i % 4 == 1:
+				_run.fx.word(&"zap" if i % 8 == 1 else &"krak", Vector3(hero.pos.x, 0.9, hero.pos.y), 0.95)
+			Sfx.play(&"leap", -7.0, 1.1 + i * 0.03, 50))
+	_run.after(2.45, func() -> void:
+		if not hero.alive:
+			return
+		hero.blitz_hop(_clamp_to_panel(anchor), Defs.BLUE)
+		hero.finish_blitz()
+		_run.fx.word(&"fwoosh", Vector3(hero.pos.x, 1.0, hero.pos.y - 2.5), 2.1, true)
+		_run.rig.shake(0.9)
+		Sfx.play(&"explosion", -3.0, 1.2)
+		_run.fx.ring(hero.pos, 24.0, Defs.BLUE, 0.55)
+		_run.fx.ring(hero.pos, 18.0, Defs.YELLOW, 0.45)
+		for f: Foe in _run.swarm.in_circle(hero.pos, 24.0):
+			if f.mark > 0.0:
+				f.mark = 0.0
+				_run.fx.pow_burst(f.pos, 2.3, Defs.YELLOW, 0.3)
+				_run.swarm.hurt(f, power * 1.15, (f.pos - hero.pos).normalized() * 14.0, true)
+		for f: Foe in _run.swarm.in_circle(hero.pos, 20.0):
+			if f.alive:
+				_run.swarm.mark(f, 4.5))
+
+
+func _blitz_pick(anchor: Vector2, step: int, visited: Dictionary[Foe, bool]) -> Vector2:
+	var hero := _run.hero
+	var candidates := _run.swarm.in_circle(anchor, 19.0)
+	if _run.panel.is_tight:
+		var inked: Array[Foe] = []
+		for f: Foe in candidates:
+			if _run.panel.is_inked(f.pos):
+				inked.append(f)
+		if not inked.is_empty():
+			candidates = inked
+	var fresh: Array[Foe] = []
+	for f: Foe in candidates:
+		if not visited.has(f):
+			fresh.append(f)
+	if fresh.is_empty() and not candidates.is_empty():
+		visited.clear()
+		fresh = candidates
+	if not fresh.is_empty():
+		var target := fresh[0]
+		var best_d := hero.pos.distance_squared_to(target.pos)
+		for f: Foe in fresh:
+			var d := hero.pos.distance_squared_to(f.pos)
+			if d > best_d:
+				best_d = d
+				target = f
+		visited[target] = true
+		var to := target.pos - hero.pos
+		var dir := to.normalized() if to.length_squared() > 0.01 else Vector2.from_angle(step * 2.399)
+		return _clamp_to_panel(target.pos + dir * 2.2)
+	var center := _clamp_to_panel(anchor)
+	return _clamp_to_panel(center + Vector2.from_angle(step * TAU * 3.0 / 8.0) * 8.0)
+
+
+func _clamp_to_panel(p: Vector2) -> Vector2:
+	var limit := City.HALF - 2.0
+	p = p.clamp(Vector2(-limit, -limit), Vector2(limit, limit))
+	if not _run.panel.is_tight or _run.panel.is_inked(p):
+		return p
+	var c := _run.panel.centre()
+	var half := Vector2(maxf(_run.panel.rect_a.z - 1.5, 1.0), maxf(_run.panel.rect_a.w - 1.5, 1.0))
+	var local := (p - c).rotated(-_run.panel.rot.x).clamp(-half, half)
+	return (c + local.rotated(_run.panel.rot.x)).clamp(Vector2(-limit, -limit), Vector2(limit, limit))
