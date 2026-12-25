@@ -93,7 +93,7 @@ RGBA, transparent, white sticker outline. Built by `tools/props/logo.py`.
 - `logo` (1600x980): SPLASH in yellow bursting out of a comic panel, PAGE in red on the paper below it, a turning page
   corner and a magenta ink splash behind.
 - `cursor_aim`, `cursor_glove` (256x256): the mouse cursor during play (a halftone bullseye) and in every menu (a hero's
-  glove). `ui/mouse_cursor.gd` sizes them to the window. Built by `tools/props/cursors.py`.
+  glove). `ui/mouse_cursor.gd` sizes them to the window, times the player's own setting for each. Built by `tools/props/cursors.py`.
 - `icon` (512x512): the same page with only the S. App and window icon.
 
 ### Props: `assets/props/<name>.glb`
