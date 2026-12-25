@@ -68,10 +68,13 @@ func _show(tab: int) -> void:
 ## Draws the tab again with focus on the same row.
 func _rebuild() -> void:
 	var focused := get_viewport().gui_get_focus_owner()
-	var row := focused.get_index() if focused and focused.get_parent() == _rows else -1
+	var in_slider := focused is HSlider
+	var cell := focused.get_parent() if in_slider else focused
+	var row := cell.get_index() if cell and cell.get_parent() == _rows else -1
 	_show(_tab)
 	if row >= 0 and row < _rows.get_child_count():
-		(_rows.get_child(row) as Control).grab_focus(MenuMouse.active)
+		var next := _rows.get_child(row)
+		((next.get_child(0) if in_slider else next) as Control).grab_focus(MenuMouse.active)
 
 
 func _display() -> void:

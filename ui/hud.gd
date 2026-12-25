@@ -158,11 +158,16 @@ func show_draft(offers: Array[Draft.Offer], rerolls: int, pick: Callable, again:
 	v.add_child(r)
 	var b := Look.button("Reroll (%d left)" % rerolls, func() -> void: again.call(), 260)
 	b.disabled = rerolls <= 0
+	var key := InputEventAction.new()
+	key.action = &"reroll"
+	b.shortcut = Shortcut.new()
+	b.shortcut.events = [key]
+	b.shortcut_in_tooltip = false
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(b)
 	Look.centred(root, v)
 	_deal(cards)
-	_unlock_soon(cards)
+	_unlock_soon(cards + ([b] as Array[Button]))
 
 
 ## Everything in a comic stash or fan mail is already the hero's, so the covers only show it and one button claims the lot.
@@ -314,14 +319,17 @@ func show_results(pay: int, news: Array[String]) -> void:
 		v.add_child(Look.label(line, 24, Defs.MAGENTA.darkened(0.15), false))
 	var again := Look.button("Next issue", func() -> void: _leave("res://run/run.tscn"), 520)
 	v.add_child(again)
-	v.add_child(Look.button("Back to the comic shop", func() -> void: _leave("res://ui/title.tscn"), 520))
+	var shop := Look.button("Back to the comic shop", func() -> void:
+		Title.opens_shop = true
+		_leave("res://ui/title.tscn"), 520)
+	v.add_child(shop)
 	p.add_child(v)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	c.anchor_right = 0.52
 	root.add_child(c)
 	c.add_child(p)
-	_focus(again)
+	_unlock_soon([again, shop])
 
 
 func _leave(scene: String) -> void:
