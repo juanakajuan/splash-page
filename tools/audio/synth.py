@@ -631,6 +631,6 @@ def write_ogg(path: Path, x: F, quality: int = 6) -> None:
     shutil.move(tmp, path)
 
 
-def read_audio(path: Path, ch: int = 2) -> F:
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", str(ch), "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+def read_audio(path: Path, ch: int = 2, af: str = "anull") -> F:
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-af", af, "-f", "f32le", "-ac", str(ch), "-ar", str(SR), "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype="<f4").astype(np.float64).reshape(-1, ch).T
