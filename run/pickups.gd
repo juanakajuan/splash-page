@@ -1,8 +1,9 @@
 class_name Pickups
 extends Node3D
-## Comic scraps (worth ink, which is experience), coins, hot dogs and comic stashes.
+## Comic scraps (worth ink, which is experience), coins, hot dogs, comic stashes and fan mail.
+## Fan mail comes from rescued civilians and holds the same upgrades as a comic stash.
 
-enum Kind { INK, COIN, HOTDOG, BOX }
+enum Kind { INK, COIN, HOTDOG, BOX, MAIL }
 
 const INK_CAP := 420
 const STRIDE := 16
@@ -10,9 +11,13 @@ const STRIDE := 16
 const PANEL_VALUE := 3.0
 const COVER_VALUE := 8.0
 const KRAK_WAIT := 0.6
-const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox"}
+## Fan mail falls, then rests, so the player sees it before it flies to the hero.
+const MAIL_HOLD := 1.2
+const MAIL_FALL := 0.3
+const MAIL_HEIGHT := 4.0
+const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox", Kind.MAIL: &"agent"}
 ## Width in metres.
-const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1}
+const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1, Kind.MAIL: 1.9}
 
 
 class Item:
@@ -81,15 +86,15 @@ func drop(kind: Kind, at: Vector2) -> void:
 	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	s.pixel_size = SIZES[kind] / s.texture.get_width()
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	s.position = Vector3(at.x, 1.0, at.y)
+	s.position = Vector3(at.x, MAIL_HEIGHT if kind == Kind.MAIL else 1.0, at.y)
 	add_child(s)
 	item.node = s
 
 
-func boxes() -> Array[Vector2]:
+func spots(kind: Kind) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for i: Item in items:
-		if i.kind == Kind.BOX:
+		if i.kind == kind:
 			out.append(i.pos)
 	return out
 
@@ -114,9 +119,10 @@ func tick(delta: float) -> void:
 	for item: Item in items:
 		var to := hero - item.pos
 		var dist := to.length()
-		if dist < reach or vacuum:
-			item.pulled = true
 		item.age += delta
+		var held := item.kind == Kind.MAIL and item.age < MAIL_HOLD and not vacuum
+		if not held and (dist < reach or vacuum):
+			item.pulled = true
 		if item.pulled:
 			item.flight += delta
 			item.vel = item.vel.lerp(to / maxf(dist, 0.01) * 19.0, minf(delta * 7.0, 1.0))
@@ -125,7 +131,7 @@ func tick(delta: float) -> void:
 		else:
 			item.vel *= maxf(1.0 - delta * 5.0, 0.0)
 		item.pos += item.vel * delta
-		if dist < 0.9 or (vacuum and dist < item.vel.length() * delta * 1.5):
+		if not held and dist < 0.9 or (vacuum and dist < item.vel.length() * delta * 1.5):
 			_collect(item)
 			continue
 		items[keep] = item
@@ -136,10 +142,12 @@ func tick(delta: float) -> void:
 				n += 1
 		else:
 			item.phase += delta
-			item.node.position = Vector3(item.pos.x, 0.9 + sin(item.phase * 3.5) * 0.12, item.pos.y)
-			var size := 2.6 if item.kind == Kind.BOX else 1.1
+			var fall := maxf(1.0 - pow(item.age / MAIL_FALL, 2.0), 0.0) * MAIL_HEIGHT if item.kind == Kind.MAIL else 0.0
+			item.node.position = Vector3(item.pos.x, 0.9 + fall + sin(item.phase * 3.5) * 0.12, item.pos.y)
+			var big := item.kind == Kind.BOX or item.kind == Kind.MAIL
+			var size := 2.6 if big else 1.1
 			_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(item.pos.x, 0.035, item.pos.y), 0.0, Vector2(size, size * 0.6) * 0.7, Color.BLACK, 0.0)
-			if item.kind == Kind.BOX:
+			if big:
 				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Defs.YELLOW, 0.0)
 	items.resize(keep)
 	_ink_count = n
@@ -187,6 +195,8 @@ func _collect(item: Item) -> void:
 			Sfx.play(&"heal", -4.0)
 			_run.fx.ring(_run.hero.pos, 2.0, Defs.GREEN)
 		Kind.BOX:
-			_run.open_box()
+			_run.open_box(false)
+		Kind.MAIL:
+			_run.open_box(true)
 	if item.node:
 		item.node.queue_free()
