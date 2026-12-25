@@ -66,6 +66,9 @@ static func options(hero: Hero, amount: int) -> Array[Offer]:
 	var pool: Array[Offer] = []
 	var weights: Array[float] = []
 	for id: StringName in Defs.powers:
+		var def := Defs.powers[id]
+		if def.exclusive != &"" and def.exclusive != hero.def.id:
+			continue
 		var level: int = hero.powers.get(id, 0)
 		if level == 0 and hero.powers.size() >= Defs.POWER_SLOTS or level >= Defs.MAX_LEVEL:
 			continue

@@ -121,7 +121,7 @@ bold colour blocking and no fine noise. Materials whose name contains `glow` are
 
 512x512 RGBA, transparent, comic style: bold ink outline, flat cel colours, thin white sticker border, readable at 44 px.
 
-- weapons: punch, laser, bolt, disc, shield, stomp, inkbomb, sidekick, tag
+- weapons: punch, laser, bolt, disc, shield, stomp, inkbomb, sidekick, tag (Speed Dash, Speedline's active leap attack)
 - evolutions (a grander version of the same thing): knockout, redeye, thunderhead, swarm, bulwark, tectonic, blackflood, duo, afterburn
 - passives: muscle (protein shake), cape, armor (padded tights), battery, magnifier, multiverse (folded map with portals),
   healing (glowing heart cell), goggles

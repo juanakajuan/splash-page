@@ -110,7 +110,7 @@ func _tip_for(spot: Hotspot) -> Tooltips.Tip:
 		TipKind.ULT:
 			return Tooltips.for_ultimate(h.def, h.ult)
 		TipKind.LEAP:
-			return Tooltips.for_leap(maxf(h.leap_wait, 0.0))
+			return Tooltips.for_leap(maxf(h.leap_wait, 0.0), h.def)
 	return null
 
 
@@ -335,13 +335,24 @@ func _abilities() -> void:
 	var ult_r := r + 3.0
 	_hotspots.append(Hotspot.new(Rect2(at - Vector2(ult_r, ult_r), Vector2(ult_r, ult_r) * 2.0), TipKind.ULT, &"", true))
 	var leap_at := at + Vector2(-112, 16)
-	var wait := clampf(run.hero.leap_wait / maxf(run.hero.def.dash_cooldown, 0.1), 0.0, 1.0)
+	var wait := clampf(run.hero.leap_wait / maxf(run.hero.dash_cooldown_max(), 0.1), 0.0, 1.0)
 	draw_circle(leap_at + Vector2(3, 4), 36, Defs.INK)
 	draw_circle(leap_at, 36, Defs.INK)
 	if run.hero.dash_chain > 0:
 		draw_circle(leap_at, 34, Defs.YELLOW)
-	draw_circle(leap_at, 31 if run.hero.dash_chain > 0 else 32, Defs.CYAN if wait <= 0.0 else Color("3a3450"))
-	draw_texture_rect(Defs.icon(&"leap"), Rect2(leap_at - Vector2(23, 23), Vector2(46, 46)), false, Color(1, 1, 1, 1.0 - wait * 0.7))
+	var leap_r := 31.0 if run.hero.dash_chain > 0 else 32.0
+	draw_circle(leap_at, leap_r, Defs.CYAN if wait <= 0.0 else Color("3a3450"))
+	if wait > 0.0 and wait < 0.995:
+		var ready_part := 1.0 - wait
+		var pts := PackedVector2Array([leap_at])
+		for i: int in 25:
+			pts.append(leap_at + Vector2.UP.rotated(TAU * ready_part * i / 24.0) * leap_r)
+		draw_colored_polygon(pts, Defs.CYAN.darkened(0.2))
+	var leap_icon := &"leap"
+	var dp := run.hero.def.dash_power
+	if dp != &"" and run.hero.powers.has(dp):
+		leap_icon = Defs.powers[dp].evo_id if run.hero.powers[dp] > Defs.MAX_LEVEL else dp
+	draw_texture_rect(Defs.icon(leap_icon), Rect2(leap_at - Vector2(23, 23), Vector2(46, 46)), false, Color(1, 1, 1, 1.0 - wait * 0.6))
 	if run.hero.dash_chain > 0:
 		_text(Look.TITLE, leap_at + Vector2(-40, -42), "x%d" % run.hero.dash_chain, 24, Defs.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 80, 7)
 	_text(Look.TITLE, leap_at + Vector2(-50, 54), Settings.key_name(&"leap").to_upper(), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100)

@@ -63,8 +63,11 @@ var alive := true
 var _run: Run
 var _leap := 0.0
 var _leap_dir := Vector2.RIGHT
+var _leap_origin := Vector2.ZERO
 var _leap_hits: Dictionary[Foe, bool] = {}
+var _leap_consumed: Dictionary[Foe, bool] = {}
 var _leap_reset := false
+var _leap_mark_rewarded := false
 var _leap_buffer := 0.0
 var _dash_chain_left := 0.0
 var _blitz_left := 0.0
@@ -211,6 +214,34 @@ func look(offset: Vector2) -> void:
 	facing = offset.normalized()
 
 
+func dash_cooldown_max() -> float:
+	var s := _dash_stats()
+	return s.cooldown if s != null else def.dash_cooldown
+
+
+func _dash_stats() -> Defs.PowerStats:
+	if def.dash_power == &"" or not powers.has(def.dash_power):
+		return null
+	return Defs.powers[def.dash_power].levels[powers[def.dash_power] - 1]
+
+
+func _dash_speed() -> float:
+	var s := _dash_stats()
+	return s.speed if s != null else def.dash_speed
+
+
+func _dash_damage() -> float:
+	var s := _dash_stats()
+	return s.damage if s != null else LEAP_DAMAGE
+
+
+func _dash_width() -> float:
+	if def.dash_slice_width <= 0.0:
+		return 0.0
+	var level_bonus := (powers[def.dash_power] - 1) * 0.3 if def.dash_power != &"" and powers.has(def.dash_power) else 0.0
+	return (def.dash_slice_width + level_bonus) * (1.0 + stats[Defs.Stat.AREA] * 0.4)
+
+
 func leap() -> void:
 	if _blitz_left > 0.0:
 		return
@@ -223,9 +254,12 @@ func leap() -> void:
 	if pins.has(Pickups.Kind.LIVE_WIRE):
 		charge(0.04 * pins[Pickups.Kind.LIVE_WIRE])
 	_leap = def.dash_time
-	leap_wait = def.dash_cooldown / (1.0 + stats[Defs.Stat.HASTE] * 0.5)
+	_leap_origin = pos
+	leap_wait = dash_cooldown_max() / (1.0 + stats[Defs.Stat.HASTE] * 0.5)
 	_leap_hits.clear()
+	_leap_consumed.clear()
 	_leap_reset = false
+	_leap_mark_rewarded = false
 	_leap_buffer = 0.0
 	_leap_dir = facing if def.dash_aims else (steer.normalized() if steer.length_squared() > 0.05 else facing)
 	_run.fx.ring(pos, 1.5, def.colour if def.dash_resets_on_mark else Color.WHITE, 0.25)
@@ -295,10 +329,11 @@ func tick(delta: float) -> void:
 	var prev_pos := pos
 	if _leap > 0.0:
 		_leap -= delta
-		velocity = _leap_dir * def.dash_speed
+		velocity = _leap_dir * _dash_speed()
 		var tail := pos - _leap_dir * 1.8
 		var streak_colour := Defs.CYAN.lerp(Defs.YELLOW, minf(dash_chain * 0.25, 1.0)) if def.dash_resets_on_mark else Color.WHITE
-		_run.fx.strip(Fx.Mode.STREAK, tail, pos, 0.9, streak_colour, 0.2, 0.7 + (HOVER_HEIGHT + 0.2 if def.flies else 0.0))
+		var streak_width := 1.2 if def.dash_power != &"" else 0.9
+		_run.fx.strip(Fx.Mode.STREAK, tail, pos, streak_width, streak_colour, 0.22, 0.7 + (HOVER_HEIGHT + 0.2 if def.flies else 0.0))
 		if _leap <= 0.0:
 			landed = true
 	else:
@@ -322,17 +357,41 @@ func tick(delta: float) -> void:
 
 
 func _slice_corridor(from: Vector2, to: Vector2) -> void:
-	for f: Foe in _run.swarm.in_strip(from, to, def.dash_slice_width):
-		_hit_dash_foe(f, from, LEAP_DAMAGE, 7.0)
+	for f: Foe in _run.swarm.in_strip(from, to, _dash_width()):
+		_hit_dash_foe(f, from, _dash_damage(), 8.0)
 
 
 func _land() -> void:
 	var stacks: int = pins.get(Pickups.Kind.AFTERSHOCK, 0)
-	var radius := 2.8 + 0.8 * stacks
-	var colour := Defs.MAGENTA if stacks > 0 else (def.colour if def.dash_resets_on_mark else Defs.PAPER)
+	var s := _dash_stats()
+	var radius := (s.area * (1.0 + stats[Defs.Stat.AREA]) if s != null else 2.8) + 0.8 * stacks
+	var colour := Defs.MAGENTA if stacks > 0 else (Defs.CYAN if s != null else (def.colour if def.dash_resets_on_mark else Defs.PAPER))
 	_run.fx.ring(pos, radius, colour, 0.3)
-	for f: Foe in _run.swarm.in_circle(pos, radius):
-		_hit_dash_foe(f, pos, LEAP_DAMAGE + 12.0 * stacks, 9.0)
+	var landing_foes := _run.swarm.in_circle(pos, radius)
+	for f: Foe in landing_foes:
+		_hit_dash_foe(f, pos, _dash_damage() + 12.0 * stacks, 9.0)
+	if s != null:
+		for f: Foe in landing_foes:
+			if f.alive and not _leap_consumed.has(f):
+				_run.swarm.mark(f, s.duration)
+		if s.count > 1:
+			var from := _leap_origin
+			var to := pos
+			var width := _dash_width() * 1.15
+			var echo_damage := s.damage * 0.75 * (1.0 + stats[Defs.Stat.MIGHT])
+			var mark_time := s.duration
+			_run.after(0.18, func() -> void:
+				if not alive:
+					return
+				_run.fx.strip(Fx.Mode.BEAM, from, to, width * 0.75, Defs.YELLOW, 0.24, 0.95)
+				_run.fx.ring(to, radius * 0.85, Defs.ORANGE, 0.28)
+				Sfx.play(&"zap", -8.0, 1.3, 60)
+				for f: Foe in _run.swarm.in_strip(from, to, width):
+					if f.alive:
+						_run.swarm.hurt(f, echo_damage, (to - from).normalized() * 6.0, true)
+						_run.fx.pow_burst(f.pos, 1.7, Defs.ORANGE, 0.22)
+						if f.alive:
+							_run.swarm.mark(f, mark_time))
 	pos = _run.city.resolve(pos, RADIUS)
 
 
@@ -342,24 +401,35 @@ func _hit_dash_foe(f: Foe, origin: Vector2, base_damage: float, knock_force: flo
 	_leap_hits[f] = true
 	var was_marked := f.mark > 0.0
 	_run.swarm.hurt(f, base_damage * (1.0 + stats[Defs.Stat.MIGHT]), (f.pos - origin).normalized() * knock_force)
-	if not was_marked:
-		return
-	f.mark = 0.0
-	_detonate_mark(f)
-	if def.dash_resets_on_mark and not _leap_reset:
+	if def.dash_power != &"":
+		_run.fx.pow_burst(f.pos, 1.5, Defs.CYAN, 0.2)
+	if was_marked:
+		f.mark = 0.0
+		_leap_consumed[f] = true
+		_detonate_mark(f)
+		if def.dash_resets_on_mark:
+			_trigger_dash_reset(true)
+	elif not f.alive and def.dash_resets_on_mark:
+		_trigger_dash_reset(false)
+
+
+func _trigger_dash_reset(from_mark: bool) -> void:
+	if not _leap_reset:
 		_leap_reset = true
 		leap_wait = 0.0
 		dash_chain = mini(dash_chain + 1, 99)
 		_dash_chain_left = DASH_CHAIN_TIME
+		Sfx.play(&"zap", -6.0, minf(1.05 + dash_chain * 0.06, 1.55), 50, 0.02)
+		_add_blitz_ghost(Vector3(pos.x, 0.35, pos.y), _dash_frame(), _view, 0.36, Defs.CYAN.lerp(Defs.YELLOW, minf(dash_chain * 0.25, 1.0)))
+	if from_mark and not _leap_mark_rewarded:
+		_leap_mark_rewarded = true
 		shielded = maxf(shielded, 0.35)
 		heal(2.0)
 		charge(0.015)
-		Sfx.play(&"zap", -6.0, minf(1.05 + dash_chain * 0.06, 1.55), 50, 0.02)
-		_add_blitz_ghost(Vector3(pos.x, 0.35, pos.y), _dash_frame(), _view, 0.36, Defs.CYAN.lerp(Defs.YELLOW, minf(dash_chain * 0.25, 1.0)))
 
 
 func _detonate_mark(f: Foe) -> void:
-	var rend := (20.0 + level * 5.0) * (1.0 + stats[Defs.Stat.MIGHT])
+	var rend := maxf(_dash_damage() * 0.65, 20.0 + level * 5.0) * (1.0 + stats[Defs.Stat.MIGHT])
 	if f.alive:
 		_run.swarm.hurt(f, rend, Vector2.ZERO, true)
 	_run.fx.pow_burst(f.pos, 2.2, Defs.YELLOW, 0.26)
@@ -473,7 +543,7 @@ func _draw(delta: float) -> void:
 	_ghosts.begin()
 	if _leap > 0.0:
 		# No further back than where the dash began.
-		var gone := (def.dash_time - _leap) * def.dash_speed
+		var gone := (def.dash_time - _leap) * _dash_speed()
 		for i: int in GHOSTS:
 			var back := (i + 1) * GHOST_GAP
 			if back < gone:

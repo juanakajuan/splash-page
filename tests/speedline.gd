@@ -1,5 +1,6 @@
 extends Node
-## Verifies Speedline's kit: unlocked roster, Speed Tags mark, dash-reset Rend loop, whiff cooldown, and Hyper-Blitz ultimate.
+## Verifies Speedline's interactive Shift-dash kit: no auto-fire, upgradeable dash damage/cooldown,
+## landing marks, Mark Rend reset, dash KO reset, whiff cooldown, Afterburn echo, exclusive draft, and HYPER-BLITZ.
 
 var _bad := 0
 var _run: Run
@@ -15,9 +16,13 @@ func _ready() -> void:
 	_run.note.quota = 0.0
 	_run.phase_left = 999.0
 	_check_spawn()
-	_check_tag_power()
-	_check_dash_reset()
+	_check_no_auto_fire()
+	_check_dash_upgrade_scaling()
+	_check_dash_ko_reset_and_landing_mark()
+	_check_dash_mark_reset()
 	_check_dash_whiff()
+	_check_afterburn_echo()
+	_check_exclusive_draft()
 	_check_ultimate()
 	print("SPEEDLINE bad=", _bad)
 	get_tree().quit(_bad)
@@ -37,6 +42,7 @@ func _step(seconds: float, dt: float = 0.02) -> void:
 		_run.fx.begin(dt)
 		_run.hero.tick(dt)
 		_run.swarm.tick(dt)
+		_run.powers.tick(dt)
 		_run.fx.finish(dt)
 
 
@@ -53,27 +59,78 @@ func _check_spawn() -> void:
 	_check(hero.def.id == &"speedline", "expected speedline hero, got %s" % hero.def.id)
 	var tag_level: int = hero.powers.get(&"tag", 0)
 	_check(tag_level == 1, "expected starting power tag at level 1, got %s" % [hero.powers])
+	_check(hero.def.dash_power == &"tag", "expected dash_power == tag")
 	_check(hero.def.dash_resets_on_mark, "expected dash_resets_on_mark == true")
 	_check(hero.def.dash_aims, "expected dash_aims == true")
-	_check(hero.def.dash_slice_width > 0.0, "expected dash_slice_width > 0")
 
 
-func _check_tag_power() -> void:
+func _check_no_auto_fire() -> void:
 	var hero := _run.hero
 	_run.swarm.clear()
 	hero.pos = Vector2.ZERO
+	hero.steer = Vector2.ZERO
 	hero.look(Vector2(6.0, 0.0))
-	var front := _run.swarm.spawn(&"brute", Vector2(6.0, 0.0))
-	var back := _run.swarm.spawn(&"brute", Vector2(-6.0, 0.0))
+	var foe := _run.swarm.spawn(&"brute", Vector2(5.0, 0.0))
+	foe.hp = 500.0
+	foe.max_hp = 500.0
 	_run.swarm._index()
-	var fired := _run.powers._tag(Defs.powers[&"tag"].levels[0])
-	_check(fired, "Speed Tags did not fire at front target")
-	_check(front.hp < front.max_hp, "Speed Tags did not damage front target")
-	_check(front.mark > 0.0, "Speed Tags did not mark front target")
-	_check(back.hp == back.max_hp and back.mark == 0.0, "Speed Tags hit or marked target behind hero")
+	_step(2.0, 0.05)
+	_check(foe.hp == 500.0 and foe.mark == 0.0, "Speed Dash auto-fired without pressing Leap (hp=%s mark=%s)" % [foe.hp, foe.mark])
 
 
-func _check_dash_reset() -> void:
+func _check_dash_upgrade_scaling() -> void:
+	var hero := _run.hero
+	hero.powers[&"tag"] = 1
+	var cd_lv1 := hero.dash_cooldown_max()
+	var dmg_lv1 := _dash_damage_against_brute()
+	hero.powers[&"tag"] = 5
+	var cd_lv5 := hero.dash_cooldown_max()
+	var dmg_lv5 := _dash_damage_against_brute()
+	hero.powers[&"tag"] = 1
+	_check(cd_lv5 < cd_lv1 * 0.6, "Speed Dash cooldown did not drop with upgrades (lv1=%s lv5=%s)" % [cd_lv1, cd_lv5])
+	_check(dmg_lv5 > dmg_lv1 * 2.0, "Speed Dash damage did not scale with upgrades (lv1=%s lv5=%s)" % [dmg_lv1, dmg_lv5])
+
+
+func _dash_damage_against_brute() -> float:
+	var hero := _run.hero
+	_run.swarm.clear()
+	hero.pos = Vector2.ZERO
+	hero.steer = Vector2.ZERO
+	hero.look(Vector2(6.0, 0.0))
+	hero.leap_wait = 0.0
+	var foe := _run.swarm.spawn(&"brute", Vector2(3.5, 0.0))
+	foe.hp = 1000.0
+	foe.max_hp = 1000.0
+	_run.swarm._index()
+	hero.leap()
+	_step(hero.def.dash_time + 0.04, 0.02)
+	return 1000.0 - foe.hp
+
+
+func _check_dash_ko_reset_and_landing_mark() -> void:
+	var hero := _run.hero
+	_run.swarm.clear()
+	hero.pos = Vector2.ZERO
+	hero.steer = Vector2.ZERO
+	hero.look(Vector2(6.0, 0.0))
+	hero.leap_wait = 0.0
+	hero.dash_chain = 0
+	var goon := _run.swarm.spawn(&"goon", Vector2(3.5, 0.0))
+	goon.hp = 16.0
+	goon.max_hp = 16.0
+	var landing_spot := Vector2(hero.def.dash_time * Defs.powers[&"tag"].levels[0].speed, 0.0)
+	var bystander := _run.swarm.spawn(&"brute", landing_spot + Vector2(0.0, 2.2))
+	bystander.hp = 500.0
+	bystander.max_hp = 500.0
+	_run.swarm._index()
+	hero.leap()
+	_step(hero.def.dash_time + 0.04, 0.02)
+	_check(not goon.alive, "Speed Dash did not KO goon in path")
+	_check(hero.leap_wait <= 0.0, "Dash KO did not reset leap_wait (%s)" % hero.leap_wait)
+	_check(bystander.mark > 0.0, "Landing shockwave did not mark surviving nearby villain")
+
+
+func _check_dash_mark_reset() -> void:
 	var hero := _run.hero
 	_run.swarm.clear()
 	hero.pos = Vector2.ZERO
@@ -95,12 +152,12 @@ func _check_dash_reset() -> void:
 	_step(hero.def.dash_time + 0.06, 0.02)
 	var dealt := hp_before - foe.hp
 	_check(foe.mark == 0.0, "dash through marked target did not consume mark (mark=%s)" % foe.mark)
-	_check(dealt > Hero.LEAP_DAMAGE * 1.5, "dash through marked target did not apply Rend bonus (dealt=%s)" % dealt)
+	_check(dealt > Defs.powers[&"tag"].levels[0].damage * 1.3, "dash through marked target did not apply Rend bonus (dealt=%s)" % dealt)
 	_check(hero.leap_wait <= 0.0, "dash through marked target did not reset leap_wait (%s)" % hero.leap_wait)
 	_check(hero.dash_chain == 1, "dash through marked target did not set dash_chain=1 (%d)" % hero.dash_chain)
-	_check(hero.hp > hero_hp_before, "dash reset did not heal hero")
-	_check(hero.shielded > 0.0, "dash reset did not grant brief shield")
-	_check(hero.ult > 0.0, "dash reset did not grant ultimate charge")
+	_check(hero.hp > hero_hp_before, "dash mark reset did not heal hero")
+	_check(hero.shielded > 0.0, "dash mark reset did not grant brief shield")
+	_check(hero.ult > 0.0, "dash mark reset did not grant ultimate charge")
 
 
 func _check_dash_whiff() -> void:
@@ -117,6 +174,36 @@ func _check_dash_whiff() -> void:
 	hero.leap()
 	_step(hero.def.dash_time + 0.04, 0.02)
 	_check(hero.leap_wait > 0.0, "whiffed dash unexpectedly reset leap_wait (%s)" % hero.leap_wait)
+
+
+func _check_afterburn_echo() -> void:
+	var hero := _run.hero
+	hero.powers[&"tag"] = Defs.MAX_LEVEL + 1
+	_run.swarm.clear()
+	hero.pos = Vector2.ZERO
+	hero.steer = Vector2.ZERO
+	hero.look(Vector2(6.0, 0.0))
+	hero.leap_wait = 0.0
+	var foe := _run.swarm.spawn(&"brute", Vector2(3.5, 0.0))
+	foe.hp = 1000.0
+	foe.max_hp = 1000.0
+	_run.swarm._index()
+	hero.leap()
+	_step(hero.def.dash_time + 0.02, 0.02)
+	var hp_after_dash := foe.hp
+	_step(0.24, 0.02)
+	_check(foe.hp < hp_after_dash, "Afterburn delayed afterimage echo did not hit corridor (after_dash=%s after_echo=%s)" % [hp_after_dash, foe.hp])
+	hero.powers[&"tag"] = 1
+
+
+func _check_exclusive_draft() -> void:
+	var dummy := Hero.new()
+	dummy.def = Defs.heroes[&"halftone"]
+	dummy.powers[&"punch"] = 1
+	for i: int in 25:
+		for o: Draft.Offer in Draft.options(dummy, 3):
+			_check(not (o.kind == Draft.Kind.POWER and o.id == &"tag"), "Halftone was offered Speedline-exclusive Speed Dash")
+	dummy.free()
 
 
 func _check_ultimate() -> void:

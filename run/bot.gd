@@ -64,9 +64,11 @@ func steer() -> void:
 	hero.steer = hero.steer.lerp(want.limit_length(1.0), 0.25)
 	_aim()
 	if hero.def.dash_resets_on_mark and hero.leap_wait <= 0.0 and not hero.is_leaping():
-		var marked := _nearest_marked(hero.pos, 8.5)
-		if marked != null:
-			hero.look(marked.pos - hero.pos)
+		var target := _nearest_marked(hero.pos, 9.0)
+		if target == null and hero.def.dash_power != &"":
+			target = _run.swarm.nearest(hero.pos, 9.0, _run.panel.is_tight)
+		if target != null and (not _run.panel.is_tight or _run.panel.is_inked(target.pos)):
+			hero.look(target.pos - hero.pos)
 			hero.leap()
 	if crowd > 9 or (hero.in_gutter and hero.gutter_time > 0.4):
 		hero.leap()

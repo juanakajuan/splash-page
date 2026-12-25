@@ -167,9 +167,12 @@ static func for_ultimate(hero: Defs.HeroDef, charge: float = -1.0) -> Tip:
 	return Tip.new(hero.ult_title, subtitle, hero.ult_blurb, detail, Defs.YELLOW, Defs.icon(hero.ult_icon()), "ult:" + String(hero.id))
 
 
-static func for_leap(wait: float = 0.0) -> Tip:
+static func for_leap(wait: float = 0.0, hero: Defs.HeroDef = null) -> Tip:
 	var bind := Settings.key_name(&"leap").to_upper()
 	var subtitle := "READY  •  %s" % bind if wait <= 0.0 else "RECHARGING  •  %.1fs" % wait
+	if hero != null and hero.dash_power != &"":
+		var power := Defs.powers[hero.dash_power]
+		return Tip.new(power.title, subtitle, power.blurb, "", Defs.CYAN, Defs.icon(hero.dash_power), "leap")
 	return Tip.new("Leap", subtitle, "Dash over trouble and slam villains where you land. Briefly untouchable.", "", Defs.CYAN, Defs.icon(&"leap"), "leap")
 
 

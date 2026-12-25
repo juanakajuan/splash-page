@@ -87,6 +87,8 @@ func tick(delta: float) -> void:
 		if id == &"sidekick":
 			_tick_kids(delta)
 			continue
+		if id == &"tag":
+			continue
 		var left: float = _wait.get(id, 0.35) - delta
 		if left <= 0.0:
 			var s := _stats(id)
@@ -116,8 +118,6 @@ func _use(id: StringName, s: Defs.PowerStats) -> bool:
 			return _stomp(s)
 		&"inkbomb":
 			return _inkbomb(s)
-		&"tag":
-			return _tag(s)
 	return true
 
 
@@ -282,28 +282,6 @@ func _inkbomb(s: Defs.PowerStats) -> bool:
 			p.pull = _evolved(&"inkbomb")
 			_puddles.append(p)
 			Sfx.play(&"inkbomb_splat", -8.0, 1.0, 80))
-	return true
-
-
-func _tag(s: Defs.PowerStats) -> bool:
-	var hero := _run.hero
-	if _run.swarm.nearest(hero.pos, s.speed + 2.0) == null:
-		return false
-	var total := _count(s)
-	var blast := s.area * _area()
-	var evolved := _evolved(&"tag")
-	for i: int in total:
-		var dir := Vector2.from_angle(_fan(i, total, 0.22))
-		var picks := _run.swarm.in_cone(hero.pos, dir, 0.24, s.speed)
-		var at := picks[0].pos if not picks.is_empty() else hero.pos + dir * minf(hero.aim.length(), s.speed)
-		_run.fx.strip(Fx.Mode.STREAK, hero.pos, at, 0.7 if evolved else 0.55, Defs.YELLOW if evolved else Defs.CYAN, 0.2, 1.0)
-		_run.fx.strip(Fx.Mode.BEAM, hero.pos, at, 0.28, Color.WHITE, 0.14, 1.05)
-		_run.fx.ring(at, blast, Defs.CYAN, 0.28)
-		_run.fx.pow_burst(at, blast * 0.75, Defs.YELLOW, 0.22)
-		for f: Foe in _run.swarm.in_circle(at, blast):
-			_run.swarm.hurt(f, s.damage * _might(), dir * 4.0, true)
-			_run.swarm.mark(f, s.duration)
-	Sfx.play(&"disc", -8.0, 1.35, 65, 0.08)
 	return true
 
 
