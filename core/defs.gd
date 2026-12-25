@@ -105,7 +105,7 @@ class FoeDef:
 	var speed: float
 	var damage: float
 	var radius: float
-	var ink: int
+	var xp: int
 	var brain: Brain
 	var rows: int
 	var cell: int
@@ -130,7 +130,7 @@ class NoteDef:
 	var boon: String
 	var catch_text: String
 	var quota: float = 1.0
-	var ink: float = 1.0
+	var xp_multiplier: float = 1.0
 	var might: float = 0.0
 	var taken: float = 1.0
 	var pace: float = 1.0
@@ -157,6 +157,15 @@ class ShopDef:
 	var cost: int
 
 
+class PlateDef:
+	extends RefCounted
+	var id: StringName
+	var title: String
+	var blurb: String
+	var caption: String
+	var colour: Color
+
+
 static var powers: Dictionary[StringName, PowerDef] = _powers()
 static var gear: Dictionary[StringName, GearDef] = _gear()
 static var heroes: Dictionary[StringName, HeroDef] = _heroes()
@@ -164,6 +173,7 @@ static var foes: Dictionary[StringName, FoeDef] = _foes()
 static var pages: Array[PageDef] = _pages()
 static var notes: Dictionary[StringName, NoteDef] = _notes()
 static var shop: Dictionary[StringName, ShopDef] = _shop()
+static var plates: Dictionary[StringName, PlateDef] = _plates()
 
 
 static var _icons: Dictionary[StringName, Texture2D] = {}
@@ -176,8 +186,20 @@ static func icon(id: StringName) -> Texture2D:
 	return _icons[id]
 
 
-static func ink_for_level(level: int) -> int:
+static func xp_for_level(level: int) -> int:
 	return roundi(4.0 + level * 6.0 + pow(level, 2.15))
+
+
+static func power_for_gear(gear_id: StringName, owned: Dictionary[StringName, int] = {}) -> PowerDef:
+	var fallback: PowerDef = null
+	for id: StringName in powers:
+		var def := powers[id]
+		if def.pair == gear_id:
+			if owned.has(id):
+				return def
+			if fallback == null:
+				fallback = def
+	return fallback
 
 
 static func _s(damage: float, cooldown: float, count: int, area: float, duration: float, speed: float, pierce: int) -> PowerStats:
@@ -240,7 +262,7 @@ static func _powers() -> Dictionary[StringName, PowerDef]:
 			[_s(11, 0.85, 1, 0.7, 2.0, 18, 0), _s(14, 0.75, 1, 0.7, 2.0, 18, 1), _s(16, 0.8, 2, 0.75, 2.0, 19, 1),
 			_s(21, 0.68, 2, 0.8, 2.0, 20, 2), _s(24, 0.66, 3, 0.85, 2.0, 21, 2), _s(34, 0.55, 4, 1.0, 2.2, 23, 4)],
 			["Quicker, and stars pierce.", "A second sidekick joins.", "Stars hit much harder.", "A third sidekick joins."]),
-		_power(&"tag", "Speed Tags", "Flings speed-darts where you aim. Marked villains burst when you leap through them.", &"magnet",
+		_power(&"tag", "Speed Tags", "Flings speed-darts where you aim. Marked villains burst when you leap through them.", &"cape",
 			&"afterburn", "Afterburn", "Blazing fans of darts that mark crowds and trigger chain blasts.",
 			[_s(11, 1.25, 1, 2.4, 5.0, 14.0, 0), _s(15, 1.15, 1, 2.8, 5.0, 14.5, 0), _s(19, 1.05, 2, 3.0, 5.0, 15.0, 0),
 			_s(23, 0.95, 2, 3.4, 5.0, 15.5, 0), _s(28, 0.85, 3, 3.8, 5.0, 16.0, 0), _s(38, 0.65, 5, 4.6, 6.0, 17.0, 0)],
@@ -270,7 +292,6 @@ static func _gear() -> Dictionary[StringName, GearDef]:
 	add.call(&"healing", "Healing Factor", "+0.5 health per second", Stat.REGEN, 0.5)
 	add.call(&"magnifier", "Magnifier", "+11% area", Stat.AREA, 0.11)
 	add.call(&"multiverse", "Multiverse Map", "+1 projectile at levels 2 and 4", Stat.AMOUNT, 0.5)
-	add.call(&"magnet", "Magnet Gloves", "+35% pickup range", Stat.MAGNET, 0.35)
 	return out
 
 
@@ -327,7 +348,7 @@ static func _heroes() -> Dictionary[StringName, HeroDef]:
 
 static func _foes() -> Dictionary[StringName, FoeDef]:
 	var out: Dictionary[StringName, FoeDef] = {}
-	var add := func(id: StringName, title: String, hp: float, speed: float, damage: float, radius: float, ink: int, brain: Brain, rows: int, cell: int, colour: Color) -> void:
+	var add := func(id: StringName, title: String, hp: float, speed: float, damage: float, radius: float, xp: int, brain: Brain, rows: int, cell: int, colour: Color) -> void:
 		var d := FoeDef.new()
 		d.id = id
 		d.title = title
@@ -335,7 +356,7 @@ static func _foes() -> Dictionary[StringName, FoeDef]:
 		d.speed = speed
 		d.damage = damage
 		d.radius = radius
-		d.ink = ink
+		d.xp = xp
 		d.brain = brain
 		d.rows = rows
 		d.cell = cell
@@ -398,7 +419,7 @@ static func _note(id: StringName, title: String, boon: String, catch_text: Strin
 static func _notes() -> Dictionary[StringName, NoteDef]:
 	var villains := _note(&"villains", "More Villains!", "Comic scraps are worth 40% more.", "40% more villains.")
 	villains.quota = 1.4
-	villains.ink = 1.4
+	villains.xp_multiplier = 1.4
 	var mono := _note(&"monochrome", "Cut the Colour Budget", "You deal 30% more damage.", "Printed in black and white. You take 25% more damage.")
 	mono.mono = true
 	mono.might = 0.3
@@ -413,16 +434,16 @@ static func _notes() -> Dictionary[StringName, NoteDef]:
 	var big := _note(&"bigpanel", "Extra-Wide Panel", "The tight panel is a third bigger.", "Villains are 25% tougher.")
 	big.panel = 1.33
 	big.foe_hp = 1.25
-	var ink := _note(&"doubleink", "Double Ink", "Comic scraps are worth double.", "The splash page is 40% shorter.")
-	ink.ink = 2.0
-	ink.splash = 0.6
+	var scraps := _note(&"doubleink", "Double Scraps", "Comic scraps are worth double.", "The splash page is 40% shorter.")
+	scraps.xp_multiplier = 2.0
+	scraps.splash = 0.6
 	var foil := _note(&"foil", "Foil Cover", "Comic stashes hold 3 upgrades instead of 1. You keep them all.", "The tight panel is a fifth smaller.")
 	foil.box_rolls = 2
 	foil.panel = 0.8
 	var cross := _note(&"crossover", "Crossover Event", "A guest villain carries a comic stash.", "It's a guest villain.")
 	cross.crossover = true
 	var out: Dictionary[StringName, NoteDef] = {}
-	for d: NoteDef in [villains, mono, rushed, crowd, big, ink, foil, cross] as Array[NoteDef]:
+	for d: NoteDef in [villains, mono, rushed, crowd, big, scraps, foil, cross] as Array[NoteDef]:
 		out[d.id] = d
 	return out
 
@@ -449,4 +470,21 @@ static func _shop() -> Dictionary[StringName, ShopDef]:
 	add.call(&"royalty", "Better Contract", "+12% royalties", Stat.COIN, 0.12, 5, 50)
 	add.call(&"reroll", "Script Doctor", "+1 reroll per run", Stat.REROLL, 1.0, 4, 90)
 	add.call(&"sequel", "Surprise Return", "Come back from the dead once per run", Stat.REVIVE, 1.0, 1, 500)
+	return out
+
+
+static func _plates() -> Dictionary[StringName, PlateDef]:
+	var out: Dictionary[StringName, PlateDef] = {}
+	var add := func(id: StringName, title: String, blurb: String, caption: String, colour: Color) -> void:
+		var d := PlateDef.new()
+		d.id = id
+		d.title = title
+		d.blurb = blurb
+		d.caption = caption
+		d.colour = colour
+		out[id] = d
+	add.call(&"plate_c", "Cyan Plate", "+15% attack speed.", "CYAN PLATE! +15% attack speed. The blues are back!", CYAN)
+	add.call(&"plate_m", "Magenta Plate", "+20% damage.", "MAGENTA PLATE! +20% damage. Everything looks angrier!", MAGENTA)
+	add.call(&"plate_y", "Yellow Plate", "+10% move speed, +50% pickup range.", "YELLOW PLATE! +10% speed, +50% pickup range. Sunshine!", YELLOW)
+	add.call(&"plate_k", "Key Plate", "+12% critical hit chance, +1.5 armour.", "KEY PLATE! +12% crits, +1.5 armour. Proper black ink!", INK)
 	return out

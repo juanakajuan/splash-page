@@ -42,11 +42,13 @@ var facing := Vector2.RIGHT
 var aim := Vector2(6, 0)
 var hp := BASE_HP
 var level := 1
-var ink := 0.0
+var xp := 0.0
 var ult := 0.0
 var powers: Dictionary[StringName, int] = {}
 var gear: Dictionary[StringName, int] = {}
 var plates: Dictionary[StringName, bool] = {}
+var pins: Dictionary[Pickups.Kind, int] = {}
+var _wind_kills := 0
 var revives := 0
 var stats := PackedFloat32Array()
 var steer := Vector2.ZERO
@@ -138,10 +140,10 @@ func recalc() -> void:
 	loadout_changed.emit()
 
 
-func gain_ink(amount: float) -> void:
-	ink += amount * (1.0 + stats[Defs.Stat.GROWTH])
-	while ink >= Defs.ink_for_level(level):
-		ink -= Defs.ink_for_level(level)
+func gain_xp(amount: float) -> void:
+	xp += amount * (1.0 + stats[Defs.Stat.GROWTH])
+	while xp >= Defs.xp_for_level(level):
+		xp -= Defs.xp_for_level(level)
 		level += 1
 		level_gained.emit()
 
@@ -179,6 +181,28 @@ func hurt(amount: float, pierce_armor: bool = false) -> void:
 			died.emit()
 
 
+func pin_description(kind: Pickups.Kind) -> String:
+	var count := pins[kind]
+	match kind:
+		Pickups.Kind.AFTERSHOCK:
+			return "Aftershock  -  Wider landings, +%d damage" % (12 * count)
+		Pickups.Kind.SECOND_WIND:
+			return "Second Wind  -  Heal %d HP every 20 KOs" % (2 * count)
+		Pickups.Kind.LIVE_WIRE:
+			return "Live Wire  -  +%d%% ultimate per leap" % (4 * count)
+	return ""
+
+
+func on_kill() -> void:
+	if not alive or not pins.has(Pickups.Kind.SECOND_WIND):
+		return
+	_wind_kills += 1
+	if _wind_kills >= 20:
+		_wind_kills = 0
+		heal(2.0 * pins[Pickups.Kind.SECOND_WIND])
+		_run.fx.ring(pos, 1.6, Defs.GREEN)
+
+
 ## Turns the hero towards a spot, given relative to them. Movement never turns them.
 func look(offset: Vector2) -> void:
 	if offset.length() < AIM_MIN:
@@ -196,6 +220,8 @@ func leap() -> void:
 		return
 	if leap_wait > 0.0:
 		return
+	if pins.has(Pickups.Kind.LIVE_WIRE):
+		charge(0.04 * pins[Pickups.Kind.LIVE_WIRE])
 	_leap = def.dash_time
 	leap_wait = def.dash_cooldown / (1.0 + stats[Defs.Stat.HASTE] * 0.5)
 	_leap_hits.clear()
@@ -301,9 +327,12 @@ func _slice_corridor(from: Vector2, to: Vector2) -> void:
 
 
 func _land() -> void:
-	_run.fx.ring(pos, 2.8, def.colour if def.dash_resets_on_mark else Defs.PAPER, 0.3)
-	for f: Foe in _run.swarm.in_circle(pos, 2.8):
-		_hit_dash_foe(f, pos, LEAP_DAMAGE, 9.0)
+	var stacks: int = pins.get(Pickups.Kind.AFTERSHOCK, 0)
+	var radius := 2.8 + 0.8 * stacks
+	var colour := Defs.MAGENTA if stacks > 0 else (def.colour if def.dash_resets_on_mark else Defs.PAPER)
+	_run.fx.ring(pos, radius, colour, 0.3)
+	for f: Foe in _run.swarm.in_circle(pos, radius):
+		_hit_dash_foe(f, pos, LEAP_DAMAGE + 12.0 * stacks, 9.0)
 	pos = _run.city.resolve(pos, RADIUS)
 
 

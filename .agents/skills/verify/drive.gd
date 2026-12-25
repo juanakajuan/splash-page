@@ -60,6 +60,8 @@ func _drive() -> void:
 			await _see(START, "returned")
 		"shop":
 			await _shop()
+		"tooltips":
+			await _tooltips()
 		"cover", "issue":
 			await _click(START)
 			await _see(HERO, "roster")
@@ -170,6 +172,74 @@ func _expect_lit(text: String) -> void:
 		_fail("Expected highlight %s, got %s" % [expected, lit])
 		return
 	print("VERIFY highlight ", lit)
+
+
+func _tooltips() -> void:
+	await _click(START)
+	await _see(HERO, "roster")
+	var card := _button(HERO) as CoverCard
+	var badge_pt := card.get_global_transform_with_canvas() * card._badge_rect().get_center()
+	await _hover_tip(badge_pt, "Power Punch", "hero-badge")
+	var footer_pt := card.get_global_transform_with_canvas() * card._footer_rect().get_center()
+	await _hover_tip(footer_pt, "FULL BLEED!", "hero-footer")
+	await _hover_tip(_centre("Watch ultimate"), "FULL BLEED!", "watch-ultimate")
+	await _hover_tip(_centre(HERO), "", "hero-portrait-clear")
+	await _hover_tip(badge_pt, "Power Punch", "hero-badge-again")
+	await _key(KEY_RIGHT)
+	await tree.process_frame
+	await _snap("hero-keys-hide")
+	_expect_tip("")
+	await _click(HERO)
+	await tree.scene_changed
+	await _arena()
+	var canvas := tree.root.find_children("*", "HudCanvas", true, false)[0] as HudCanvas
+	var leap_pt := canvas.get_global_transform_with_canvas() * Vector2(canvas.size.x - 196.0, canvas.size.y - 68.0)
+	var ult_pt := canvas.get_global_transform_with_canvas() * Vector2(canvas.size.x - 84.0, canvas.size.y - 84.0)
+	var power_pt := canvas.get_global_transform_with_canvas() * Vector2(45.0, canvas.size.y - 124.0)
+	var plate_pt := canvas.get_global_transform_with_canvas() * Vector2(canvas.size.x - 180.0, 88.0)
+	await _hover_tip(leap_pt, "Leap", "hud-leap")
+	await _hover_tip(ult_pt, "FULL BLEED!", "hud-ult")
+	await _hover_tip(power_pt, "Power Punch", "hud-power")
+	await _hover_tip(plate_pt, "Cyan Plate", "hud-plate")
+	await _key(KEY_P)
+	await _see("TO BE CONTINUED...", "pause")
+	await _hover_tip(power_pt, "Power Punch", "pause-hud-power")
+	await _hover_tip(_centre("Display"), "", "pause-panel-clear")
+	await _click("End this issue")
+	await _see("CANCELLED!", "results")
+	var kit_icon: Control = null
+	for node: Node in tree.root.find_children("*", "TextureRect", true, false):
+		var ctrl := node as Control
+		if ctrl and ctrl.is_visible_in_tree() and ctrl.has_meta(&"_tip"):
+			kit_icon = ctrl
+			break
+	if kit_icon == null:
+		_fail("Missing results kit icon with tooltip")
+		return
+	var kit_pt := kit_icon.get_global_transform_with_canvas() * (kit_icon.size / 2.0)
+	await _hover_tip(kit_pt, "Power Punch", "results-kit")
+	await _hover_tip(plate_pt, "", "results-hud-blocked")
+
+
+func _hover_tip(at: Vector2, expected: String, name: String) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	motion.relative = Vector2.ONE
+	print("VERIFY hover ", at)
+	tree.root.push_input(motion, true)
+	await tree.create_timer(0.38).timeout
+	await _snap(name)
+	_expect_tip(expected)
+
+
+func _expect_tip(expected: String) -> void:
+	var showing := Tooltips.is_showing()
+	var tip := Tooltips.current_tip()
+	var actual := tip.title if showing and tip != null else ""
+	if actual != expected:
+		_fail("Expected tooltip '%s', got '%s'" % [expected, actual])
+		return
+	print("VERIFY tip ", actual if actual != "" else "(none)")
 
 
 func _shop() -> void:

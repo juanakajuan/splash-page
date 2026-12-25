@@ -28,6 +28,12 @@ func _notification(what: int) -> void:
 		_run.pause_game()
 
 
+func show_drop(icon: StringName, message: String) -> void:
+	_canvas.drop_icon = Defs.icon(icon)
+	_canvas.drop_message = message
+	_canvas.drop_left = 3.5
+
+
 ## `icon` is drawn after the text, as the picture of what it talks about.
 func caption(text: String, editor: bool = false, icon: Texture2D = null) -> void:
 	_canvas.caption_text = text
@@ -51,8 +57,9 @@ func hurt_flash() -> void:
 	_canvas.hurt = 1.0
 
 
-func _open(dim: float = 0.62) -> Control:
+func _open(dim: float = 0.62, allow_hud_tips: bool = true) -> Control:
 	_close()
+	_canvas.tips_enabled = allow_hud_tips
 	_screen = Control.new()
 	_screen.theme = Look.theme()
 	_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -60,6 +67,8 @@ func _open(dim: float = 0.62) -> Control:
 	var shade := ColorRect.new()
 	shade.color = Color(Defs.INK, dim)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if allow_hud_tips:
+		shade.set_meta(&"_pass_hud_tips", true)
 	_screen.add_child(shade)
 	MouseCursor.aiming = false
 	return _screen
@@ -70,6 +79,7 @@ func _close() -> void:
 		_screen.queue_free()
 		_screen = null
 		MouseCursor.aiming = true
+	_canvas.tips_enabled = true
 
 
 func _focus(b: Control) -> void:
@@ -112,15 +122,23 @@ func _offer_card(o: Draft.Offer) -> CoverCard:
 		c.pips_full = o.level
 	if o.kind == Draft.Kind.POWER:
 		var def := Defs.powers[o.id]
+		var has_pair := _run.hero.gear.has(def.pair)
 		c.footnote = "Evolves with " + Defs.gear[def.pair].title
 		c.footnote_icon = Defs.icon(def.pair)
-		c.badge = Defs.icon(def.pair) if _run.hero.gear.has(def.pair) else null
+		c.badge = Defs.icon(def.pair) if has_pair else null
+		c.footer_tip = Tooltips.for_pair_footer(o, has_pair)
+		if c.badge != null:
+			c.badge_tip = Tooltips.for_pair_badge(o)
 	elif o.kind == Draft.Kind.GEAR:
-		for id: StringName in Defs.powers:
-			if Defs.powers[id].pair == o.id:
-				c.footnote = "Evolves " + Defs.powers[id].title
-				c.footnote_icon = Defs.icon(id)
-				c.badge = Defs.icon(id) if _run.hero.powers.has(id) else null
+		var power := Defs.power_for_gear(o.id, _run.hero.powers)
+		if power != null:
+			var has_pair := _run.hero.powers.has(power.id)
+			c.footnote = "Evolves " + power.title
+			c.footnote_icon = Defs.icon(power.id)
+			c.badge = Defs.icon(power.id) if has_pair else null
+			c.footer_tip = Tooltips.for_pair_footer(o, has_pair, _run.hero.powers)
+			if c.badge != null:
+				c.badge_tip = Tooltips.for_pair_badge(o, _run.hero.powers)
 	return c
 
 
@@ -161,7 +179,8 @@ func show_box(offers: Array[Draft.Offer], done: Callable, fan_mail: bool = false
 	var cards: Array[Button] = []
 	for o: Draft.Offer in offers:
 		var c := _offer_card(o)
-		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.disabled = true
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
 		c.focus_mode = Control.FOCUS_NONE
 		cards.append(c)
 		r.add_child(c)
@@ -194,6 +213,8 @@ func show_notes(page: int, notes: Array[Defs.NoteDef], pick: Callable) -> void:
 		c.catch_text = n.catch_text
 		c.art = Defs.icon(n.id)
 		c.badge = Defs.icon(&"coin") if n.coin != 1.0 else null
+		if c.badge != null:
+			c.badge_tip = Tooltips.Tip.new("Double Royalties", "BONUS", "Earn double royalties on this page.", "", Defs.YELLOW, Defs.icon(&"coin"), "note_royalties")
 		c.colour = Defs.BLUE
 		Look.wire(c, func() -> void:
 			_close()
@@ -221,7 +242,21 @@ func show_pause(resume: Callable, quit: Callable) -> void:
 		_close()
 		quit.call(), 520))
 	p.add_child(v)
-	Look.centred(root, p)
+	var panels := Look.row(28)
+	panels.add_child(p)
+	if not _run.hero.pins.is_empty():
+		var card := PanelContainer.new()
+		card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var list := Look.column()
+		list.add_child(Look.label("Pins this issue", 38, Defs.MAGENTA))
+		for kind: Pickups.Kind in _run.hero.pins:
+			var row := Look.row(8)
+			row.add_child(Look.picture(Pickups.ICONS[kind], 44))
+			row.add_child(Look.label(_run.hero.pin_description(kind), 24, Defs.INK, false))
+			list.add_child(row)
+		card.add_child(list)
+		panels.add_child(card)
+	Look.centred(root, panels)
 	_focus(b)
 	var back := EscapeListener.new()
 	back.action = go
@@ -229,7 +264,7 @@ func show_pause(resume: Callable, quit: Callable) -> void:
 
 
 func show_results(pay: int, news: Array[String]) -> void:
-	var root := _open(0.0)
+	var root := _open(0.0, false)
 	var hero := _run.hero
 	root.add_child(Look.dots(Defs.YELLOW if _run.won else Color("8a86a0"), Defs.ORANGE if _run.won else Color("5a5672"), Vector2(0.75, 0.6), 20.0, 1.2, 0.5))
 	var art := TextureRect.new()
@@ -264,9 +299,15 @@ func show_results(pay: int, news: Array[String]) -> void:
 	v.add_child(grid)
 	var kit := Look.row(6)
 	for id: StringName in hero.powers:
-		kit.add_child(Look.picture(Defs.powers[id].evo_id if hero.powers[id] > Defs.MAX_LEVEL else id, 48))
+		var pic := Look.picture(Defs.powers[id].evo_id if hero.powers[id] > Defs.MAX_LEVEL else id, 48)
+		Tooltips.attach(pic, Tooltips.for_power(id, hero.powers[id], hero.gear.has(Defs.powers[id].pair)))
+		kit.add_child(pic)
 	for id: StringName in hero.gear:
-		kit.add_child(Look.picture(id, 48))
+		var pic := Look.picture(id, 48)
+		var power := Defs.power_for_gear(id, hero.powers)
+		var has_pair := power != null and hero.powers.has(power.id)
+		Tooltips.attach(pic, Tooltips.for_gear(id, hero.gear[id], has_pair, true, hero.powers))
+		kit.add_child(pic)
 	v.add_child(kit)
 	v.add_child(Look.royalties("+%d ROYALTIES" % pay, 46, Defs.ORANGE.darkened(0.12)))
 	for line: String in news:
@@ -290,7 +331,7 @@ func _leave(scene: String) -> void:
 
 ## The hero's portrait slams across the screen before an ultimate.
 func cut_in(done: Callable) -> void:
-	var root := _open(0.25)
+	var root := _open(0.25, false)
 	# Nothing to click here, and it is over in a moment.
 	MouseCursor.aiming = true
 	var hero := _run.hero.def

@@ -6,12 +6,6 @@ const RESCUE_TIME := 2.2
 const RESCUE_REACH := 3.4
 const CALL_DELAY := 1.5  # lets the page-opening fanfare finish first
 const PLATE_ORDER: Array[StringName] = [&"plate_c", &"plate_m", &"plate_y", &"plate_k"]
-const PLATE_TEXT: Dictionary[StringName, String] = {
-	&"plate_c": "CYAN PLATE! +15% attack speed. The blues are back!",
-	&"plate_m": "MAGENTA PLATE! +20% damage. Everything looks angrier!",
-	&"plate_y": "YELLOW PLATE! +10% speed, +50% pickup range. Sunshine!",
-	&"plate_k": "KEY PLATE! +12% crits, +1.5 armour. Proper black ink!",
-}
 
 
 class Civilian:
@@ -176,7 +170,7 @@ func _take_plate() -> void:
 	_plate.visible = false
 	_run.hero.plates[id] = true
 	_run.hero.recalc()
-	_run.hud.caption(PLATE_TEXT[id])
+	_run.hud.caption(Defs.plates[id].caption)
 	_run.fx.ring(_run.hero.pos, 16.0, Color.WHITE, 0.8)
 	_run.rig.shake(0.5)
 	Sfx.play(&"plate")

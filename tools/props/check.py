@@ -1,6 +1,7 @@
 """python3 check.py   verifies every prop, icon and word against contract.py by reading the shipped files. Exit 1 on any miss."""
 from __future__ import annotations
 
+import hashlib
 import json
 import struct
 import sys
@@ -14,6 +15,7 @@ import contract as c
 DTYPE = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 bad: list[str] = []
+icon_art: dict[bytes, str] = {}
 
 
 def need(ok: bool, what: str) -> None:
@@ -100,6 +102,10 @@ def image(folder: Path, name: str, size: tuple[int, int]) -> None:
     im = Image.open(f)
     need(im.size == size and im.mode == "RGBA", f"{f.name}: {im.size} {im.mode}, wanted {size} RGBA")
     a = np.asarray(im.convert("RGBA"))
+    if folder == c.ICONS_DIR:
+        digest = hashlib.sha256(a.tobytes()).digest()
+        original = icon_art.setdefault(digest, name)
+        need(original == name, f"{name}: same artwork as {original}")
     rim = np.concatenate([a[0, :, 3], a[-1, :, 3], a[:, 0, 3], a[:, -1, 3]])
     need(rim.max() < 40, f"{f.name}: art is cut off at the edge (alpha {rim.max()})")
     need(a[..., 3].max() == 255 and a[..., 3].mean() > 60, f"{f.name}: nearly empty")

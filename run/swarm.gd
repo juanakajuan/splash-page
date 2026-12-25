@@ -184,11 +184,13 @@ func _die(f: Foe, knock: Vector2) -> void:
 	if randf() < 0.05 or f.elite:
 		var words: Array[StringName] = [&"pow", &"bam", &"wham", &"biff", &"krak", &"crunch"]
 		_run.fx.word(words[randi() % words.size()], f.ground(), 1.3 if f.elite else 0.8, f.elite)
-	_run.pickups.drop_ink(f.pos, f.def.ink * (8 if f.elite else 1))
+	_run.pickups.drop_scrap(f.pos, f.def.xp * (8 if f.elite else 1))
 	if randf() < 0.045 or f.elite:
 		_run.pickups.drop(Pickups.Kind.COIN, f.pos)
 	elif randf() < 0.006:
 		_run.pickups.drop(Pickups.Kind.HOTDOG, f.pos)
+	_run.hero.on_kill()
+	_run.pickups.drop_special(f.pos, f.elite, kills)
 	for i: int in f.boxes:
 		_run.pickups.drop(Pickups.Kind.BOX, f.pos + Vector2.from_angle(i * 2.4) * (i * 1.6))
 	if f.def.brain == Defs.Brain.HOP and not f.small:

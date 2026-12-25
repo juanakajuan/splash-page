@@ -600,7 +600,61 @@ def sequel(c: Canvas) -> None:
     c.line(ell(64, 18, 24, 7.5), YELLOW, 4)
 
 
+def live_wire(c: Canvas) -> None:
+    cord = svg("M50 78 C20 77 6 99 26 110 C50 125 85 88 102 110")
+    c.line(cord, INK, 17)
+    c.line(cord, RED, 9)
+    with c.at(62, 59, 36):
+        for x in (-15, 15):
+            c.shape(rr(x - 6, -48, 12, 29, 3), GOLD, w=4)
+        c.shape(rr(-12, 14, 24, 24, 4), DARK)
+        c.shape(rr(-30, -20, 60, 45, 18), CYAN, BLUE, hi=GLINT, w=5)
+        c.shape(rr(-35, -26, 70, 14, 4), WHITE)
+        speed(c, [(-13, -2, 13, -2), (-9, 7, 9, 7)], 4)
+    spark(c, 110, 44, 14, YELLOW)
+    spark(c, 47, 16, 10, YELLOW)
+
+
+def aftershock(c: Canvas) -> None:
+    c.shape(ell(64, 90, 57, 19), ORANGE, DRED, w=5)
+    c.shape(ell(64, 86, 37, 10), INK)
+    c.shape(svg("M53 89 L14 40 L46 53 L39 9 L70 45 L95 16 L88 57 L118 43 L76 89 Z"), RED, DRED, w=5)
+    c.fill(svg("M59 87 L40 61 L59 69 L56 43 L73 67 L92 60 L72 87 Z"), YELLOW)
+    for x, y in ((14, 65), (109, 22), (23, 19)):
+        c.shape(poly([(x - 7, y), (x, y - 7), (x + 7, y + 5), (x - 4, y + 6)]), STEEL, w=3)
+
+
+def collectors_edition(c: Canvas) -> None:
+    c.shape(svg("M6 28 L64 42 L122 28 L122 104 L74 112 Q64 124 54 112 L6 104 Z"), RED, DRED, w=5)
+    for side in (0, 1):
+        x = 116 if side else 12
+        mid = 90 if side else 38
+        c.shape(svg(f"M64 35 Q{mid} 15 {x} 22 L{x} 94 Q{mid} 88 64 104 Z"), PAPER, TAN, w=4)
+        c.fill(rr(mid - 17, 41, 34, 26, 2), CYAN if side else MAGENTA)
+        speed(c, [(mid - 16, 76, mid + 15, 76), (mid - 16, 84, mid + 6, 84)], 3)
+    spark(c, 64, 34, 31, YELLOW, 4)
+    spark(c, 100, 14, 11)
+
+
+def flash_cell(c: Canvas) -> None:
+    with c.at(64, 64, 20):
+        c.shape(rr(-15, 22, 30, 32, 8), STEEL, DARK, w=5)
+        speed(c, [(-17, 36, 17, 36), (-15, 45, 15, 45)], 4)
+        c.shape(svg("M-18 27 C-18 12 -37 11 -37 -15 C-37 -62 37 -62 37 -15 C37 11 18 12 18 27 Z"), YELLOW, ORANGE, hi=WHITE, w=5)
+        spark(c, 0, -10, 24, WHITE, 3)
+        speed(c, [(-46, -24, -56, -30), (46, -24, 56, -30), (-44, 6, -54, 11), (44, 6, 54, 11), (0, -58, 0, -68)], 6)
+
+
 def agent(c: Canvas) -> None:
+    with c.at(63, 64, -12):
+        c.shape(rr(-48, -50, 11, 110, 4), GOLD, w=4)
+        c.shape(ell(-43, -50, 9, 9), YELLOW)
+        c.shape(poly([(-36, -45), (64, -6), (-36, 32)]), MAGENTA, DRED, w=5)
+        c.shape(star(-5, -7, 5, 23, 11), YELLOW, w=3)
+        c.fill(rr(-34, -40, 6, 66, 2), WHITE)
+
+
+def fan_mail(c: Canvas) -> None:
     with c.at(72, 48, 14):
         c.shape(rr(-42, -27, 84, 56, 3), "#bfe9ff", "#86c4ea")
     with c.at(60, 72, -6):
