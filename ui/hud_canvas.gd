@@ -193,8 +193,7 @@ func _loadout() -> void:
 			draw_texture_rect(Defs.icon(Defs.powers[id].evo_id if evolved else id), r.grow(-3), false)
 			draw_rect(r, Defs.INK, false, 3.0)
 			if not evolved:
-				for p: int in level:
-					draw_rect(Rect2(r.position.x + 5 + p * (side - 8) / 5.0, r.end.y - 7, (side - 8) / 5.0 - 2, 5), Defs.RED if line == 0 else Defs.BLUE)
+				_text(Look.TITLE, Vector2(r.position.x - 4, r.end.y - 1), "LEVEL %d" % level, 18 if line == 0 else 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, side + 8, 6)
 			i += 1
 
 
