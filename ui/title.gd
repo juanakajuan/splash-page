@@ -68,7 +68,7 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		var open: bool = Save.unlocked.get(id, false)
 		var c := CoverCard.new()
 		c.custom_minimum_size = Vector2(340, 590)
-		c.art_part = 0.62
+		c.art_part = 0.6
 		c.masthead = "FEATURING" if open else "COMING SOON"
 		c.title = def.title if open else "???"
 		c.blurb = def.tagline + "\n" + def.trait_text if open else "To unlock: " + def.unlock_text
@@ -76,6 +76,7 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		c.art = load("res://assets/portraits/%s.png" % id) as Texture2D if open else Defs.icon(&"lock")
 		c.badge = Defs.icon(def.power) if open else null
 		c.footnote = Defs.powers[def.power].title + "  /  " + def.ult_title if open else ""
+		c.footnote_icon = Defs.icon(def.ult_icon()) if open else null
 		c.disabled = not open
 		c.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
 		if open:
@@ -87,6 +88,9 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		var watch := Look.button("Watch ultimate" if open else "???", show_ultimate.bind(id), 300)
 		watch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		watch.disabled = not open
+		if open:
+			watch.icon = Defs.icon(def.ult_icon())
+			watch.add_theme_constant_override("icon_max_width", 40)
 		watch.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
 		stack.add_child(watch)
 		r.add_child(stack)
@@ -120,7 +124,10 @@ func show_ultimate(id: StringName) -> void:
 	var def := Defs.heroes[id]
 	var back := show_heroes.bind(id)
 	var v := _open(def.colour.lightened(0.45), def.colour, back)
-	v.add_child(Look.label(def.ult_title, 66, Defs.YELLOW, true, 16))
+	var heading := Look.row(18)
+	heading.add_child(Look.picture(def.ult_icon(), 104))
+	heading.add_child(Look.label(def.ult_title, 66, Defs.YELLOW, true, 16))
+	v.add_child(heading)
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var inner := Look.column(12)
@@ -237,11 +244,7 @@ func _keys() -> String:
 
 func _tip(icon: StringName, heading: String, text: String) -> HBoxContainer:
 	var r := Look.row(16)
-	var art := TextureRect.new()
-	art.texture = Defs.icon(icon)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.custom_minimum_size = Vector2(96, 96)
-	r.add_child(art)
+	r.add_child(Look.picture(icon, 96))
 	var words := Look.column(0)
 	var head := Look.label(heading.to_upper(), 32, Defs.BLUE)
 	var body := Look.label(text, 22, Defs.INK, false)

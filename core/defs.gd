@@ -82,6 +82,9 @@ class HeroDef:
 	var colour: Color
 	var bonus: Dictionary[Stat, float] = {}
 
+	func ult_icon() -> StringName:
+		return StringName("ult_" + id)
+
 
 class FoeDef:
 	extends RefCounted

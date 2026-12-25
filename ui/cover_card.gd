@@ -112,8 +112,11 @@ func _draw_footer() -> void:
 	draw_line(Vector2(0, top), Vector2(size.x, top), Defs.INK, 4.0)
 	var icon_room := FOOT_ICON + 6.0 if footnote_icon else 0.0
 	var room := size.x - 24.0 - icon_room
-	var text_w := minf(Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, FOOT_TEXT).x, room)
+	var text_size := FOOT_TEXT
+	while Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room and text_size > 14:
+		text_size -= 1
+	var text_w := minf(Look.BODY.get_string_size(footnote, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x, room)
 	var x := (size.x - text_w - icon_room) * 0.5
-	draw_string(Look.BODY, Vector2(x, top + tall * 0.5 + 7.0), footnote, HORIZONTAL_ALIGNMENT_LEFT, room, FOOT_TEXT, Defs.PAPER)
+	draw_string(Look.BODY, Vector2(x, top + tall * 0.5 + 7.0), footnote, HORIZONTAL_ALIGNMENT_LEFT, room, text_size, Defs.PAPER)
 	if footnote_icon:
 		draw_texture_rect(footnote_icon, Rect2(x + text_w + 6.0, top + (tall - FOOT_ICON) * 0.5, FOOT_ICON, FOOT_ICON), false)

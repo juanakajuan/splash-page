@@ -71,6 +71,7 @@ training vitamins spandex coffee sneakers glove reroll sequel agent royalty
 villains monochrome rushed crowd bigpanel doubleink foil crossover
 plate_c plate_m plate_y plate_k
 heart ink hotdog longbox skull lock coin leap ult civilian star_full star_empty
+ult_halftone ult_ampere ult_moth ult_granite
 """.split()
 
 WORDS: list[str] = "pow bam zap krak wham thoom biff splat fwoosh crunch kaboom rescued".split()
