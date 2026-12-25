@@ -25,6 +25,8 @@ SHOTS = {
                      arm={1: dict(to=(.52, .10, .30), pole=(.6, -1, -.5), local=True), -1: dict(to=(-.42, .34, .46), pole=(-1, -.2, -.8), local=True)}, foot={1: (.1, 0, 0), -1: (-.1, 0, 0)})),
     "granite": dict(yaw=24, at=(.10, .84), dist=2.75, fov=36, elev=-4, roll=-3, pose=Pose(t=.1, wind=.1, lean=8, chest_yaw=8, head=(-6, 4, 5),
                      arm={1: dict(to=(.36, .30, .05), pole=(1, -.5, .2), local=True), -1: dict(to=(-.50, .20, .50), pole=(-1, -.1, -.6), local=True)}, foot={1: (.06, 0, 0), -1: (-.06, 0, 0)})),
+    "speedline": dict(yaw=26, at=(-.02, 1.56), dist=3.02, fov=35, elev=-6, roll=-4, pose=Pose(t=.18, wind=.90, lean=8, chest_yaw=14, head=(-12, 4, 4),
+                     arm={1: dict(to=(.38, -.10, .24), pole=(1, -.8, -.2), local=True), -1: dict(to=(-.36, .46, .52), pole=(-1, -.2, -.7), local=True)}, foot={1: (.12, 0, 0), -1: (-.12, 0, 0)})),
     "primate": dict(yaw=24, at=(.0, 3.02), dist=7.1, fov=42, elev=-9, roll=4, pose=Pose(t=.1, wind=.2, lean=10, chest_yaw=-6, head=(-8, 12, -6),
                      arm={1: dict(to=(.82, .52, .55), pole=(1, -.4, -.2), local=True), -1: dict(to=(-.72, .42, 1.30), pole=(-1, -.1, -.8), local=True)}, foot={1: (.1, 0, 0), -1: (-.1, 0, 0)})),
     "tyrant": dict(yaw=24, at=(.0, 3.35), dist=7.0, fov=42, elev=-9, roll=-3, pose=Pose(t=.1, wind=.12, lean=4, chest_yaw=8, head=(-8, 0, 3),
