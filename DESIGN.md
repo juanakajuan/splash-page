@@ -138,7 +138,7 @@ stabs, walking bass, bongos, Hammond organ, drum kit.
 SFX (mono 44.1 kHz 16-bit, peak -3 dBFS, trimmed, no clicks; short sounds that fire often must be soft and unfatiguing):
 punch, laser, zap, disc, shield, stomp, inkbomb_throw, inkbomb_splat, star, hit (enemy hit, very short), kill (soft pop),
 hurt (player), leap (cape whoosh), ult_ready, ult (huge), ink (pickup, pitched up in code), coin, heal, levelup,
-longbox_open, evolve (grand), plate (printing press thunk and shimmer), rescue (crowd cheer), help (muffled two-note plea),
+longbox_open, evolve (grand), plate (printing press thunk and shimmer), rescue (crowd cheer), help (recorded voice shouting "Help! Help me!"),
 panel_warn (tense three-hit stab, 1.5 s), panel_close (heavy paper slam), panel_open (big paper whoosh and brass),
 page_turn, erase (rubbing, loopable 1 s), explosion, boss_intro (brass sting), boss_slam, boss_shot, pencil (scratch slash),
 ui_move, ui_select, ui_back, buy, revive
