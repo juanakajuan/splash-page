@@ -147,9 +147,9 @@ static func for_power(id: StringName, level: int, has_pair: bool = false, show_l
 	return Tip.new(def.title, subtitle, def.blurb, detail, Defs.RED, Defs.icon(id), "power:" + String(id))
 
 
-static func for_gear(id: StringName, level: int, has_pair: bool = false, show_level: bool = true) -> Tip:
+static func for_gear(id: StringName, level: int, has_pair: bool = false, show_level: bool = true, owned: Dictionary[StringName, int] = {}) -> Tip:
 	var def := Defs.gear[id]
-	var power := Defs.power_for_gear(id)
+	var power := Defs.power_for_gear(id, owned)
 	var subtitle := "GEAR  •  LEVEL %d OF %d" % [level, Defs.MAX_LEVEL] if show_level else "GEAR"
 	var detail := "Evolves %s%s" % [power.title, " (owned)" if has_pair else ""] if power != null else ""
 	return Tip.new(def.title, subtitle, def.blurb, detail, Defs.BLUE, Defs.icon(id), "gear:" + String(id))
@@ -180,14 +180,14 @@ static func for_plate(id: StringName, collected: bool) -> Tip:
 	return Tip.new(plate.title, subtitle, plate.blurb, detail, plate.colour, Defs.icon(id), "plate:" + String(id))
 
 
-static func for_pair_badge(offer: Draft.Offer) -> Tip:
+static func for_pair_badge(offer: Draft.Offer, owned: Dictionary[StringName, int] = {}) -> Tip:
 	if offer.kind == Draft.Kind.POWER:
 		var power := Defs.powers[offer.id]
 		var gear := Defs.gear[power.pair]
 		var body := "You carry %s. Reach level %d with %s and open a comic stash to evolve it into %s." % [
 			gear.title, Defs.MAX_LEVEL, power.title, power.evo_title]
 		return Tip.new(gear.title, "EVOLUTION PAIR OWNED", body, gear.blurb, Defs.YELLOW, Defs.icon(power.pair), "pair_badge:" + String(offer.id))
-	var power := Defs.power_for_gear(offer.id)
+	var power := Defs.power_for_gear(offer.id, owned)
 	if power == null:
 		return null
 	var gear := Defs.gear[offer.id]
@@ -196,13 +196,13 @@ static func for_pair_badge(offer: Draft.Offer) -> Tip:
 	return Tip.new(power.title, "EVOLUTION PAIR OWNED", body, power.blurb, Defs.YELLOW, Defs.icon(power.id), "pair_badge:" + String(offer.id))
 
 
-static func for_pair_footer(offer: Draft.Offer, owned_pair: bool) -> Tip:
+static func for_pair_footer(offer: Draft.Offer, owned_pair: bool, owned: Dictionary[StringName, int] = {}) -> Tip:
 	if offer.kind == Draft.Kind.POWER:
 		var power := Defs.powers[offer.id]
 		var gear := Defs.gear[power.pair]
 		var detail := "%s%s: %s" % [gear.title, " (owned)" if owned_pair else "", gear.blurb]
 		return Tip.new(power.evo_title, "EVOLUTION  •  NEEDS %s" % gear.title.to_upper(), power.evo_blurb, detail, Defs.MAGENTA, Defs.icon(power.evo_id), "pair_footer:" + String(offer.id))
-	var power := Defs.power_for_gear(offer.id)
+	var power := Defs.power_for_gear(offer.id, owned)
 	if power == null:
 		return null
 	var detail := "%s%s: %s" % [power.title, " (owned)" if owned_pair else "", power.blurb]

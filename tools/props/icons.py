@@ -310,6 +310,80 @@ def duo(c: Canvas) -> None:
     c.shape(star(64, 22, 5, 15, 6.6), WHITE, w=3.2, d=(1.6, 1.6))
 
 
+def speed_dart(c: Canvas, body: str = BLUE, body_sh: str = DBLUE, trim: str = YELLOW,
+               trim_sh: str = "#f59a1b", stripe: str = "#b5f0ff", w: float = 3.6) -> None:
+    for sy in (-1, 1):
+        c.shape(poly([(-34, sy * 5), (-46, sy * 23), (-16, sy * 17), (-4, sy * 5)]), trim, trim_sh, hi=mix(trim, WHITE, 0.55), w=w)
+    c.shape(svg("M-43 0 L-22 -11 C-6 -13 8 -12 22 -8 L48 0 L22 8 C8 12 -6 13 -22 11 Z"),
+            body, body_sh, hi=mix(body, WHITE, 0.5), w=w)
+    c.shape(poly([(8, -11), (48, 0), (8, 11), (16, 0)]), trim, trim_sh, hi=mix(trim, WHITE, 0.65), w=w)
+    c.fill(poly([(-26, 0), (-15, -4), (6, -4), (10, 0), (6, 4), (-15, 4)]), stripe)
+
+
+def _reticle_ring(c: Canvas, rx: float = 26, ry: float = 40) -> None:
+    for deg in (45, 135, 225, 315):
+        a = math.radians(deg)
+        ca, sa = math.cos(a), math.sin(a)
+        p = poly([(rx * 0.62 * ca, ry * 0.62 * sa), (rx * 1.24 * ca, ry * 1.24 * sa)], False)
+        c.line(p, INK, 9.2)
+        c.line(p, CYAN, 4.2)
+    c.line(ell(0, 0, rx, ry), INK, 13.8)
+    c.line(ell(0, 0, rx, ry), CYAN, 7.6)
+    c.line(ell(0, 0, rx, ry), "#c4f7ff", 2.4)
+    c.line(ell(0, 0, rx * 0.54, ry * 0.54), INK, 6.8)
+    c.line(ell(0, 0, rx * 0.54, ry * 0.54), "#9ef3ff", 2.8)
+
+
+def tag(c: Canvas) -> None:
+    with c.at(64, 64, -38):
+        with c.at(8, 0):
+            _reticle_ring(c, 24, 38)
+        speed(c, [(-61, -18, -42, -18), (-61, 18, -42, 18)], 4.8)
+        for y, x0, x1 in ((-8, -56, -40), (0, -64, -44), (8, -56, -40)):
+            p = poly([(x0, y), (x1, y)], False)
+            c.line(p, INK, 7.6)
+            c.line(p, WHITE, 3.0)
+        with c.at(4, 0, 0, 1.04):
+            speed_dart(c)
+        with c.clip(rr(-68, -64, 76, 128)):
+            with c.at(8, 0):
+                _reticle_ring(c, 24, 38)
+        spark(c, 46, -24, 9.5, WHITE)
+        spark(c, 52, 20, 8.5, YELLOW)
+
+
+def _ring_shard(c: Canvas, a0: float, a1: float, rx: float, ry: float, thick: float, off: Pt = (0, 0), w: float = 3.2) -> None:
+    steps = 6
+    outer: list[Pt] = []
+    inner: list[Pt] = []
+    for i in range(steps + 1):
+        a = math.radians(a0 + (a1 - a0) * i / steps)
+        ca, sa = math.cos(a), math.sin(a)
+        outer.append((off[0] + (rx + thick / 2) * ca, off[1] + (ry + thick / 2) * sa))
+        inner.append((off[0] + (rx - thick / 2) * ca, off[1] + (ry - thick / 2) * sa))
+    c.shape(poly(outer + list(reversed(inner))), CYAN, "#1483b5", hi="#c4f7ff", w=w, d=(2.4, 2.6))
+
+
+def afterburn(c: Canvas) -> None:
+    burst(c, ORANGE, RED, 13)
+    with c.at(62, 65, -38):
+        _ring_shard(c, -62, -12, 34, 46, 9.5, (6, -5))
+        _ring_shard(c, 12, 64, 34, 46, 9.5, (6, 5))
+    with c.at(48, 41, -55, 0.72):
+        speed_dart(c, CYAN, "#1483b5", YELLOW, "#f59a1b", WHITE, 3.2)
+    with c.at(82, 80, -21, 0.72):
+        speed_dart(c, YELLOW, "#f59a1b", BLUE, DBLUE, WHITE, 3.2)
+    with c.at(68, 59, -38, 0.98):
+        speed_dart(c, BLUE, DBLUE, YELLOW, "#f59a1b", "#9ef3ff", 3.4)
+    with c.at(62, 65, -38):
+        _ring_shard(c, 114, 168, 34, 46, 9.5, (-6, 6))
+        _ring_shard(c, 192, 246, 34, 46, 9.5, (-6, -6))
+    spark(c, 22, 48, 10.5, WHITE)
+    spark(c, 108, 50, 10.5, YELLOW)
+    spark(c, 46, 108, 9, WHITE)
+    spark(c, 92, 18, 9, YELLOW)
+
+
 # -- passives ---------------------------------------------------------------------
 def muscle(c: Canvas) -> None:
     c.shape(poly([(74, 26), (90, 6), (98, 10), (84, 30)]), CYAN)
@@ -883,6 +957,35 @@ def ult_granite(c: Canvas) -> None:
         fist(c, "#b8b2c8", GOLD, "#fff0a8")
     rock(c, 17, 66, 9, rot=15)
     rock(c, 112, 64, 10, rot=-20)
+
+
+def _chevron(c: Canvas, x: float, y: float, rot: float, s: float = 1.0, col: str = WHITE) -> None:
+    with c.at(x, y, rot, s):
+        c.shape(poly([(-7, -10), (2, -10), (11, 0), (2, 10), (-7, 10), (2, 0)]), col, w=3.0, d=(0, 0))
+
+
+def ult_speedline(c: Canvas) -> None:
+    blast(c, BLUE, DBLUE, YELLOW, "#ffb01e")
+    with c.at(64, 64, -9):
+        c.shape(rr(-32, -43, 64, 86, 2), PAPER, "#e0cba0", w=3.6)
+        c.shape(rr(-26, -37, 52, 27, 1), "#dff3fc", "#b8e1f5", w=2.4, d=(0, 0))
+        c.shape(rr(-26, -5, 24, 42, 1), "#fff6db", "#f0dfad", w=2.4, d=(0, 0))
+        c.shape(rr(2, -5, 24, 42, 1), "#dff3fc", "#b8e1f5", w=2.4, d=(0, 0))
+    zig = poly([(14, 100), (96, 80), (30, 48), (98, 25)], False)
+    c.line(zig, INK, 21)
+    c.line(zig, CYAN, 14)
+    c.line(zig, YELLOW, 7.2)
+    c.line(zig, WHITE, 2.8)
+    with c.at(100, 24, -19):
+        c.shape(poly([(-8, -16), (22, 0), (-8, 16), (-1, 0)]), CYAN, "#1483b5", hi="#c4f7ff", w=3.6, d=(2, 2))
+        c.fill(poly([(-2, -7), (14, 0), (-2, 7), (2, 0)]), YELLOW)
+        c.fill(poly([(1, -3), (10, 0), (1, 3)]), WHITE)
+    _chevron(c, 55, 90, -14, 0.92, WHITE)
+    _chevron(c, 66, 36, -19, 0.92, WHITE)
+    c.shape(star(63, 64, 8, 21, 11.5, 12), YELLOW, "#f59a1b", w=3.2, d=(1.6, 1.6))
+    c.fill(star(63, 64, 8, 11.5, 6, 12), WHITE)
+    spark(c, 104, 82, 10, WHITE)
+    spark(c, 22, 45, 10, WHITE)
 
 
 def civilian(c: Canvas) -> None:

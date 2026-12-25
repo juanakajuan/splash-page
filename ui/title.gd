@@ -61,14 +61,15 @@ func _open(base: Color, ink: Color, back: Callable = _back) -> VBoxContainer:
 func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 	var v := _open(Color("8fd6ea"), Defs.CYAN)
 	v.add_child(Look.label("WHO'S ON THE COVER?", 66, Defs.PAPER, true, 16))
-	var r := Look.row(26)
+	var compact := Defs.heroes.size() > 4
+	var r := Look.row(16 if compact else 26)
 	var first: CoverCard = null
 	for id: StringName in Defs.heroes:
 		var def := Defs.heroes[id]
 		var open: bool = Save.unlocked.get(id, false)
 		var c := CoverCard.new()
-		c.custom_minimum_size = Vector2(340, 590)
-		c.art_part = 0.6
+		c.custom_minimum_size = Vector2(292, 580) if compact else Vector2(340, 590)
+		c.art_part = 0.57 if compact else 0.6
 		c.masthead = "FEATURING" if open else "COMING SOON"
 		c.title = def.title if open else "???"
 		c.blurb = def.tagline + "\n" + def.trait_text if open else "To unlock: " + def.unlock_text
@@ -87,7 +88,7 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 				first = c
 		var stack := Look.column(24)
 		stack.add_child(c)
-		var watch := Look.button("Watch ultimate" if open else "???", show_ultimate.bind(id), 300)
+		var watch := Look.button("Watch ultimate" if open else "???", show_ultimate.bind(id), 260 if compact else 300)
 		watch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		watch.disabled = not open
 		if open:

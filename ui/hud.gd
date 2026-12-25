@@ -130,15 +130,15 @@ func _offer_card(o: Draft.Offer) -> CoverCard:
 		if c.badge != null:
 			c.badge_tip = Tooltips.for_pair_badge(o)
 	elif o.kind == Draft.Kind.GEAR:
-		var power := Defs.power_for_gear(o.id)
+		var power := Defs.power_for_gear(o.id, _run.hero.powers)
 		if power != null:
 			var has_pair := _run.hero.powers.has(power.id)
 			c.footnote = "Evolves " + power.title
 			c.footnote_icon = Defs.icon(power.id)
 			c.badge = Defs.icon(power.id) if has_pair else null
-			c.footer_tip = Tooltips.for_pair_footer(o, has_pair)
+			c.footer_tip = Tooltips.for_pair_footer(o, has_pair, _run.hero.powers)
 			if c.badge != null:
-				c.badge_tip = Tooltips.for_pair_badge(o)
+				c.badge_tip = Tooltips.for_pair_badge(o, _run.hero.powers)
 	return c
 
 
@@ -304,9 +304,9 @@ func show_results(pay: int, news: Array[String]) -> void:
 		kit.add_child(pic)
 	for id: StringName in hero.gear:
 		var pic := Look.picture(id, 48)
-		var power := Defs.power_for_gear(id)
+		var power := Defs.power_for_gear(id, hero.powers)
 		var has_pair := power != null and hero.powers.has(power.id)
-		Tooltips.attach(pic, Tooltips.for_gear(id, hero.gear[id], has_pair))
+		Tooltips.attach(pic, Tooltips.for_gear(id, hero.gear[id], has_pair, true, hero.powers))
 		kit.add_child(pic)
 	v.add_child(kit)
 	v.add_child(Look.royalties("+%d ROYALTIES" % pay, 46, Defs.ORANGE.darkened(0.12)))

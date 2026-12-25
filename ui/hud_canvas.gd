@@ -8,6 +8,7 @@ const FACES: Dictionary[StringName, Rect2] = {
 	&"ampere": Rect2(610, 280, 900, 900),
 	&"moth": Rect2(700, 380, 760, 760),
 	&"granite": Rect2(560, 250, 800, 800),
+	&"speedline": Rect2(690, 290, 760, 760),
 }
 
 enum TipKind { HERO, REVIVE, KILLS, COINS, PLATE, POWER, GEAR, PIN, ULT, LEAP }
@@ -96,9 +97,9 @@ func _tip_for(spot: Hotspot) -> Tooltips.Tip:
 		TipKind.GEAR:
 			if not h.gear.has(spot.id):
 				return null
-			var power := Defs.power_for_gear(spot.id)
+			var power := Defs.power_for_gear(spot.id, h.powers)
 			var has_pair := power != null and h.powers.has(power.id)
-			return Tooltips.for_gear(spot.id, h.gear[spot.id], has_pair)
+			return Tooltips.for_gear(spot.id, h.gear[spot.id], has_pair, true, h.powers)
 		TipKind.PIN:
 			if not h.pins.has(spot.pin_kind):
 				return null
@@ -334,11 +335,15 @@ func _abilities() -> void:
 	var ult_r := r + 3.0
 	_hotspots.append(Hotspot.new(Rect2(at - Vector2(ult_r, ult_r), Vector2(ult_r, ult_r) * 2.0), TipKind.ULT, &"", true))
 	var leap_at := at + Vector2(-112, 16)
-	var wait := clampf(run.hero.leap_wait / Hero.LEAP_COOLDOWN, 0.0, 1.0)
+	var wait := clampf(run.hero.leap_wait / maxf(run.hero.def.dash_cooldown, 0.1), 0.0, 1.0)
 	draw_circle(leap_at + Vector2(3, 4), 36, Defs.INK)
-	draw_circle(leap_at, 35, Defs.INK)
-	draw_circle(leap_at, 32, Defs.CYAN if wait <= 0.0 else Color("3a3450"))
+	draw_circle(leap_at, 36, Defs.INK)
+	if run.hero.dash_chain > 0:
+		draw_circle(leap_at, 34, Defs.YELLOW)
+	draw_circle(leap_at, 31 if run.hero.dash_chain > 0 else 32, Defs.CYAN if wait <= 0.0 else Color("3a3450"))
 	draw_texture_rect(Defs.icon(&"leap"), Rect2(leap_at - Vector2(23, 23), Vector2(46, 46)), false, Color(1, 1, 1, 1.0 - wait * 0.7))
+	if run.hero.dash_chain > 0:
+		_text(Look.TITLE, leap_at + Vector2(-40, -42), "x%d" % run.hero.dash_chain, 24, Defs.YELLOW, HORIZONTAL_ALIGNMENT_CENTER, 80, 7)
 	_text(Look.TITLE, leap_at + Vector2(-50, 54), Settings.key_name(&"leap").to_upper(), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100)
 	_hotspots.append(Hotspot.new(Rect2(leap_at - Vector2(35.0, 35.0), Vector2(70.0, 70.0)), TipKind.LEAP, &"", true))
 

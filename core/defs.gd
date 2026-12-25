@@ -85,6 +85,13 @@ class HeroDef:
 	var flies := false
 	## Animation frames per second when moving and when still.
 	var frame_rate := Vector2(13.0, 8.0)
+	var dash_speed := 23.0
+	var dash_time := 0.32
+	var dash_cooldown := 2.4
+	var dash_aims := false
+	var dash_resets_on_mark := false
+	var dash_slice_width := 0.0
+	var ult_duration := 4.2
 
 	func ult_icon() -> StringName:
 		return StringName("ult_" + id)
@@ -183,12 +190,16 @@ static func xp_for_level(level: int) -> int:
 	return roundi(4.0 + level * 6.0 + pow(level, 2.15))
 
 
-static func power_for_gear(gear_id: StringName) -> PowerDef:
+static func power_for_gear(gear_id: StringName, owned: Dictionary[StringName, int] = {}) -> PowerDef:
+	var fallback: PowerDef = null
 	for id: StringName in powers:
 		var def := powers[id]
 		if def.pair == gear_id:
-			return def
-	return null
+			if owned.has(id):
+				return def
+			if fallback == null:
+				fallback = def
+	return fallback
 
 
 static func _s(damage: float, cooldown: float, count: int, area: float, duration: float, speed: float, pierce: int) -> PowerStats:
@@ -251,6 +262,11 @@ static func _powers() -> Dictionary[StringName, PowerDef]:
 			[_s(11, 0.85, 1, 0.7, 2.0, 18, 0), _s(14, 0.75, 1, 0.7, 2.0, 18, 1), _s(16, 0.8, 2, 0.75, 2.0, 19, 1),
 			_s(21, 0.68, 2, 0.8, 2.0, 20, 2), _s(24, 0.66, 3, 0.85, 2.0, 21, 2), _s(34, 0.55, 4, 1.0, 2.2, 23, 4)],
 			["Quicker, and stars pierce.", "A second sidekick joins.", "Stars hit much harder.", "A third sidekick joins."]),
+		_power(&"tag", "Speed Tags", "Flings speed-darts where you aim. Marked villains burst when you leap through them.", &"cape",
+			&"afterburn", "Afterburn", "Blazing fans of darts that mark crowds and trigger chain blasts.",
+			[_s(11, 1.25, 1, 2.4, 5.0, 14.0, 0), _s(15, 1.15, 1, 2.8, 5.0, 14.5, 0), _s(19, 1.05, 2, 3.0, 5.0, 15.0, 0),
+			_s(23, 0.95, 2, 3.4, 5.0, 15.5, 0), _s(28, 0.85, 3, 3.8, 5.0, 16.0, 0), _s(38, 0.65, 5, 4.6, 6.0, 17.0, 0)],
+			["Bigger marking splash.", "Throws two speed-darts.", "Hits harder and marks wider.", "Throws three speed-darts."]),
 	]
 	var out: Dictionary[StringName, PowerDef] = {}
 	for d: PowerDef in list:
@@ -309,10 +325,24 @@ static func _heroes() -> Dictionary[StringName, HeroDef]:
 		"GET OFF MY STREET!", "Three quakes, each wider than the last. Any survivors are stunned.", "+50 health, +2 armour, -10% move speed",
 		"Beat Professor Primate.", YELLOW,
 		{Stat.MAX_HP: 50.0, Stat.ARMOR: 2.0, Stat.SPEED: -0.10} as Dictionary[Stat, float])
+	add.call(&"speedline", "Speedline", "Faster than wet ink. Draws his own motion lines.", &"tag",
+		"HYPER-BLITZ!", "Time slows while Speedline zig-zags through the whole crowd, marking every villain before a simultaneous sonic-boom detonation.",
+		"+18% speed, -15 health. Aimed leap resets on Marks.",
+		"Beat The Tin Tyrant.", BLUE,
+		{Stat.SPEED: 0.18, Stat.MAX_HP: -15.0} as Dictionary[Stat, float])
 	out[&"halftone"].flies = true
 	out[&"halftone"].frame_rate = Vector2(11.0, 8.0)
+	out[&"halftone"].ult_duration = 0.1
 	out[&"moth"].flies = true
 	out[&"moth"].frame_rate = Vector2(18.0, 14.0)
+	out[&"speedline"].dash_speed = 34.0
+	out[&"speedline"].dash_time = 0.21
+	out[&"speedline"].dash_cooldown = 1.7
+	out[&"speedline"].dash_aims = true
+	out[&"speedline"].dash_resets_on_mark = true
+	out[&"speedline"].dash_slice_width = 1.6
+	out[&"speedline"].ult_duration = 3.2
+	out[&"speedline"].frame_rate = Vector2(17.0, 9.0)
 	return out
 
 

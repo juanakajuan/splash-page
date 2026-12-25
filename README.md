@@ -54,6 +54,9 @@ godot --headless --audio-driver Dummy res://tests/drops.tscn -- --bot
 # Moves a fake mouse and gamepad about and checks that the hero faces where they point
 godot --headless --audio-driver Dummy --path . res://tests/aim.tscn
 
+# Verifies Speedline's Speed Tags mark, dash-reset loop, whiff cooldown, and Hyper-Blitz ultimate
+godot --headless --audio-driver Dummy --path . res://tests/speedline.tscn
+
 # Options: defaults, saving, key changes. Uses a throwaway save folder
 tests/settings.sh
 
@@ -67,7 +70,7 @@ tests/record_ults.sh ampere
 godot --headless --audio-driver Dummy --path . res://run/run.tscn -- --bot --speed=14 --hero=halftone --printing=1
 ```
 
-Heroes: `halftone`, `ampere`, `moth`, `granite`. Printing 1 to 5 sets the difficulty. Add `--no-aim` for a bot that
+Heroes: `halftone`, `ampere`, `moth`, `granite`, `speedline`. Printing 1 to 5 sets the difficulty. Add `--no-aim` for a bot that
 never uses the mouse and only faces where it walks. It should do clearly worse than the one that aims.
 
 Fonts: Bangers and Splash Body (Boogaloo with evened-out letter spacing, built by `tools/fonts/body.py`), both under the SIL Open Font License (see `assets/fonts`). The civilian's shout is remixed from ["HELP HELP ME."](https://freesound.org/people/Legnalegna55/sounds/539276/) by Legnalegna55, CC0. Everything else was generated for this project.

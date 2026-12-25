@@ -89,14 +89,14 @@ def head_ampere(M, t=0.0, hi=False):
     for p in out: p.xf(M)
     return out
 
-def crackle(c, r, f, group, cols=("c:white", "f:yellow")):
+def crackle(c, r, f, group, cols=("f:spark", "f:yellow")):
     """Star-shaped spark burst of thin bolts radiating from a point; jumps every frame."""
     g = np.random.default_rng(int(f * 8) % 8 * 7 + 3); out = []
     for i in range(5):
         a = TAU * (i + g.random() * .7) / 5; d = np.array([math.cos(a), g.uniform(-.4, .4), math.sin(a)]); L = r * g.uniform(1.4, 2.3)
         q = np.array([-d[2], 0, d[0]]); pts = [c + d * r * .8, c + d * L * .72 + q * r * .30, c + d * L * .78 - q * r * .22, c + d * L * 1.25]
         Q = np.array([np.asarray(pts[j]) * (1 - e) + np.asarray(pts[j + 1]) * e for j in range(3) for e in (0.02, .98)])
-        out.append(tube(Q, [(0, r * .30), (.5, r * .25), (1, .004)], "f:yellow" if i % 2 else "f:spark", nu=8, group=group))
+        out.append(tube(Q, [(0, r * .30), (.5, r * .25), (1, .004)], cols[i % len(cols)], nu=8, group=group))
     return out
 
 def ampere(clip, t, view, hi=False, pose=None):
@@ -412,4 +412,184 @@ def civilian(clip, t, view, hi=False, pose=None):
     Q = spline_path([(-.13, -.06, .56), (-.10, .10, .53), (0, .15, .50), (.10, .10, .53), (.13, -.06, .56)], 20); out.append(tube(Q, .042, "c:cream", nu=12, group="scarf").xf(r.chest0))
     return out
 
-CHARS = {"ampere": ampere, "moth": moth, "granite": granite, "sidekick": sidekick, "civilian": civilian}
+SP_CHEV1 = np.array([(-.210, .518), (0, .358), (.210, .518), (.182, .440), (0, .292), (-.182, .440)])
+SP_CHEV2 = np.array([(-.145, .352), (0, .245), (.145, .352), (.125, .298), (0, .198), (-.125, .298)])
+
+@mat("sp_torso", "blue")
+def _(P):
+    x, z = P.x, P.z; f = P.y > 0; ax = np.abs(x)
+    edge = np.interp(z, [0, .18, .36, .50], [.132, .128, .168, .195])
+    side = (ax > edge) & (z > .120) & (z < .465)
+    P.fill(side, "white"); P.ink((np.abs(ax - edge) < P.lw * .55) & (z > .120) & (z < .465))
+    P.ink((ax > edge) & (np.abs(z - .465) < P.lw * .55))
+    bk = (~f) & (ax < .042 + .075 * np.clip((z - .14) / .42, 0, 1)) & (z > .12) & (z < .57)
+    P.fill(bk, "white"); P.ink((~f) & (np.abs(ax - (.042 + .075 * np.clip((z - .14) / .42, 0, 1))) < P.lw * .5) & (z > .12) & (z < .57))
+    for chev in (SP_CHEV1, SP_CHEV2):
+        d = np.where(f, poly(x, z, chev), 1.0)
+        P.fill(d < 0, "white"); P.ink(np.abs(d) < P.lw * .65)
+    P.fill(z > .580, "yellow"); P.ink(np.abs(z - .580) < P.lw * .6)
+    P.fill(z < .122, "gold"); P.ink(np.abs(z - .122) < P.lw * .6)
+    P.fill(z < .052, "blue"); P.ink(np.abs(z - .052) < P.lw * .6)
+    for k in (-1, 1):
+        P.ink(f & (np.abs(x - k * .096) < P.lw * .45) & (z > .056) & (z < .118))
+    bk_pts = [(-.052, .112), (.052, .112), (.065, .087), (.052, .062), (-.052, .062), (-.065, .087)]
+    db = np.where(f, poly(x, z, bk_pts), 1.0); P.fill(db < 0, "white"); P.ink(np.abs(db) < P.lw * .65)
+    bk_in = [(-.030, .102), (.030, .102), (.038, .087), (.030, .072), (-.030, .072), (-.038, .087)]
+    dc = np.where(f, poly(x, z, bk_in), 1.0); P.fill(dc < 0, "cyan", True); P.ink(np.abs(dc) < P.lw * .45)
+
+@mat("sp_limb", "blue")
+def _(P):
+    q = np.abs(np.abs(P.x) - 1.57)
+    P.fill(q < .38, "white"); P.ink(np.abs(q - .38) < P.lw * 3.6)
+
+@mat("sp_glove", "gold")
+def _(P):
+    cut = .665 + .035 * np.cos(P.x)
+    P.fill(P.y < cut, "white"); P.ink(np.abs(P.y - cut) < P.lw * 1.4)
+
+@mat("sp_boot", "gold")
+def _(P):
+    cut = .585 + .035 * np.cos(P.x)
+    P.fill(P.y < cut, "white"); P.ink(np.abs(P.y - cut) < P.lw * 1.4)
+
+@mat("sp_scarf", "white", shade=-.25, vis=False, light=9)
+def _(P):
+    u, v = P.x, P.y; au = np.abs(u)
+    k = 1.0 if P.lw > .019 else .62
+    fr = np.clip(.10 + .30 * v ** 1.15, 0, .40)
+    P.fill(dots(u * .32, v * 1.20, .095 * k, fr) & (v > .16) & (v < .78), "cyan")
+    sl = (np.abs(au - .66) < .09) & (v > .06) & (v < .78)
+    P.fill(sl, "cyan"); P.ink((np.abs(np.abs(au - .66) - .09) < P.lw * .45) & (v > .06) & (v < .78))
+    P.fill((v > .765) & (v < .805), "yellow"); P.ink((np.abs(v - .765) < P.lw * .45) | (np.abs(v - .805) < P.lw * .45))
+    P.fill(v > .845, "yellow"); P.ink(np.abs(v - .845) < P.lw * .5)
+
+@mat("sp_visor", "cyan", shade=-9, vis=False, light=9)
+def _(P):
+    u, v = P.x, P.y; au = np.abs(u)
+    P.fill(v > .64, "sky", True)
+    s1 = np.abs(u + .34 - .62 * (v - .5)) < .11
+    s2 = np.abs(u - .24 - .62 * (v - .5)) < .055
+    P.fill(s1 | s2, "white", True)
+    rim = (v < .17) | (v > .83) | (au > .89)
+    P.fill(rim, "white", True)
+    P.ink(((np.abs(v - .17) < .042) | (np.abs(v - .83) < .042)) & (au <= .89))
+    P.ink((np.abs(au - .89) < .032) & (v >= .17) & (v <= .83))
+
+@mat("sp_crest", "yellow", shade=-.12, light=.88)
+def _(P):
+    P.fill(P.x < -.55, "white"); P.ink(np.abs(P.x + .55) < .09)
+
+@mat("sp_head", "skin", shade=-.06, vis=False)
+def _(P):
+    x, y, z = P.x, P.y, P.z; f = y > 0; ax = np.abs(x)
+    dj = ell(x, z, 0, -.125, .096, .126)
+    open_face = f & (dj < 0)
+    cowl = ~open_face
+    P.fill(cowl, "blue")
+    P.fill(cowl & (ax < .040), "white")
+    P.fill(cowl & (ax < .027), "yellow")
+    P.ink(cowl & ((np.abs(ax - .027) < P.lw * .45) | (np.abs(ax - .040) < P.lw * .45)))
+    P.ink(f & (np.abs(dj) < P.lw * .6))
+    grin(P, f, .010, -.092, .052, .034, skew=.42, curl=.50, lines=0)
+    line(P, f, [(-.028, -.145), (.002, -.152), (.032, -.144)], .9)
+    line(P, f, [(0, -.170), (.002, -.190)], 1.0)
+    for k in (-1, 1): line(P, f, [(k * .054, -.046), (k * .076, -.080), (k * .078, -.106)], .75)
+
+def head_speedline(M, t=0.0, hi=False):
+    out = []
+    h = loft([(-.210, .058, .082, .02, 0, .020, 2.5), (-.180, .092, .106, .048, 0, .016, 2.7), (-.105, .118, .106, .095, 0, .010, 2.5),
+              (-.015, .128, .110, .128, 0, .004, 2.3), (.070, .132, .112, .142, 0, 0, 2.2), (.140, .122, .100, .138, 0, -.004, 2.1), (.192, .080, .062, .095, 0, -.010)],
+             "sp_head", nu=52, sub=5, group="head")
+    h.bump((0, .110, -.180), (.045, .05, .04), (0, .022, -.005))
+    out.append(h)
+    nose = loft([(-.034, .018, .018, .016, 0, .024, 2), (-.016, .024, .028, .018, 0, .024, 2.1), (.012, .016, .016, .016, 0, .016), (.038, .012, .006, .012, 0, .01)],
+                "c:skin", nu=14, sub=3, group="nose")
+    out.append(nose.xf(T(0, .098, -.004)))
+    aero = tube(spline_path([(0, -.03, .115), (0, -.12, .110), (0, -.215, .085)], 14), [(0, .118), (.45, .092), (1, .026)], "c:blue", nu=24, group="helmet_tail", asp=.88, cap0=.25, cap1=.4)
+    out.append(aero)
+    Q = spline_path([(0, .112, .125), (0, .055, .195), (0, -.060, .218), (0, -.185, .192), (0, -.255, .130)], 24)
+    out.append(ribbon(Q, [(0, .016), (.15, .034), (.55, .042), (.88, .030), (1, .008)], .028, "sp_crest", side=(0, .18, 1), group="crest"))
+    def vfn(u, v):
+        ang = u * 1.24
+        rx, ry = .138, .124
+        zc = .038 + .026 * np.abs(u) ** 1.3 - .016 * np.exp(-(u * 3.5) ** 2)
+        vh = .044 + .010 * (1 - np.abs(u) ** 1.5)
+        x = rx * np.sin(ang)
+        y = ry * np.cos(ang) + .018 * (1 - np.abs(u) ** 1.4)
+        z = zc + (v - .5) * 2 * vh
+        return x, y, z
+    out.append(sheet(vfn, "sp_visor", 41, 15, group="visor", outer=(0, 1, 0)))
+    for k in (-1, 1):
+        out.append(ball((k * .132, -.010, .028), (.024, .042, .042), "c:white", group=f"earpod{k}", nu=16, nv=10))
+        out.append(ball((k * .146, -.010, .028), (.012, .024, .024), "c:yellow", group=f"earcore{k}", nu=12, nv=8))
+    for p in out: p.xf(M)
+    return out
+
+def heel_fin(M, k=1, group="fin"):
+    Q = spline_path([(k * .058, -.035, -.015), (k * .078, -.105, .018), (k * .088, -.165, .052)], 12)
+    f1 = ribbon(Q, [(0, .030), (.5, .038), (1, .006)], .014, "c:cyan", side=(0, .25, 1), group=group).xf(M)
+    Q2 = spline_path([(k * .058, -.035, .006), (k * .076, -.095, .034), (k * .085, -.148, .062)], 10)
+    f2 = ribbon(Q2, [(0, .014), (.5, .016), (1, .004)], .010, "c:white", side=(0, .25, 1), group=group + "t").xf(M)
+    return [f1, f2]
+
+def speedline(clip, t, view, hi=False, pose=None):
+    if clip == "dash" and not pose:
+        q = surge(t); P = Pose(t=t, wind=1.05); P.lean = 66 * q; P.root = (0, -.12 * q, .07 * q)
+        P.head = (-14 * view.side, 10 + 14 * q, 0)
+        P.arm = {
+            1: dict(to=(.22 - .06 * q, .18 - .04 * q, .64 + .52 * q), pole=(1, -.3, -.2), local=True),
+            -1: dict(to=(-.30, -.08 * q, .48 - .46 * q), pole=(-1, -.6, -.1), local=True),
+        }
+        P.foot = {1: (.44 * q, .34 * q, -12 * q), -1: (-.82 * q, .46 * q, -86 * q)}
+    elif pose:
+        P = pose
+    elif clip == "walk":
+        P = walk(t, stride=.38, lift=.23, bob=.055, lean=16, swing=52, elbow=86, abduct=15, twist=15, head=(-16 * view.side, 14, 0), wind=.84)
+    else:
+        P = idle(t, arm=(24, 24, 100, 14), splay=.10, breathe=.026, wind=.38, head=(-16 * view.side, 10, 0))
+        b = sin(t)
+        P.lean = 8 + 1.5 * b
+        P.arm[1] = (36 - 3 * b, 22 + 2 * b, 106 + 3 * b, 16)
+        P.arm[-1] = (10 - 2 * b, 26 + 2 * b, 94 + 3 * b, 12)
+    r = Rig(P, hip=1.02, hw=.108, torso=.64, sw=.265, up=.30, fore=.28, ah=.09, neck=.24)
+    out = []
+    tor = loft([(-.12, .120, .105, .120, 0, 0, 2.2), (-.03, .148, .112, .126, 0, 0, 2.2), (.06, .150, .112, .118, 0, 0, 2.2),
+                (.18, .156, .112, .110, 0, 0, 2.3), (.34, .196, .134, .122, 0, 0, 2.3), (.48, .236, .150, .138, 0, 0, 2.4),
+                (.57, .230, .122, .126), (.63, .128, .086, .098), (.70, .064, .064, .066, 0, .01), (.79, .060, .060, .062, 0, .02)],
+               "sp_torso", nu=52, sub=6, group="torso")
+    for k in (-1, 1): tor.bump((k * .100, .148, .445), (.088, .072, .065), (0, .026, 0))
+    blend_xf(tor, r.pelvis, r.chest0, .0, .2); out.append(tor)
+    out += head_speedline(r.head @ S(1.22), t, hi)
+    collar = spline_path([(-.105, -.055, .635), (-.088, .085, .610), (0, .115, .592), (.088, .085, .610), (.105, -.055, .635), (0, -.095, .632), (-.105, -.055, .635)], 26)
+    out.append(tube(collar, .036, "c:white", nu=12, group="collar").xf(r.chest0))
+    is_dash = clip == "dash" and not pose
+    scarf_L = 1.12 if not is_dash else 1.05
+    scarf_drop = 0.22 if is_dash else (0.55 if clip == "walk" else 0.85)
+    scarf_hem = lambda u: 0.08 * np.abs(u)
+    if pose:
+        sc = cape(r, 1.15, .13, .22, "sp_scarf", group="scarf", top=.63, back=.11, wind=P.wind, t=t, folds=1.5, amp=.035, hem=scarf_hem, drop=.28, nu=41, nv=33, curl=.15, twist=-.35)
+        vv = sc.C[:, 1]; uu = sc.C[:, 0]
+        sc.V[:, 0] += .64 * vv ** 1.05 + .05 * np.sin(vv * math.pi * 1.4)
+        sc.V[:, 1] += .36 * vv ** 1.15 - .14 * uu * vv
+        sc.V[:, 2] += .32 * vv ** .85 + .10 * np.sin(vv * math.pi * 1.6) + .12 * uu * np.clip(vv * 1.5, 0, 1)
+        out.append(sc)
+    else:
+        out.append(cape(r, scarf_L, .12, .22, "sp_scarf", group="scarf", top=.63, back=.11, wind=P.wind, t=t, folds=1.5, amp=.045, hem=scarf_hem, drop=scarf_drop, nu=37, nv=29, curl=.18, twist=view.mix(.35, 0) * view.side * (0.25 if is_dash else 1.0)))
+    for k in (-1, 1):
+        Q = r.arm_path(k)
+        out.append(limb(Q, [(0, .074), (.12, .096), (.32, .078), (.48, .064), (.62, .076), (1, .052)], "sp_limb", f"arm{k}", 0, .72, nu=24))
+        out.append(limb(Q, [(.59, .096), (.67, .092), (.9, .064), (1, .062)], "sp_glove", f"cuff{k}", .59, 1, nu=22, cap0=.15))
+        H = r.hand(k); out += fist(H, .095, "c:gold", f"fist{k}", k=k, detail=True)
+        Q = r.leg_path(k)
+        out.append(limb(Q, [(0, .110), (.16, .116), (.42, .088), (.52, .074), (.64, .088), (1, .054)], "sp_limb", f"leg{k}", 0, .75, nu=26))
+        out.append(limb(Q, [(.51, .106), (.58, .108), (.68, .100), (.9, .066), (1, .070)], "sp_boot", f"boot{k}", .51, 1, nu=24, cap0=.15))
+        out += boot(r.footM[k], "c:gold", L=.32, W=.078, ah=.09, H=.080, group=f"foot{k}")
+        out += heel_fin(r.footM[k], k=k, group=f"fin{k}")
+        if is_dash:
+            out += crackle(r.ank[k], .10, t + .35 * (k > 0), f"heel{k}", cols=("f:cyan", "f:yellow"))
+    if is_dash:
+        out += crackle(at(r.hand(1), (0, 0, .085)), .14, t + .15, "spark1", cols=("f:cyan", "f:yellow"))
+    return out
+
+
+CHARS = {"ampere": ampere, "moth": moth, "granite": granite, "speedline": speedline, "sidekick": sidekick, "civilian": civilian}

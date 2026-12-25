@@ -5,7 +5,7 @@ extends Node
 const CROWD := 70
 const LEAD_IN := 1.1
 ## How long each clip runs after the button press: the cut-in, the ultimate, and a moment to see what is left.
-const TAIL: Dictionary[StringName, float] = {&"halftone": 2.9, &"ampere": 5.4, &"moth": 5.2, &"granite": 3.9}
+const TAIL: Dictionary[StringName, float] = {&"halftone": 2.9, &"ampere": 5.4, &"moth": 5.2, &"granite": 3.9, &"speedline": 4.4}
 
 
 func _ready() -> void:

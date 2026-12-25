@@ -64,15 +64,15 @@ PROPS: dict[str, Prop] = {
 }
 
 ICONS: list[str] = """
-punch laser bolt disc shield stomp inkbomb sidekick
-knockout redeye thunderhead swarm bulwark tectonic blackflood duo
+punch laser bolt disc shield stomp inkbomb sidekick tag
+knockout redeye thunderhead swarm bulwark tectonic blackflood duo afterburn
 muscle cape armor battery magnifier multiverse healing goggles magnet
 training vitamins spandex coffee sneakers glove reroll sequel agent royalty
 villains monochrome rushed crowd bigpanel doubleink foil crossover
 plate_c plate_m plate_y plate_k
 aftershock live_wire collectors_edition flash_cell fan_mail
 heart ink hotdog longbox skull lock coin leap ult civilian star_full star_empty
-ult_halftone ult_ampere ult_moth ult_granite
+ult_halftone ult_ampere ult_moth ult_granite ult_speedline
 """.split()
 
 WORDS: list[str] = "pow bam zap krak wham thoom biff splat fwoosh crunch kaboom rescued".split()

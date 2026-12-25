@@ -66,14 +66,19 @@ func _drive() -> void:
 			await _click(START)
 			await _see(HERO, "roster")
 			if journey == "cover":
+				for hero_name: String in ["Lady Ampere", "The Night Moth", "Gran Granite", "Speedline"]:
+					if not _button(hero_name):
+						_fail("Hero not unlocked on roster: " + hero_name)
+						return
 				await _click("Watch ultimate")
 				await _see("FULL BLEED!", "preview")
 				await _playback()
 				await _key(KEY_ESCAPE)
 				await _see(HERO, "returned")
-				await _click("Watch ultimate")
-				await _see("FULL BLEED!", "reopened")
-				await _click("Play as " + HERO)
+				await _click_watch_for("Speedline")
+				await _see("HYPER-BLITZ!", "speedline-preview")
+				await _playback()
+				await _click("Play as Speedline")
 			else:
 				await _click(HERO)
 			await tree.scene_changed
@@ -367,6 +372,16 @@ func _see_setting(text: String, value: String, name: String) -> void:
 func _click(text: String) -> void:
 	await tree.process_frame
 	_click_button(_button(text), text)
+
+
+func _click_watch_for(hero_title: String) -> void:
+	await tree.process_frame
+	var card := _button(hero_title)
+	if not card or card.get_parent() == null:
+		_fail("No cover card for " + hero_title)
+		return
+	var watch := card.get_parent().get_child(card.get_index() + 1) as Button
+	_click_button(watch, "Watch ultimate (" + hero_title + ")")
 
 
 func _click_button(button: Button, text: String) -> void:

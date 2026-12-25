@@ -22,6 +22,8 @@ var persist := true
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for id: StringName in Defs.heroes:
+		unlocked[id] = true
 	if OS.get_cmdline_user_args().has("--bot"):
 		persist = false
 		for arg: String in OS.get_cmdline_user_args():

@@ -147,6 +147,13 @@ func random_foes(at: Vector2, reach: float, amount: int) -> Array[Foe]:
 	return near.slice(0, amount)
 
 
+func mark(f: Foe, duration: float = 5.0) -> void:
+	if not f.alive:
+		return
+	f.mark = maxf(f.mark, duration)
+	f.mark_max = maxf(f.mark_max, duration)
+
+
 func hurt(f: Foe, amount: float, knock: Vector2 = Vector2.ZERO, quiet: bool = false) -> void:
 	if not f.alive:
 		return
@@ -222,6 +229,8 @@ func tick(delta: float) -> void:
 		var f := foes[i]
 		f.flash -= delta
 		f.shield_wait -= delta
+		if f.mark > 0.0:
+			f.mark = maxf(f.mark - delta, 0.0)
 		var to := hero - f.pos
 		var dist := to.length()
 		var dir := to / maxf(dist, 0.001)
@@ -372,5 +381,9 @@ func _draw() -> void:
 		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(f.pos.x, 0.035, f.pos.y), 0.0, Vector2(wide, wide * 0.66), Color.BLACK, 0.0)
 		if f.elite or f.brain:
 			_run.fx.draw_shape(Fx.Mode.AURA, Vector3(f.pos.x, 0.05, f.pos.y), 0.0, Vector2(f.radius, f.radius) * 3.4, Defs.RED, 0.0, clampf(f.hp / f.max_hp, 0.0, 1.0) if f.elite else 0.0)
+		if f.mark > 0.0:
+			var mark_colour := Defs.CYAN.lerp(Defs.YELLOW, 0.5 + 0.5 * sin(_run.time * 14.0))
+			var mark_scale := 3.9 if f.elite or f.brain else 3.2
+			_run.fx.draw_shape(Fx.Mode.AURA, Vector3(f.pos.x, 0.055, f.pos.y), 0.0, Vector2(f.radius, f.radius) * mark_scale, mark_colour, 0.0, clampf(f.mark / maxf(f.mark_max, 0.1), 0.0, 1.0))
 	for id: StringName in _batches:
 		_batches[id].finish()

@@ -48,16 +48,16 @@ World scale: 1 unit = 1 m. The camera looks down at about 50 degrees; roughly 40
 
 RGBA atlas, 128 px per metre (one 4K screen pixel or better at play distance), smooth antialiased edges, straight alpha, colour bled under transparent edge pixels
 (no dark or white fringes when mipmapped). 8 columns = 8 looping frames, rows as listed.
-Except for the four playable heroes, the character always faces screen-RIGHT; the game mirrors for left. "front" = 3/4 view moving right and towards the
+Except for the five playable heroes, the character always faces screen-RIGHT; the game mirrors for left. "front" = 3/4 view moving right and towards the
 camera; "back" = 3/4 view moving right and away. Orthographic render pitched 35 degrees down. The ground contact point is
 at pixel (cell/2, cell-32) in every frame. Shading is baked: flat two- or three-tone cel shading, light from the upper
 left, ink outlines about 5 px outside and thinner inside lines. No cast shadow in the image.
 Heroes also get a 6 px white sticker outline outside the ink.
-The four playable heroes turn with the mouse, so their atlas has 24 rows, one view every 15 degrees: row 0 faces the
+The five playable heroes turn with the mouse, so their atlas has 24 rows, one view every 15 degrees: row 0 faces the
 camera, row 6 screen right, row 12 away, row 18 screen left. They are never mirrored. Along each row, 8 columns
 at a time: walk, idle, dash. Captain Halftone and The Night Moth fly, so theirs are hover, dash: upright with legs hanging, whether
 moving or not. The dash (leap) plays once and turns the whole body the way it goes: Halftone flat out behind one fist, the Moth a
-flat glider with wings raked back, Ampere a lunge with arms thrown back, Granite a battering ram behind both fists. The game adds the height above the street.
+flat glider with wings raked back, Ampere a lunge with arms thrown back, Granite a battering ram behind both fists, Speedline a low leaning sprint. The game adds the height above the street.
 
 | name | cell px | rows | subject |
 |---|---|---|---|
@@ -65,6 +65,7 @@ flat glider with wings raked back, Ampere a lunge with arms thrown back, Granite
 | ampere | 384 | same 24 | Lady Ampere: electric hero, cyan and white suit with yellow bolt lines, swept-up lightning-shaped yellow hair, crackling fists |
 | moth | 384 | same 24 | The Night Moth: masked detective in cream and rust, feathery antennae, scalloped moth-wing cape with eyespots, glowing goggles |
 | granite | 384 | same 24 | Gran Granite: tiny old lady made of stone, huge rocky fists, hair bun, cardigan in gold, reading glasses, slippers |
+| speedline | 384 | same 24 | Speedline: blue and yellow speedster with swept visor, winged boots, yellow motion-line trim, speed-dart holsters |
 | goon | 384 | walk front, walk back | hired thug, domino mask, purple striped shirt, flat cap, club |
 | ninja | 320 | 2 | small fast acid-green ninja, trailing scarf, running lean |
 | robot | 384 | 2 | boxy tin henchbot, one orange eye, stompy, ray-gun arm |
@@ -82,7 +83,7 @@ flat glider with wings raked back, Ampere a lunge with arms thrown back, Granite
 ### Portraits: `assets/portraits/<name>.png`
 
 2048x2048 RGBA, transparent background, dramatic three-quarter hero or villain bust-to-thigh pose from the same models,
-same cel shading and ink, for: halftone, ampere, moth, granite, primate, tyrant, editor.
+same cel shading and ink, for: halftone, ampere, moth, granite, speedline, primate, tyrant, editor.
 Plus `cover.png`, 3840x2160, opaque: title-screen key art. Captain Halftone leaping towards the viewer with cape out,
 the other three heroes behind, The Editor looming huge above the skyline, radiating sunburst and Ben-Day dots.
 Leave the left 40 percent calmer for the title and menu. No text in the image.
@@ -120,8 +121,8 @@ bold colour blocking and no fine noise. Materials whose name contains `glow` are
 
 512x512 RGBA, transparent, comic style: bold ink outline, flat cel colours, thin white sticker border, readable at 44 px.
 
-- weapons: punch, laser, bolt, disc, shield, stomp, inkbomb, sidekick
-- evolutions (a grander version of the same thing): knockout, redeye, thunderhead, swarm, bulwark, tectonic, blackflood, duo
+- weapons: punch, laser, bolt, disc, shield, stomp, inkbomb, sidekick, tag
+- evolutions (a grander version of the same thing): knockout, redeye, thunderhead, swarm, bulwark, tectonic, blackflood, duo, afterburn
 - passives: muscle (protein shake), cape, armor (padded tights), battery, magnifier, multiverse (folded map with portals),
   healing (glowing heart cell), goggles
 - pins: aftershock, heart (Second Wind), live_wire
@@ -131,7 +132,7 @@ bold colour blocking and no fine noise. Materials whose name contains `glow` are
 - plates: plate_c, plate_m, plate_y, plate_k (printing plates in their colour)
 - misc: ink, hotdog, longbox, skull, lock, coin, leap, ult, civilian, star_full, star_empty
 - ultimates, one per hero on the same jagged blast as `ult`: ult_halftone (inks bursting off the page), ult_ampere (dead bulb with a
-  bolt in it), ult_moth (street lantern ringed by moth discs), ult_granite (stone fist cracking the street)
+  bolt in it), ult_moth (street lantern ringed by moth discs), ult_granite (stone fist cracking the street), ult_speedline (sonic zig-zag streak)
 
 ### Drops: `assets/drops/scraps.png`
 
