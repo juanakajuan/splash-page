@@ -36,6 +36,9 @@ godot --headless --path . res://tests/compile.tscn
 # Photographs every screen at 4K, off screen (needs gamescope). Add a width, a height or shot names to narrow it down.
 tests/gallery.sh /tmp/gallery
 
+# Records the hero select clips again after an ultimate changes (needs gamescope and ffmpeg)
+tests/record_ults.sh ampere
+
 # A bot plays a full run in about a minute and prints how it went. It never touches your save.
 godot --headless --audio-driver Dummy --path . res://run/run.tscn -- --bot --speed=14 --hero=halftone --printing=1
 ```

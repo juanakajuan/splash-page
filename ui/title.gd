@@ -42,7 +42,8 @@ func _back() -> void:
 	(_main.get_child(0) as Control).grab_focus()
 
 
-func _open(base: Color, ink: Color) -> VBoxContainer:
+## `back` is what Escape does; it should match the screen's own Back button.
+func _open(base: Color, ink: Color, back: Callable = _back) -> VBoxContainer:
 	for c: Node in _page.get_children():
 		_page.remove_child(c)
 		c.queue_free()
@@ -53,12 +54,12 @@ func _open(base: Color, ink: Color) -> VBoxContainer:
 	var v := Look.column(18)
 	Look.centred(_page, v)
 	var esc := EscapeListener.new()
-	esc.action = _back
+	esc.action = back
 	_page.add_child(esc)
 	return v
 
 
-func show_heroes() -> void:
+func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 	var v := _open(Color("8fd6ea"), Defs.CYAN)
 	v.add_child(Look.label("WHO'S ON THE COVER?", 66, Defs.PAPER, true, 16))
 	var r := Look.row(26)
@@ -67,7 +68,7 @@ func show_heroes() -> void:
 		var def := Defs.heroes[id]
 		var open: bool = Save.unlocked.get(id, false)
 		var c := CoverCard.new()
-		c.custom_minimum_size = Vector2(340, 610)
+		c.custom_minimum_size = Vector2(340, 590)
 		c.art_part = 0.62
 		c.masthead = "STARRING" if open else "COMING SOON"
 		c.title = def.title if open else "???"
@@ -79,14 +80,17 @@ func show_heroes() -> void:
 		c.disabled = not open
 		c.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
 		if open:
-			Look.wire(c, func() -> void:
-				Save.hero_id = id
-				Save.seen_intro = true
-				Save.store()
-				get_tree().change_scene_to_file("res://run/run.tscn"))
-			if first == null or id == Save.hero_id:
+			Look.wire(c, _play_as.bind(id))
+			if first == null or id == focus_id:
 				first = c
-		r.add_child(c)
+		var stack := Look.column(24)
+		stack.add_child(c)
+		var watch := Look.button("Watch ultimate" if open else "???", show_ultimate.bind(id), 300)
+		watch.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		watch.disabled = not open
+		watch.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
+		stack.add_child(watch)
+		r.add_child(stack)
 	v.add_child(r)
 	var bottom := Look.row(20)
 	if Save.top_printing > 1:
@@ -103,6 +107,44 @@ func show_heroes() -> void:
 	bottom.add_child(Look.button("Back", _back, 200))
 	v.add_child(bottom)
 	first.grab_focus.call_deferred()
+
+
+func _play_as(id: StringName) -> void:
+	Save.hero_id = id
+	Save.seen_intro = true
+	Save.store()
+	get_tree().change_scene_to_file("res://run/run.tscn")
+
+
+## A looping clip of the hero's ultimate and what it does. tests/record_ults.sh records the clips.
+func show_ultimate(id: StringName) -> void:
+	var def := Defs.heroes[id]
+	var back := show_heroes.bind(id)
+	var v := _open(def.colour.lightened(0.45), def.colour, back)
+	v.add_child(Look.label(def.ult_title, 66, Defs.YELLOW, true, 16))
+	var frame := PanelContainer.new()
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var inner := Look.column(12)
+	var clip := VideoStreamPlayer.new()
+	clip.stream = load("res://assets/clips/%s.ogv" % id) as VideoStream
+	clip.expand = true
+	clip.loop = true
+	clip.autoplay = true
+	clip.bus = &"SFX"
+	clip.custom_minimum_size = Vector2(912, 513)
+	inner.add_child(clip)
+	var words := Look.label(def.ult_blurb, 26, Defs.INK, false)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inner.add_child(words)
+	inner.add_child(Look.label("Beat villains and rescue civilians to charge it, then press SPACE, or X on a gamepad", 24, Defs.BLUE))
+	frame.add_child(inner)
+	v.add_child(frame)
+	var bottom := Look.row(20)
+	var play := Look.button("Play as " + def.title, _play_as.bind(id), 420)
+	bottom.add_child(play)
+	bottom.add_child(Look.button("Back", back, 200))
+	v.add_child(bottom)
+	play.grab_focus.call_deferred()
 
 
 func show_shop(focus_id: StringName = &"training") -> void:

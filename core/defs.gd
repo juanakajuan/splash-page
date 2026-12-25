@@ -271,18 +271,18 @@ static func _heroes() -> Dictionary[StringName, HeroDef]:
 		d.bonus = bonus
 		out[id] = d
 	add.call(&"halftone", "Captain Halftone", "He's ninety percent dots and a hundred percent chin.", &"punch",
-		"FULL BLEED!", "A shockwave that fills the page.", "+10% damage, +1 armour", "", RED,
+		"FULL BLEED!", "One huge shockwave. It hits every villain on screen at once and throws back any that survive.", "+10% damage, +1 armour", "", RED,
 		{Stat.MIGHT: 0.10, Stat.ARMOR: 1.0} as Dictionary[Stat, float])
 	add.call(&"ampere", "Lady Ampere", "Certified electrician. Uncertified everything else.", &"bolt",
-		"BLACKOUT!", "Lightning hammers the panel for four seconds.", "+12% move speed, +10% attack speed, -15 health",
+		"BLACKOUT!", "Lightning hammers random villains around you for four seconds. Each bolt also hits and stuns whoever is standing close.", "+12% move speed, +10% attack speed, -15 health",
 		"Reach page 4.", CYAN,
 		{Stat.SPEED: 0.12, Stat.HASTE: 0.10, Stat.MAX_HP: -15.0} as Dictionary[Stat, float])
 	add.call(&"moth", "The Night Moth", "Drawn to crime. Also to porch lights.", &"disc",
-		"LAMPLIGHT!", "A spiral of discs, and nothing can touch you.", "+15% critical hits, ultimate charges 25% faster",
+		"LAMPLIGHT!", "Sixty moth discs spiral out and cut through everything. Nothing can hurt you for four seconds.", "+15% critical hits, ultimate charges 25% faster",
 		"Rescue 8 civilians.", Color("d98a4a"),
 		{Stat.CRIT: 0.15, Stat.ULT: 0.25} as Dictionary[Stat, float])
 	add.call(&"granite", "Gran Granite", "Four hundred million years old and not in the mood.", &"stomp",
-		"GET OFF MY STREET!", "Three quakes that stun the whole street.", "+50 health, +2 armour, -10% move speed",
+		"GET OFF MY STREET!", "Three quakes, each wider than the last. Any survivors are stunned.", "+50 health, +2 armour, -10% move speed",
 		"Beat Professor Primate.", YELLOW,
 		{Stat.MAX_HP: 50.0, Stat.ARMOR: 2.0, Stat.SPEED: -0.10} as Dictionary[Stat, float])
 	return out

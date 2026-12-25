@@ -53,14 +53,15 @@ func _snap(id: String) -> void:
 
 
 func _menus() -> void:
-	if not _any(["title", "heroes", "shop", "help", "settings"]):
+	if not _any(["title", "heroes", "ultimate", "shop", "help", "settings"]):
 		return
 	var title := (load("res://ui/title.tscn") as PackedScene).instantiate() as Title
 	add_child(title)
 	await _wait(SETTLE)
 	await _snap("title")
 	var screens: Dictionary[String, Callable] = {
-		"heroes": title.show_heroes, "shop": title.show_shop, "help": title.show_help, "settings": title.show_settings,
+		"heroes": title.show_heroes, "ultimate": title.show_ultimate.bind(&"granite"),
+		"shop": title.show_shop, "help": title.show_help, "settings": title.show_settings,
 	}
 	for id: String in screens:
 		if _wanted(id):
