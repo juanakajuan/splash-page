@@ -70,11 +70,13 @@ tests/gallery.sh /tmp/gallery
 # Records the hero select clips again after an ultimate changes (needs gamescope and ffmpeg)
 tests/record_ults.sh ampere
 
-# A bot plays a full run in about a minute and prints how it went. It never touches your save.
-godot --headless --audio-driver Dummy --path . res://run/run.tscn -- --bot --speed=14 --hero=halftone --printing=1
+# A bot plays a full run in about 15 seconds and prints how it went. It never touches your save.
+godot --headless --audio-driver Dummy --path . --fixed-fps 20 res://run/run.tscn -- --bot --hero=halftone --printing=1
 ```
 
 Heroes: `halftone`, `ampere`, `moth`, `granite`. Printing 1 to 5 sets the difficulty. Add `--no-aim` for a bot that
 never uses the mouse and only faces where it walks. It should do clearly worse than the one that aims.
+`--fixed-fps 20` moves the game on by 0.05 seconds a frame, however busy the computer is, and never waits for the clock.
+To watch a bot play, leave out `--headless` and `--fixed-fps`, and add `--speed=3` after `--bot` to hurry it along.
 
 Fonts: Bangers and Splash Body (Boogaloo with evened-out letter spacing, built by `tools/fonts/body.py`), both under the SIL Open Font License (see `assets/fonts`). The civilian's shout is remixed from ["HELP HELP ME."](https://freesound.org/people/Legnalegna55/sounds/539276/) by Legnalegna55, CC0. Everything else was generated for this project.
