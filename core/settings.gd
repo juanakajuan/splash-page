@@ -11,6 +11,8 @@ enum Shadows { LOW, MEDIUM, HIGH }
 const PATH := "user://settings.cfg"
 const HEIGHTS: Array[int] = [2160, 1440, 1080, 900, 720, 540]
 const FPS_LIMITS: Array[int] = [0, 30, 60, 90, 120, 144, 165, 240]
+## Frames a second for a menu nobody is looking at.
+const BACKGROUND_FPS := 30
 ## The smallest and largest crosshair and cursor, as a share of their usual size.
 const CURSOR_MIN := 0.5
 const CURSOR_MAX := 2.0
@@ -62,6 +64,11 @@ func _ready() -> void:
 	get_window().size_changed.connect(_scale_world)
 	apply_window()
 	apply_picture()
+
+
+func _process(_delta: float) -> void:
+	var playing := MouseCursor.aiming or DisplayServer.get_name() == "headless"
+	Engine.max_fps = _frame_cap(playing, get_window().has_focus(), DisplayServer.screen_get_refresh_rate(get_window().current_screen))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -134,8 +141,17 @@ func _scale_world() -> void:
 	window.scaling_3d_scale = 1.0 if lines == 0 else clampf(float(lines) / window.size.y, 0.25, 1.0)
 
 
+## Play runs as fast as the player's limit allows. Menus have no use for frames the monitor cannot show, and drawing
+## them keeps the graphics card at full power behind a pause screen. 0 is no limit.
+func _frame_cap(playing: bool, focused: bool, refresh: float) -> int:
+	if playing:
+		return now.fps_limit
+	# The refresh rate is -1 where the system does not say.
+	var useful := BACKGROUND_FPS if not focused else ceili(refresh) if refresh > 0.0 else 60
+	return useful if now.fps_limit == 0 else mini(useful, now.fps_limit)
+
+
 func apply_picture() -> void:
-	Engine.max_fps = now.fps_limit
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if now.vsync else DisplayServer.VSYNC_DISABLED)
 	var window := get_window()
