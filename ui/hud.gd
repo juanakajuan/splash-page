@@ -71,7 +71,7 @@ func _close() -> void:
 
 
 func _focus(b: Control) -> void:
-	b.grab_focus.call_deferred()
+	b.grab_focus.call_deferred(MenuMouse.active)
 
 
 ## Cards ignore input for a moment so a held key cannot pick one by accident.
@@ -89,7 +89,7 @@ func _deal(cards: Array[CoverCard]) -> void:
 				c.mouse_filter = Control.MOUSE_FILTER_STOP
 				c.focus_mode = Control.FOCUS_ALL
 		if is_instance_valid(cards[0]):
-			cards[0].grab_focus())
+			cards[0].grab_focus(MenuMouse.active))
 
 
 func _offer_card(o: Draft.Offer) -> CoverCard:
