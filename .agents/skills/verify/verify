@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 case "${1:-}" in
-    doctor|help|highlight|settings|cover|shop|issue) journey=$1 ;;
-    *) echo "usage: $0 doctor|help|highlight|settings|cover|shop|issue" >&2; exit 2 ;;
+    doctor|help|highlight|settings|cover|shop|issue|tooltips) journey=$1 ;;
+    *) echo "usage: $0 doctor|help|highlight|settings|cover|shop|issue|tooltips" >&2; exit 2 ;;
 esac
 
 base=${XDG_STATE_HOME:-"$HOME/.local/state"}/splash-page/verify
