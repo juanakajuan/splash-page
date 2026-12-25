@@ -56,6 +56,8 @@ func _stage(run: Run) -> void:
 	run.swarm.hp_scale = 4.0
 	# Closer than in play, because the clip is shown smaller than the game.
 	run.rig.camera.fov = 23.0
+	# Heroes face the mouse, so rest it below them and they face the viewer.
+	get_viewport().warp_mouse(get_viewport().get_visible_rect().size * Vector2(0.6, 0.85))
 
 
 func _gather(run: Run) -> void:
