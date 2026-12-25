@@ -44,6 +44,7 @@ check in its own instance. Never attach to a running player's window.
 .agents/skills/verify/verify cover
 .agents/skills/verify/verify shop
 .agents/skills/verify/verify issue
+.agents/skills/verify/verify tooltips
 ```
 
 ## Helpers

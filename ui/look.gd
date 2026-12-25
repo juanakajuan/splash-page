@@ -143,6 +143,7 @@ static func row(gap: int = 16) -> HBoxContainer:
 
 static func centred(root: Control, child: Control) -> void:
 	var c := CenterContainer.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(c)
 	c.add_child(child)

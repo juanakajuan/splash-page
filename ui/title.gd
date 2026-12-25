@@ -80,6 +80,8 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		c.disabled = not open
 		c.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
 		if open:
+			c.badge_tip = Tooltips.for_power(def.power, 1, false, false)
+			c.footer_tip = Tooltips.for_ultimate(def)
 			Look.wire(c, _play_as.bind(id))
 			if first == null or id == focus_id:
 				first = c
@@ -91,6 +93,7 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		if open:
 			watch.icon = Defs.icon(def.ult_icon())
 			watch.add_theme_constant_override("icon_max_width", 40)
+			Tooltips.attach(watch, Tooltips.for_ultimate(def))
 		watch.focus_mode = Control.FOCUS_ALL if open else Control.FOCUS_NONE
 		stack.add_child(watch)
 		r.add_child(stack)

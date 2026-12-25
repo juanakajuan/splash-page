@@ -150,6 +150,15 @@ class ShopDef:
 	var cost: int
 
 
+class PlateDef:
+	extends RefCounted
+	var id: StringName
+	var title: String
+	var blurb: String
+	var caption: String
+	var colour: Color
+
+
 static var powers: Dictionary[StringName, PowerDef] = _powers()
 static var gear: Dictionary[StringName, GearDef] = _gear()
 static var heroes: Dictionary[StringName, HeroDef] = _heroes()
@@ -157,6 +166,7 @@ static var foes: Dictionary[StringName, FoeDef] = _foes()
 static var pages: Array[PageDef] = _pages()
 static var notes: Dictionary[StringName, NoteDef] = _notes()
 static var shop: Dictionary[StringName, ShopDef] = _shop()
+static var plates: Dictionary[StringName, PlateDef] = _plates()
 
 
 static var _icons: Dictionary[StringName, Texture2D] = {}
@@ -171,6 +181,14 @@ static func icon(id: StringName) -> Texture2D:
 
 static func xp_for_level(level: int) -> int:
 	return roundi(4.0 + level * 6.0 + pow(level, 2.15))
+
+
+static func power_for_gear(gear_id: StringName) -> PowerDef:
+	for id: StringName in powers:
+		var def := powers[id]
+		if def.pair == gear_id:
+			return def
+	return null
 
 
 static func _s(damage: float, cooldown: float, count: int, area: float, duration: float, speed: float, pierce: int) -> PowerStats:
@@ -422,4 +440,21 @@ static func _shop() -> Dictionary[StringName, ShopDef]:
 	add.call(&"royalty", "Better Contract", "+12% royalties", Stat.COIN, 0.12, 5, 50)
 	add.call(&"reroll", "Script Doctor", "+1 reroll per run", Stat.REROLL, 1.0, 4, 90)
 	add.call(&"sequel", "Surprise Return", "Come back from the dead once per run", Stat.REVIVE, 1.0, 1, 500)
+	return out
+
+
+static func _plates() -> Dictionary[StringName, PlateDef]:
+	var out: Dictionary[StringName, PlateDef] = {}
+	var add := func(id: StringName, title: String, blurb: String, caption: String, colour: Color) -> void:
+		var d := PlateDef.new()
+		d.id = id
+		d.title = title
+		d.blurb = blurb
+		d.caption = caption
+		d.colour = colour
+		out[id] = d
+	add.call(&"plate_c", "Cyan Plate", "+15% attack speed.", "CYAN PLATE! +15% attack speed. The blues are back!", CYAN)
+	add.call(&"plate_m", "Magenta Plate", "+20% damage.", "MAGENTA PLATE! +20% damage. Everything looks angrier!", MAGENTA)
+	add.call(&"plate_y", "Yellow Plate", "+10% move speed, +50% pickup range.", "YELLOW PLATE! +10% speed, +50% pickup range. Sunshine!", YELLOW)
+	add.call(&"plate_k", "Key Plate", "+12% critical hit chance, +1.5 armour.", "KEY PLATE! +12% crits, +1.5 armour. Proper black ink!", INK)
 	return out

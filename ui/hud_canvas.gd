@@ -10,7 +10,27 @@ const FACES: Dictionary[StringName, Rect2] = {
 	&"granite": Rect2(560, 250, 800, 800),
 }
 
+enum TipKind { HERO, REVIVE, KILLS, COINS, PLATE, POWER, GEAR, PIN, ULT, LEAP }
+
+
+class Hotspot:
+	extends RefCounted
+	var rect: Rect2
+	var kind: TipKind
+	var id: StringName
+	var pin_kind: Pickups.Kind = Pickups.Kind.SCRAP
+	var circle: bool
+
+	func _init(p_rect: Rect2, p_kind: TipKind, p_id: StringName = &"", p_circle: bool = false, p_pin_kind: Pickups.Kind = Pickups.Kind.SCRAP) -> void:
+		rect = p_rect
+		kind = p_kind
+		id = p_id
+		circle = p_circle
+		pin_kind = p_pin_kind
+
+
 var run: Run
+var tips_enabled := true
 var drop_icon: Texture2D
 var drop_message := ""
 var drop_left := 0.0
@@ -28,6 +48,69 @@ var hurt := 0.0
 var _hp_shown := 1.0
 var _ult_shown := 0.0
 var _portrait: Texture2D
+var _hotspots: Array[Hotspot] = []
+
+
+func _enter_tree() -> void:
+	Tooltips.set_canvas(self)
+
+
+func _exit_tree() -> void:
+	Tooltips.clear_canvas(self)
+
+
+func tip_at(viewport_pos: Vector2) -> Tooltips.Tip:
+	if run == null or not tips_enabled or not is_visible_in_tree():
+		return null
+	var local := get_global_transform_with_canvas().affine_inverse() * viewport_pos
+	for spot: Hotspot in _hotspots:
+		var hit := false
+		if spot.circle:
+			var radius := spot.rect.size.x * 0.5
+			hit = local.distance_squared_to(spot.rect.get_center()) <= radius * radius
+		else:
+			hit = spot.rect.has_point(local)
+		if hit:
+			return _tip_for(spot)
+	return null
+
+
+func _tip_for(spot: Hotspot) -> Tooltips.Tip:
+	var h := run.hero
+	match spot.kind:
+		TipKind.HERO:
+			return Tooltips.Tip.new(h.def.title, "LEVEL %d" % h.level, h.def.trait_text, "", h.def.colour, null, "hud_hero")
+		TipKind.REVIVE:
+			var sub := "%d LEFT" % h.revives if h.revives > 1 else "EXTRA LIFE"
+			return Tooltips.Tip.new("Surprise Return", sub, "Come back from the dead with a shockwave and a brief shield.", "", Defs.YELLOW, Defs.icon(&"sequel"), "hud_revive")
+		TipKind.KILLS:
+			return Tooltips.Tip.new("Villains Defeated", "COUNT  •  %d" % run.swarm.kills, "Defeating villains drops comic scraps and charges your ultimate.", "", Defs.RED, Defs.icon(&"skull"), "hud_kills")
+		TipKind.COINS:
+			return Tooltips.Tip.new("Royalties", "THIS ISSUE  •  %d" % run.coins, "Spend royalties in the comic shop on permanent upgrades.", "", Defs.YELLOW, Defs.icon(&"coin"), "hud_coins")
+		TipKind.PLATE:
+			return Tooltips.for_plate(spot.id, h.plates.has(spot.id))
+		TipKind.POWER:
+			if not h.powers.has(spot.id):
+				return null
+			return Tooltips.for_power(spot.id, h.powers[spot.id], h.gear.has(Defs.powers[spot.id].pair))
+		TipKind.GEAR:
+			if not h.gear.has(spot.id):
+				return null
+			var power := Defs.power_for_gear(spot.id)
+			var has_pair := power != null and h.powers.has(power.id)
+			return Tooltips.for_gear(spot.id, h.gear[spot.id], has_pair)
+		TipKind.PIN:
+			if not h.pins.has(spot.pin_kind):
+				return null
+			var parts := h.pin_description(spot.pin_kind).split("  -  ", false, 1)
+			var title := parts[0] if parts.size() > 0 else "Pin"
+			var body := parts[1] if parts.size() > 1 else ""
+			return Tooltips.Tip.new(title, "PIN  •  x%d" % h.pins[spot.pin_kind], body, "", Defs.MAGENTA, Defs.icon(Pickups.ICONS[spot.pin_kind]), "hud_pin:%d" % spot.pin_kind)
+		TipKind.ULT:
+			return Tooltips.for_ultimate(h.def, h.ult)
+		TipKind.LEAP:
+			return Tooltips.for_leap(maxf(h.leap_wait, 0.0))
+	return null
 
 
 func _process(delta: float) -> void:
@@ -46,6 +129,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	_hotspots.clear()
 	if run == null:
 		return
 	if _portrait == null:
@@ -145,10 +229,13 @@ func _vitals() -> void:
 	draw_rect(face, h.def.colour.lightened(0.45))
 	draw_texture_rect_region(_portrait, face, FACES[h.def.id])
 	draw_rect(face, Defs.INK, false, 4.0)
+	_hotspots.append(Hotspot.new(face, TipKind.HERO))
 	_slab(Rect2(98, 78, 88, 26), h.def.colour, 6, 3.0)
 	_text(Look.TITLE, Vector2(100, 98), "LEVEL %d" % h.level, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 90, 6)
 	for i: int in h.revives:
-		draw_texture_rect(Defs.icon(&"sequel"), Rect2(418 + i * 36, 36, 36, 36), false)
+		var revive_rect := Rect2(418 + i * 36, 36, 36, 36)
+		draw_texture_rect(Defs.icon(&"sequel"), revive_rect, false)
+		_hotspots.append(Hotspot.new(revive_rect, TipKind.REVIVE))
 
 
 func _clock() -> void:
@@ -175,12 +262,16 @@ func _counters() -> void:
 	var x := size.x - 200.0
 	draw_texture_rect(Defs.icon(&"skull"), Rect2(x, 26, 34, 34), false)
 	_text(Look.TITLE, Vector2(x + 40, 53), str(run.swarm.kills), 28, Color.WHITE)
+	_hotspots.append(Hotspot.new(Rect2(x, 26, 98, 34), TipKind.KILLS))
 	draw_texture_rect(Defs.icon(&"coin"), Rect2(x + 104, 26, 34, 34), false)
 	_text(Look.TITLE, Vector2(x + 142, 53), str(run.coins), 28, Defs.YELLOW)
+	_hotspots.append(Hotspot.new(Rect2(x + 104, 26, 92, 34), TipKind.COINS))
 	for i: int in 4:
 		var id := Crisis.PLATE_ORDER[i]
 		var have := run.hero.plates.has(id)
-		draw_texture_rect(Defs.icon(id), Rect2(x + i * 44.0, 68, 40, 40), false, Color.WHITE if have else Color(0.1, 0.1, 0.16, 0.45))
+		var plate_rect := Rect2(x + i * 44.0, 68, 40, 40)
+		draw_texture_rect(Defs.icon(id), plate_rect, false, Color.WHITE if have else Color(0.1, 0.1, 0.16, 0.45))
+		_hotspots.append(Hotspot.new(plate_rect, TipKind.PLATE, id))
 
 
 func _loadout() -> void:
@@ -202,6 +293,7 @@ func _loadout() -> void:
 			if not evolved:
 				draw_rect(Rect2(r.position.x, y + side, side, strip), Defs.INK)
 				_text(Look.TITLE, Vector2(r.position.x, r.end.y - 3), "LEVEL %d" % level, 18 if line == 0 else 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, side, 0)
+			_hotspots.append(Hotspot.new(r, TipKind.POWER if line == 0 else TipKind.GEAR, id))
 			i += 1
 
 
@@ -209,9 +301,11 @@ func _pins() -> void:
 	var x := 20.0
 	var y := size.y - 220.0
 	for kind: Pickups.Kind in run.hero.pins:
-		_slab(Rect2(x, y, 44, 44), Defs.MAGENTA, 4, 3)
+		var r := Rect2(x, y, 44, 44)
+		_slab(r, Defs.MAGENTA, 4, 3)
 		draw_texture_rect(Defs.icon(Pickups.ICONS[kind]), Rect2(x + 4, y + 2, 38, 38), false)
 		_text(Look.TITLE, Vector2(x + 29, y + 45), "x%d" % run.hero.pins[kind], 21, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
+		_hotspots.append(Hotspot.new(r, TipKind.PIN, &"", false, kind))
 		x += 58
 	if drop_left > 0.0 and not get_tree().paused:
 		var w := Look.BODY.get_string_size(drop_message, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
@@ -237,6 +331,8 @@ func _abilities() -> void:
 			draw_colored_polygon(pts, Defs.ORANGE)
 	draw_texture_rect(Defs.icon(run.hero.def.ult_icon()), Rect2(at - Vector2(34, 34), Vector2(68, 68)), false, Color.WHITE if full else Color(1, 1, 1, 0.75))
 	_text(Look.TITLE, at + Vector2(-60, 70), Settings.key_name(&"ult").to_upper() + "!" if full else "%d%%" % int(run.hero.ult * 100.0), 26, Defs.YELLOW if full else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120)
+	var ult_r := r + 3.0
+	_hotspots.append(Hotspot.new(Rect2(at - Vector2(ult_r, ult_r), Vector2(ult_r, ult_r) * 2.0), TipKind.ULT, &"", true))
 	var leap_at := at + Vector2(-112, 16)
 	var wait := clampf(run.hero.leap_wait / Hero.LEAP_COOLDOWN, 0.0, 1.0)
 	draw_circle(leap_at + Vector2(3, 4), 36, Defs.INK)
@@ -244,6 +340,7 @@ func _abilities() -> void:
 	draw_circle(leap_at, 32, Defs.CYAN if wait <= 0.0 else Color("3a3450"))
 	draw_texture_rect(Defs.icon(&"leap"), Rect2(leap_at - Vector2(23, 23), Vector2(46, 46)), false, Color(1, 1, 1, 1.0 - wait * 0.7))
 	_text(Look.TITLE, leap_at + Vector2(-50, 54), Settings.key_name(&"leap").to_upper(), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100)
+	_hotspots.append(Hotspot.new(Rect2(leap_at - Vector2(35.0, 35.0), Vector2(70.0, 70.0)), TipKind.LEAP, &"", true))
 
 
 func _boss_bar() -> void:

@@ -31,3 +31,4 @@ another route leaves the failed route unverified.
 - [Damage numbers](settings.md) covers title settings, restart and in-game settings.
 - [Comic shop](shop.md) covers purchase, insufficient funds and refunds.
 - [Pause and results](issue.md) covers resuming, ending, replaying and returning home.
+- [Tooltips](tooltips.md) covers hover tooltips on roster icons, HUD abilities/loadout/plates, paused HUD, and results icons.
