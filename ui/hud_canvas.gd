@@ -132,8 +132,8 @@ func _pointers() -> void:
 func _vitals() -> void:
 	var h := run.hero
 	draw_rect(Rect2(0, 0, size.x, 15), Defs.INK)
-	draw_rect(Rect2(0, 0, size.x * clampf(h.ink / Defs.ink_for_level(h.level), 0.0, 1.0), 11), Defs.CYAN)
-	draw_rect(Rect2(0, 0, size.x * clampf(h.ink / Defs.ink_for_level(h.level), 0.0, 1.0), 4), Color(1, 1, 1, 0.45))
+	draw_rect(Rect2(0, 0, size.x * clampf(h.xp / Defs.xp_for_level(h.level), 0.0, 1.0), 11), Defs.CYAN)
+	draw_rect(Rect2(0, 0, size.x * clampf(h.xp / Defs.xp_for_level(h.level), 0.0, 1.0), 4), Color(1, 1, 1, 0.45))
 	var back := Color("4a2230")
 	var r := Rect2(100, 38, 300, 32)
 	_bar(r, _hp_shown, Color.WHITE, back)

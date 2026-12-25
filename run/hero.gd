@@ -22,7 +22,7 @@ var pos := Vector2(0, 6)
 var facing := Vector2.RIGHT
 var hp := BASE_HP
 var level := 1
-var ink := 0.0
+var xp := 0.0
 var ult := 0.0
 var powers: Dictionary[StringName, int] = {}
 var gear: Dictionary[StringName, int] = {}
@@ -99,10 +99,10 @@ func recalc() -> void:
 	loadout_changed.emit()
 
 
-func gain_ink(amount: float) -> void:
-	ink += amount * (1.0 + stats[Defs.Stat.GROWTH])
-	while ink >= Defs.ink_for_level(level):
-		ink -= Defs.ink_for_level(level)
+func gain_xp(amount: float) -> void:
+	xp += amount * (1.0 + stats[Defs.Stat.GROWTH])
+	while xp >= Defs.xp_for_level(level):
+		xp -= Defs.xp_for_level(level)
 		level += 1
 		level_gained.emit()
 

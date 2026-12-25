@@ -1,17 +1,17 @@
 class_name Pickups
 extends Node3D
-## Comic scraps (worth ink, which is experience), coins, hot dogs, comic stashes fan mail, pins and instant boosts.
+## Comic scraps, coins, hot dogs, comic stashes, fan mail, pins and instant boosts.
 ## Fan mail comes from rescued civilians and holds the same upgrades as a comic stash.
 
-enum Kind { INK, COIN, HOTDOG, BOX, MAIL, AFTERSHOCK, SECOND_WIND, LIVE_WIRE, INK_RUSH, FLASH_CELL }
+enum Kind { SCRAP, COIN, HOTDOG, BOX, MAIL, AFTERSHOCK, SECOND_WIND, LIVE_WIRE, MAGNET, FLASH_CELL }
 
 const PINS: Array[Kind] = [Kind.AFTERSHOCK, Kind.SECOND_WIND, Kind.LIVE_WIRE]
 const SPECIAL_CHANCE := 0.008
 const FIRST_PIN_KILL := 12
 
-const INK_CAP := 420
+const SCRAP_CAP := 420
 const STRIDE := 16
-## Ink value at which a scrap becomes a whole panel, then a foil cover.
+## XP value at which a scrap becomes a whole panel, then a foil cover.
 const PANEL_VALUE := 3.0
 const COVER_VALUE := 8.0
 const KRAK_WAIT := 0.6
@@ -21,11 +21,11 @@ const MAIL_FALL := 0.3
 const MAIL_HEIGHT := 4.0
 const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox", Kind.MAIL: &"agent",
 	Kind.AFTERSHOCK: &"tectonic", Kind.SECOND_WIND: &"heart", Kind.LIVE_WIRE: &"bolt",
-	Kind.INK_RUSH: &"magnet", Kind.FLASH_CELL: &"battery"}
+	Kind.MAGNET: &"magnet", Kind.FLASH_CELL: &"battery"}
 ## Width in metres.
 const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1, Kind.MAIL: 1.9,
 	Kind.AFTERSHOCK: 1.9, Kind.SECOND_WIND: 1.9, Kind.LIVE_WIRE: 1.9,
-	Kind.INK_RUSH: 1.6, Kind.FLASH_CELL: 1.6}
+	Kind.MAGNET: 1.6, Kind.FLASH_CELL: 1.6}
 
 
 class Item:
@@ -48,7 +48,7 @@ var vacuum := false
 var _run: Run
 var _drops: MultiMeshInstance3D
 var _data := PackedFloat32Array()
-var _ink_count := 0
+var _scrap_count := 0
 var _pitch := 0.0
 var _krak_wait := 0.0
 
@@ -65,26 +65,26 @@ func setup(run: Run) -> void:
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	mm.mesh = quad
-	mm.instance_count = INK_CAP
+	mm.instance_count = SCRAP_CAP
 	mm.visible_instance_count = 0
 	_drops.multimesh = mm
 	_drops.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 20, 400))
 	_drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_drops)
-	_data.resize(INK_CAP * STRIDE)
+	_data.resize(SCRAP_CAP * STRIDE)
 
 
-func drop_ink(at: Vector2, value: float) -> void:
+func drop_scrap(at: Vector2, value: float) -> void:
 	if value <= 0.0:
 		return
-	if _ink_count >= INK_CAP - 1:
+	if _scrap_count >= SCRAP_CAP - 1:
 		for i: Item in items:
-			if i.kind == Kind.INK:
+			if i.kind == Kind.SCRAP:
 				i.value += value
 				return
-	var item := _add(Kind.INK, at)
+	var item := _add(Kind.SCRAP, at)
 	item.value = value
-	_ink_count += 1
+	_scrap_count += 1
 
 
 func drop(kind: Kind, at: Vector2) -> void:
@@ -105,7 +105,7 @@ func drop_special(at: Vector2, elite: bool, kills: int) -> void:
 		var offset := Vector2(-2.3 if at.x > 0.0 else 2.3, 0.0) if elite else Vector2.ZERO
 		drop(PINS[randi() % PINS.size()], at + offset)
 	elif randf() < SPECIAL_CHANCE:
-		drop(Kind.INK_RUSH if randf() < 0.5 else Kind.FLASH_CELL, at)
+		drop(Kind.MAGNET if randf() < 0.5 else Kind.FLASH_CELL, at)
 
 
 func _add(kind: Kind, at: Vector2) -> Item:
@@ -145,27 +145,27 @@ func tick(delta: float) -> void:
 			continue
 		items[keep] = item
 		keep += 1
-		if item.kind == Kind.INK:
-			if n < INK_CAP:
-				_write_ink(n, item)
+		if item.kind == Kind.SCRAP:
+			if n < SCRAP_CAP:
+				_write_scrap(n, item)
 				n += 1
 		else:
 			item.phase += delta
 			var fall := maxf(1.0 - pow(item.age / MAIL_FALL, 2.0), 0.0) * MAIL_HEIGHT if item.kind == Kind.MAIL else 0.0
 			item.node.position = Vector3(item.pos.x, 0.9 + fall + sin(item.phase * 3.5) * 0.12, item.pos.y)
-			var special := item.kind in PINS or item.kind == Kind.INK_RUSH or item.kind == Kind.FLASH_CELL
+			var special := item.kind in PINS or item.kind == Kind.MAGNET or item.kind == Kind.FLASH_CELL
 			var big := item.kind == Kind.BOX or item.kind == Kind.MAIL or special
 			var size := 2.6 if big else 1.1
 			_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(item.pos.x, 0.035, item.pos.y), 0.0, Vector2(size, size * 0.6) * 0.7, Color.BLACK, 0.0)
 			if big:
 				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Defs.MAGENTA if special else Defs.YELLOW, 0.0)
 	items.resize(keep)
-	_ink_count = n
+	_scrap_count = n
 	_drops.multimesh.buffer = _data
 	_drops.multimesh.visible_instance_count = n
 
 
-func _write_ink(index: int, item: Item) -> void:
+func _write_scrap(index: int, item: Item) -> void:
 	var i := index * STRIDE
 	# Cells of scraps.png: four scraps, two panels, two covers.
 	var cell := int(item.phase * 3.99)
@@ -190,8 +190,8 @@ func _write_ink(index: int, item: Item) -> void:
 
 func _collect(item: Item) -> void:
 	match item.kind:
-		Kind.INK:
-			_run.hero.gain_ink(item.value * _run.note.ink)
+		Kind.SCRAP:
+			_run.hero.gain_xp(item.value * _run.note.xp_multiplier)
 			_pitch = minf(_pitch + 0.06, 0.9)
 			Sfx.play(&"ink", -13.0, 0.85 + _pitch, 35, 0.0)
 			if item.value >= COVER_VALUE and _krak_wait <= 0.0:
@@ -212,11 +212,11 @@ func _collect(item: Item) -> void:
 			var pins := _run.hero.pins
 			pins[item.kind] = pins.get(item.kind, 0) + 1
 			_announce(item.kind, _run.hero.pin_description(item.kind))
-		Kind.INK_RUSH:
+		Kind.MAGNET:
 			for scrap: Item in items:
-				if scrap.kind == Kind.INK:
+				if scrap.kind == Kind.SCRAP:
 					scrap.pulled = true
-			_announce(item.kind, "Ink Rush!  Collect all loose ink")
+			_announce(item.kind, "Magnet!  Pulling in all comic scraps")
 		Kind.FLASH_CELL:
 			_run.hero.charge(0.3)
 			_announce(item.kind, "Flash Cell!  +30% ultimate charge")

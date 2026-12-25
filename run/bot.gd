@@ -47,15 +47,15 @@ func steer() -> void:
 		pull = 1.5
 	if goal.distance_to(hero.pos) > 1.5:
 		want += (goal - hero.pos).normalized() * pull
-	var nearest_ink := INF
-	var ink_at := hero.pos
+	var nearest_item := INF
+	var item_at := hero.pos
 	for item: Pickups.Item in _run.pickups.items:
 		var d := item.pos.distance_to(hero.pos)
-		if d < nearest_ink:
-			nearest_ink = d
-			ink_at = item.pos
-	if nearest_ink < 12.0:
-		want += (ink_at - hero.pos).normalized() * 0.9
+		if d < nearest_item:
+			nearest_item = d
+			item_at = item.pos
+	if nearest_item < 12.0:
+		want += (item_at - hero.pos).normalized() * 0.9
 	want += Vector2.from_angle(_run.time * 0.6) * 0.3
 	hero.steer = hero.steer.lerp(want.limit_length(1.0), 0.25)
 	if crowd > 9 or (hero.in_gutter and hero.gutter_time > 0.4):
