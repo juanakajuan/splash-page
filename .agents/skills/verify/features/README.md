@@ -26,6 +26,7 @@ another route leaves the failed route unverified.
 ## Features
 
 - [How to play](help.md) covers the six tips and both button and keyboard return.
+- [Menu highlight](highlight.md) covers hover, keyboard focus and switching between them.
 - [Cover selection](cover.md) covers the roster, ultimate clip and both ways to start.
 - [Damage numbers](settings.md) covers title settings, restart and in-game settings.
 - [Comic shop](shop.md) covers purchase, insufficient funds and refunds.

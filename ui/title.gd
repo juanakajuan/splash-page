@@ -20,7 +20,7 @@ func _ready() -> void:
 	if Save.best_page > 0:
 		var best := "Best: page %d of %d, %d villains" % [Save.best_page, Defs.PAGES, Save.best_kills]
 		_main.add_child(Look.label(best + (", %d issues saved" % Save.wins if Save.wins > 0 else ""), 20, Defs.PAPER, false, 6))
-	play.grab_focus.call_deferred()
+	play.grab_focus.call_deferred(MenuMouse.active)
 	# Lets an exported build be soak-tested: ./splash-page.x86_64 --headless -- --bot
 	if OS.get_cmdline_user_args().has("--bot"):
 		get_tree().change_scene_to_file.call_deferred("res://run/run.tscn")
@@ -38,7 +38,7 @@ func _back() -> void:
 	_page.visible = false
 	_main.visible = true
 	_logo.visible = true
-	(_main.get_child(0) as Control).grab_focus()
+	(_main.get_child(0) as Control).grab_focus(MenuMouse.active)
 
 
 ## `back` is what Escape does; it should match the screen's own Back button.
@@ -105,7 +105,7 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		bottom.add_child(print_button)
 	bottom.add_child(Look.button("Back", _back, 200))
 	v.add_child(bottom)
-	first.grab_focus.call_deferred()
+	first.grab_focus.call_deferred(MenuMouse.active)
 
 
 func _play_as(id: StringName) -> void:
@@ -143,7 +143,7 @@ func show_ultimate(id: StringName) -> void:
 	bottom.add_child(play)
 	bottom.add_child(Look.button("Back", back, 200))
 	v.add_child(bottom)
-	play.grab_focus.call_deferred()
+	play.grab_focus.call_deferred(MenuMouse.active)
 
 
 func show_shop(focus_id: StringName = &"training") -> void:
@@ -181,7 +181,7 @@ func show_shop(focus_id: StringName = &"training") -> void:
 				show_shop(id))
 		grid.add_child(c)
 		if id == focus_id:
-			c.grab_focus.call_deferred()
+			c.grab_focus.call_deferred(MenuMouse.active)
 	v.add_child(grid)
 	var r := Look.row(20)
 	r.add_child(Look.button("Refund everything", func() -> void:
@@ -201,7 +201,7 @@ func show_settings() -> void:
 	inner.add_child(b)
 	p.add_child(inner)
 	v.add_child(p)
-	b.grab_focus.call_deferred()
+	b.grab_focus.call_deferred(MenuMouse.active)
 
 
 func show_help() -> void:
@@ -227,7 +227,7 @@ func show_help() -> void:
 	inner.add_child(b)
 	p.add_child(inner)
 	v.add_child(p)
-	b.grab_focus.call_deferred()
+	b.grab_focus.call_deferred(MenuMouse.active)
 
 
 func _keys() -> String:
