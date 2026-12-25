@@ -1,5 +1,5 @@
 """Blender side: parts -> one mesh -> one noise-free Cycles sample -> data passes as numpy arrays."""
-import os
+import math, os
 import numpy as np
 import bpy
 from mathutils import Matrix
@@ -75,9 +75,19 @@ class Stage:
         me.attributes.new("sharp_face", "BOOLEAN", "FACE").data.foreach_set("value", np.concatenate(flat))
         me.update(calc_edges=True)
 
-    def render(self, parts, w, h):
+    def box(self, parts, w, h, margin, step):
+        """Pixels (x0, y0, x1, y1), from the top left, that hold the parts plus a margin. Orthographic cameras only. Edges are multiples of step."""
+        V = (np.vstack([p.V for p in parts]) - self.M[:3, 3]) @ self.M[:3, :2] * (w / self.cam.data.ortho_scale) * (1, -1) + (w / 2, h / 2)
+        x0, y0 = (int(v) // step * step for v in np.maximum(V.min(0) - margin, 0))
+        x1, y1 = (-(-int(math.ceil(v)) // step) * step for v in np.clip(V.max(0) + margin, step, (w, h)))
+        return min(x0, w - step), min(y0, h - step), x1, y1
+
+    def render(self, parts, w, h, box=None):
+        """box limits the render, and the arrays returned, to part of the frame."""
         self.load(parts)
-        r = self.sc.render; r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100
+        r = self.sc.render; r.use_border = r.use_crop_to_border = box is not None
+        if box: r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = box[0] / w, box[2] / w, 1 - box[3] / h, 1 - box[1] / h
+        r.resolution_x, r.resolution_y, r.resolution_percentage = w, h, 100
         r.filepath = self.tmp + ".exr"; r.use_file_extension = False
         bpy.ops.render.render(write_still=True)
         inp = oiio.ImageInput.open(r.filepath); out = {}
@@ -87,6 +97,7 @@ class Stage:
             for i, n in enumerate(sp.channelnames): out[n] = px[..., i]
             s += 1
         inp.close()
+        os.remove(r.filepath)                             # up to 150 MB each, and every worker names its own
         def ch(layer, comps):
             ks = [next(k for k in out if k.endswith(f"{layer}.{c}")) for c in comps]
             return np.stack([out[k] for k in ks], -1)

@@ -46,10 +46,13 @@ def cell_image(stage, name, row, f, cell):
     W = world(yaw); W = geo.T(0, 0 if "draft=1" in sys.argv else push(name), 0) @ W
     for p in parts: p.xf(W)
     stage.camera(sprite_camera(cell), ortho=cell / PPM)
-    ps = stage.render(parts, cell * SS, cell * SS)
-    pm = ink.cel(ps, parts, lw_units=st.get("w_paint", 1.3) * RES / PPM, w_out=st.get("w_out", 2.6) * RES, w_in=st.get("w_in", 1.45) * RES, w_thin=st.get("w_thin", .95) * RES,
-                 sticker=STICKER_W if name in STICKER else 0.0, S=SS, res=RES, jump=st.get("jump", 0.07), **st.get("cel", {}))
-    return ink.down(pm, SS)
+    w_out = st.get("w_out", 2.6) * RES; sticker = STICKER_W if name in STICKER else 0.0
+    # The character fills a fraction of its cell, so only its own box is rendered and inked. The margin holds the outline and every clean-up filter.
+    box = stage.box(parts, cell * SS, cell * SS, margin=(w_out * 1.5 + sticker + 6 * RES) * SS, step=SS)
+    ps = stage.render(parts, cell * SS, cell * SS, box)
+    pm = ink.cel(ps, parts, lw_units=st.get("w_paint", 1.3) * RES / PPM, w_out=w_out, w_in=st.get("w_in", 1.45) * RES, w_thin=st.get("w_thin", .95) * RES,
+                 sticker=sticker, S=SS, res=RES, jump=st.get("jump", 0.07), at=box[:2], **st.get("cel", {}))
+    x0, y0, x1, y1 = (v // SS for v in box); out = np.zeros((cell, cell, 4)); out[y0:y1, x0:x1] = ink.down(pm, SS); return out
 
 def pack(name):
     cell, rows = ATLAS[name]; w, h = atlas_size(name); at = np.zeros((h, w, 4), np.uint8)
