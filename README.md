@@ -43,6 +43,15 @@ Other KOs have a 0.8% chance to drop an instant boost. **Collector's Edition** p
 - `ui/`: title, cards, heads-up display, results.
 - `tools/`: scripts that generate the sprites, props, icons and audio.
 
+## Godot editor tools for agents
+
+`tools/godot_mcp.json` connects an agent to a running Godot editor. It is off by default, because every session that has
+it on keeps its own server connection running. Turn it on for the sessions that need it:
+
+```sh
+claude --mcp-config tools/godot_mcp.json
+```
+
 ## Checks
 
 ```sh
