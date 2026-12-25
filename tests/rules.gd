@@ -1,0 +1,231 @@
+extends Node
+## Combat, page and ending rules, driven through the real run without saving.
+
+var _bad := 0
+var _run: Run
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		print("BAD ", message)
+		_bad += 1
+
+
+func _ready() -> void:
+	Save.persist = false
+	Save.ranks.clear()
+	seed(42)
+	for rule: Callable in [_ultimate, _powers, _fuse, _death, _late_win, _ending, _page_turn, _primate, _beam] as Array[Callable]:
+		_start()
+		rule.call()
+		_run.fx.finish(0.0)
+		get_tree().paused = false
+		_run.free()
+	await _controls()
+	print("RULES bad=", _bad)
+	get_tree().quit(_bad)
+
+
+func _start(hero: StringName = &"halftone") -> void:
+	Save.hero_id = hero
+	_run = preload("res://run/run.tscn").instantiate() as Run
+	add_child(_run)
+	_run.set_process(false)
+	_run.fx.begin(0.0)
+	_run.swarm.clear()
+
+
+## Runs the whole game for a while, with no villains but the ones already there.
+func _play(seconds: float, step: float = 0.02) -> void:
+	for i: int in roundi(seconds / step):
+		_run._spawn_wait = 9.0
+		_run._process(step)
+
+
+func _boss(id: StringName, offset: Vector2) -> Foe:
+	var f := _run.swarm.spawn_boss(id, _run.hero.pos + offset)
+	_run.swarm._index()
+	return f
+
+
+func _loss(f: Foe, hit: Callable) -> float:
+	var before := f.hp
+	hit.call()
+	return before - f.hp
+
+
+func _ultimate() -> void:
+	_run.free()
+	_start(&"granite")
+	var boss := _boss(&"tyrant", Vector2(6, 0))
+	_run.hero.shielded = 3.0
+	var quake := _loss(boss, func() -> void:
+		_run.powers.ultimate()
+		_run._run_later())
+	_check(quake > 0.0 and quake < 74.0 * 1.2 * 0.4 * 1.11, "Bosses should shrug off most of an ultimate")
+	_check(_run.hero.shielded == 3.0, "An ultimate should not shorten a longer shield")
+	_check(_loss(boss, func() -> void: _run.swarm.hurt(boss, 100.0)) > 89.0, "Ordinary hits should land in full during an ultimate")
+	var goon := _run.swarm.spawn(&"brute", _run.hero.pos + Vector2(2, 0))
+	goon.stun = 2.5
+	_run.swarm._index()
+	_run.powers.quake(_run.hero.pos, 5.0, 1.0, 0.8)
+	_check(goon.stun == 2.5, "A short stun should not cut a long one short")
+
+
+func _powers() -> void:
+	var hero := _run.hero
+	hero.powers = {&"bolt": 1} as Dictionary[StringName, int]
+	hero.gear[&"magnifier"] = 5
+	hero.recalc()
+	hero.look(Vector2(6, 0))
+	_run.swarm.spawn(&"brute", hero.pos + Vector2(6, 0))
+	var far := _run.swarm.spawn(&"brute", hero.pos + Vector2(15, 0))
+	_run.swarm._index()
+	_check(_loss(far, func() -> void: _run.powers.tick(0.4)) > 0.0, "Area should stretch Chain Lightning's jumps")
+	_run.swarm.clear()
+	var first := _run.swarm.spawn(&"brute", hero.pos + Vector2(3, 0))
+	var second := _run.swarm.spawn(&"brute", hero.pos + Vector2(3, 6))
+	_run.swarm._index()
+	var star := _run.shots.fire(Shots.Kind.STAR, hero.pos, Vector2(23, 0), 1.0, 0.4, 1.32, 4)
+	star.homing = true
+	for i: int in 80:
+		_run.shots.tick(0.016)
+	_check(first.hp < first.max_hp and second.hp < second.max_hp, "A homing star should move on to a fresh villain")
+
+
+func _fuse() -> void:
+	var fuse := _run.swarm.spawn(&"fuse", _run.hero.pos + Vector2(1.8, 0))
+	_run.swarm.tick(0.02)
+	_check(fuse.action > 0.0, "A fuse beside the hero should light")
+	var lit := fuse.pos
+	fuse.stun = 2.5
+	fuse.knock = Vector2(20, 0)
+	for i: int in 45:
+		_run.swarm.tick(0.02)
+	_check(not fuse.alive, "A stunned fuse should still blow when its warning ends")
+	_check(fuse.pos.distance_to(lit) < 0.6, "A lit fuse should blow inside its warning")
+	_check(_run.swarm.kills == 0, "A fuse blowing itself up is not a KO")
+
+
+func _death() -> void:
+	var hero := _run.hero
+	_run.crisis.civilians[0].pos = hero.pos + Vector2(1, 0)
+	_run.crisis.civilians[0].progress = 0.9
+	_run._give_up()
+	_run.pickups.drop(Pickups.Kind.HOTDOG, hero.pos)
+	_play(1.0)
+	_check(hero.hp == 0.0, "A dead hero should not heal")
+	_check(_run.crisis.rescued == 0, "A dead hero should not rescue anyone")
+	_check(_run.pickups.items.any(func(i: Pickups.Item) -> bool: return i.kind == Pickups.Kind.HOTDOG), "A dead hero should not collect anything")
+	_check(not _run.powers.visible, "Shields and sidekicks should go with the hero")
+
+
+func _late_win() -> void:
+	var editor := _boss(&"editor", Vector2(6, 0))
+	_run._give_up()
+	_run.swarm.hurt(editor, 1.0e9)
+	_check(not _run.won, "A dead hero should not win")
+
+
+func _ending() -> void:
+	var guest := _boss(&"tyrant", Vector2(-9, 0))
+	var editor := _boss(&"editor", Vector2(4, 0))
+	_run.hero.gain_xp(500.0)
+	_run.swarm.hurt(editor, 1.0e9)
+	_play(3.0)
+	_check(_run.won and not guest.alive, "Beating The Editor should end the issue")
+	_check(_run.swarm.bosses.is_empty(), "No boss bar should outlive the issue")
+	_check(not _run._modal_open, "Nothing should interrupt the ending")
+
+
+func _page_turn() -> void:
+	_run.page = 5
+	var tyrant := _boss(&"tyrant", Vector2(9, 0))
+	tyrant.brain._call_help()
+	_run.swarm.hurt(tyrant, 1.0e9)
+	_run.pickups.items.clear()
+	_run.panel.rect_a = Vector4(_run.hero.pos.x + 30.0, _run.hero.pos.y, 5, 5)
+	_run.hero.hp = 5.0
+	_run.hero.gutter_time = 2.0
+	_run._turn_page()
+	var hp := _run.hero.hp
+	for i: int in 70:
+		_run.time += 0.02
+		_run._run_later()
+		_run.hero.tick(0.02)
+	_check(_run.hero.hp >= hp, "The gutter should not hurt while the page turns")
+	_check(_run.swarm.foes.is_empty(), "A beaten boss should not call for help")
+
+
+func _primate() -> void:
+	var boss := _boss(&"primate", Vector2(0, -8))
+	boss.hp = boss.max_hp * 0.3
+	_run.hero.shielded = 999.0
+	boss.brain._check_stage()
+	boss.brain._start(Vector2.DOWN)
+	var leaps := 0
+	var up := true
+	for i: int in 200:
+		_run.time += 0.02
+		_run._run_later()
+		boss.brain._rest = 9.0
+		boss.brain.tick(0.02, Vector2.RIGHT, 1.0)
+		if boss.brain._jump > 0.0 and not up:
+			leaps += 1
+		up = boss.brain._jump > 0.0
+	_check(leaps == 1, "An angry Professor should leap once more, not forever (%d)" % leaps)
+
+
+func _beam() -> void:
+	var boss := _boss(&"tyrant", Vector2(-35, 0))
+	boss.brain._sweep_time = 1.0
+	boss.brain._sweep_angle = 0.0
+	boss.brain._beam(0.0)
+	_check(_run.hero.hp == _run.hero.max_hp(), "The beam should not hurt past its end")
+	boss.pos.x += 10.0
+	boss.brain._beam(0.0)
+	_check(_run.hero.hp < _run.hero.max_hp(), "The beam should hurt along its length")
+
+
+func _controls() -> void:
+	for action: StringName in [&"left", &"right", &"up", &"down", &"leap", &"ult", &"pause", &"reroll"] as Array[StringName]:
+		for e: InputEvent in InputMap.action_get_events(action):
+			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+				_check(e.device == -1, "Any gamepad should work for " + action)
+	_start()
+	var rerolled: Array[int] = [0]
+	var offers: Array[Draft.Offer] = Draft.options(_run.hero, 3)
+	_run.hud.show_draft(offers, 1, func(_o: Draft.Offer) -> void: pass, func() -> void: rerolled[0] += 1)
+	await get_tree().process_frame
+	_press(KEY_R)
+	await get_tree().process_frame
+	_check(rerolled[0] == 1, "The Reroll key should reroll")
+	_run.hud.show_draft(offers, 0, func(_o: Draft.Offer) -> void: pass, func() -> void: rerolled[0] += 1)
+	await get_tree().process_frame
+	_press(KEY_R)
+	await get_tree().process_frame
+	_check(rerolled[0] == 1, "The Reroll key should do nothing with no rerolls left")
+	_run.hud._close()
+	MenuMouse.active = false
+	var steps: Array[int] = []
+	var stepper := Stepper.make(["A", "B", "C", "D", "E", "F", "G", "H"], 0, func(i: int) -> void: steps.append(i))
+	add_child(stepper)
+	stepper.grab_focus()
+	for push: float in [0.55, 0.7, 0.85, 1.0, 0.9, 0.0] as Array[float]:
+		var e := InputEventJoypadMotion.new()
+		e.axis = JOY_AXIS_LEFT_X
+		e.axis_value = push
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+	_check(steps == ([1] as Array[int]), "One flick of the stick should move one step (%s)" % [steps])
+	_run.free()
+
+
+func _press(code: Key) -> void:
+	for down: bool in [true, false] as Array[bool]:
+		var e := InputEventKey.new()
+		e.keycode = code
+		e.physical_keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
