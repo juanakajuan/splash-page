@@ -19,9 +19,9 @@ const KRAK_WAIT := 0.6
 const MAIL_HOLD := 1.2
 const MAIL_FALL := 0.3
 const MAIL_HEIGHT := 4.0
-const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox", Kind.MAIL: &"agent",
-	Kind.AFTERSHOCK: &"tectonic", Kind.SECOND_WIND: &"heart", Kind.LIVE_WIRE: &"bolt",
-	Kind.COLLECTORS_EDITION: &"foil", Kind.FLASH_CELL: &"battery"}
+const ICONS: Dictionary[Kind, StringName] = {Kind.COIN: &"coin", Kind.HOTDOG: &"hotdog", Kind.BOX: &"longbox", Kind.MAIL: &"fan_mail",
+	Kind.AFTERSHOCK: &"aftershock", Kind.SECOND_WIND: &"heart", Kind.LIVE_WIRE: &"live_wire",
+	Kind.COLLECTORS_EDITION: &"collectors_edition", Kind.FLASH_CELL: &"flash_cell"}
 ## Width in metres.
 const SIZES: Dictionary[Kind, float] = {Kind.COIN: 0.92, Kind.HOTDOG: 1.6, Kind.BOX: 2.1, Kind.MAIL: 1.9,
 	Kind.AFTERSHOCK: 1.9, Kind.SECOND_WIND: 1.9, Kind.LIVE_WIRE: 1.9,
