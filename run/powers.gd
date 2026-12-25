@@ -50,7 +50,6 @@ var _ring := 0.0
 var _ring_spin := 0.0
 var _shields: PropBatch
 var _kid_batch: SpriteBatch
-var _ult_until := 0.0
 
 
 func setup(run: Run) -> void:
@@ -192,7 +191,7 @@ func _bolt(s: Defs.PowerStats) -> bool:
 		return true
 	var taken: Dictionary[Foe, bool] = {}
 	for i: int in _count(s):
-		chain(hero.pos, picks[i % picks.size()], s.pierce, s.area, s.damage * _might(), taken)
+		chain(hero.pos, picks[i % picks.size()], s.pierce, s.area * _area(), s.damage * _might(), taken)
 	if randf() < 0.05:
 		_run.fx.word(&"zap", picks[0].ground(), 0.8)
 	return true
@@ -229,12 +228,13 @@ func _disc(s: Defs.PowerStats) -> bool:
 	return true
 
 
-func throw_disc(angle: float, pace: float, damage: float, radius: float, life: float) -> void:
+func throw_disc(angle: float, pace: float, damage: float, radius: float, life: float, ultimate: bool = false) -> void:
 	# Start off to one side, so the curve carries the disc through the line it was thrown along.
 	var start := angle - DISC_CURVE * life * Shots.DISC_OUT * 0.5
 	var shot := _run.shots.fire(Shots.Kind.DISC, _run.hero.pos, Vector2.from_angle(start) * pace, damage, radius, life, 9999)
 	shot.curve = DISC_CURVE
 	shot.knock = 3.0
+	shot.ultimate = ultimate
 
 
 func _stomp(s: Defs.PowerStats) -> bool:
@@ -248,7 +248,7 @@ func _stomp(s: Defs.PowerStats) -> bool:
 	return true
 
 
-func quake(at: Vector2, reach: float, damage: float, stun: float) -> void:
+func quake(at: Vector2, reach: float, damage: float, stun: float, ultimate: bool = false) -> void:
 	_run.fx.ring(at, reach, Defs.ORANGE, 0.42)
 	_run.fx.ring(at, reach * 0.66, Defs.PAPER, 0.34)
 	_run.rig.shake(0.22)
@@ -256,9 +256,9 @@ func quake(at: Vector2, reach: float, damage: float, stun: float) -> void:
 	if randf() < 0.12:
 		_run.fx.word(&"thoom", Vector3(at.x, 0.5, at.y), 0.8)
 	for f: Foe in _run.swarm.in_circle(at, reach):
-		_run.swarm.hurt(f, damage, (f.pos - at).normalized() * 13.0, true)
+		_run.swarm.hurt(f, damage, (f.pos - at).normalized() * 13.0, true, ultimate)
 		if stun > 0.0 and f.brain == null:
-			f.stun = stun
+			f.stun = maxf(f.stun, stun)
 
 
 func _inkbomb(s: Defs.PowerStats) -> bool:
@@ -381,16 +381,10 @@ func _tick_kids(delta: float) -> void:
 	_kid_batch.finish()
 
 
-## True while an ultimate is landing. Bosses shrug most of it off.
-func unleashed() -> bool:
-	return _run.time < _ult_until
-
-
 func ultimate() -> void:
-	_ult_until = _run.time + (4.2 if _run.hero.def.id != &"halftone" else 0.1)
 	var hero := _run.hero
 	var power := (60.0 + hero.level * 14.0) * _might()
-	hero.shielded = 1.6
+	hero.shielded = maxf(hero.shielded, 1.6)
 	Sfx.play(&"ult")
 	_run.rig.shake(1.0)
 	_run.shots.clear_orbs()
@@ -401,7 +395,7 @@ func ultimate() -> void:
 				_run.after(i * 0.12, func() -> void: _run.fx.ring(hero.pos, 26.0 - i * 5.0, inks[i], 0.7))
 			_run.fx.word(&"kaboom", Vector3(hero.pos.x, 1, hero.pos.y - 3.0), 2.2, true)
 			for f: Foe in _run.swarm.in_circle(hero.pos, 25.0):
-				_run.swarm.hurt(f, power * 2.4, (f.pos - hero.pos).normalized() * 24.0, true)
+				_run.swarm.hurt(f, power * 2.4, (f.pos - hero.pos).normalized() * 24.0, true, true)
 		&"ampere":
 			for i: int in 40:
 				_run.after(i * 0.1, func() -> void:
@@ -412,17 +406,17 @@ func ultimate() -> void:
 						_run.fx.pow_burst(at, 2.4, Defs.CYAN)
 						Sfx.play(&"zap", -3.0, 0.8, 70)
 						for f: Foe in _run.swarm.in_circle(at, 2.8):
-							_run.swarm.hurt(f, power * 0.7, Vector2.ZERO, true)
+							_run.swarm.hurt(f, power * 0.7, Vector2.ZERO, true, true)
 							if f.brain == null:
 								f.stun = 0.6)
 		&"moth":
-			hero.shielded = 4.0
+			hero.shielded = maxf(hero.shielded, 4.0)
 			for i: int in 60:
 				_run.after(i * 0.06, func() -> void:
-					throw_disc(i * 0.72, 17.0, power * 0.36, 0.75 * _area(), 1.6))
+					throw_disc(i * 0.72, 17.0, power * 0.36, 0.75 * _area(), 1.6, true))
 		&"granite":
 			for i: int in 3:
 				_run.after(i * 0.55, func() -> void:
 					_run.fx.word(&"thoom", Vector3(hero.pos.x, 1, hero.pos.y - 2.0), 1.7, true)
 					_run.rig.shake(1.0)
-					quake(hero.pos, 13.0 + i * 5.0, power * 1.2, 2.5))
+					quake(hero.pos, 13.0 + i * 5.0, power * 1.2, 2.5, true))

@@ -410,7 +410,7 @@ static func _notes() -> Dictionary[StringName, NoteDef]:
 	var foil := _note(&"foil", "Foil Cover", "Comic stashes hold 3 upgrades instead of 1. You keep them all.", "The tight panel is a fifth smaller.")
 	foil.box_rolls = 2
 	foil.panel = 0.8
-	var cross := _note(&"crossover", "Crossover Event", "A guest villain carries a comic stash.", "It's a guest villain.")
+	var cross := _note(&"crossover", "Crossover Event", "A guest villain carries two comic stashes.", "It's a guest villain.")
 	cross.crossover = true
 	var out: Dictionary[StringName, NoteDef] = {}
 	for d: NoteDef in [villains, mono, rushed, crowd, big, scraps, foil, cross] as Array[NoteDef]:
