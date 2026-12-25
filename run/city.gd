@@ -18,16 +18,18 @@ var blockers: Array[Vector3] = []
 var _grid: Dictionary[Vector2i, PackedInt32Array] = {}
 var _toon: ShaderMaterial
 var _glow: ShaderMaterial
+var _headless := DisplayServer.get_name() == "headless"
 
 
 func _ready() -> void:
-	_toon = ShaderMaterial.new()
-	_toon.shader = TOON
-	_glow = ShaderMaterial.new()
-	_glow.shader = TOON
-	_glow.set_shader_parameter(&"glow", 1.0)
-	paint($Skyline)
-	paint($Statue)
+	if not _headless:
+		_toon = ShaderMaterial.new()
+		_toon.shader = TOON
+		_glow = ShaderMaterial.new()
+		_glow.shader = TOON
+		_glow.set_shader_parameter(&"glow", 1.0)
+		paint($Skyline)
+		paint($Statue)
 	build()
 
 
@@ -42,7 +44,8 @@ func build() -> void:
 	rng.seed = city_seed
 	_along_streets(rng)
 	_in_blocks(rng)
-	paint(furniture)
+	if not _headless:
+		paint(furniture)
 
 
 ## Gives a prop scene the comic material.
@@ -153,6 +156,8 @@ func _place_random(rng: RandomNumberGenerator, at: Vector2, names: Array[String]
 
 
 func _place(id: String, at: Vector2, turn: float) -> void:
+	if _headless:
+		return
 	var scene := load("res://assets/props/%s.glb" % id) as PackedScene
 	if scene == null:
 		return

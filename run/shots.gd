@@ -36,10 +36,13 @@ var list: Array[Shot] = []
 
 var _run: Run
 var _batches: Dictionary[Kind, PropBatch] = {}
+var _headless := DisplayServer.get_name() == "headless"
 
 
 func setup(run: Run) -> void:
 	_run = run
+	if _headless:
+		return
 	_batches[Kind.STAR] = PropBatch.create("star", 200)
 	_batches[Kind.DISC] = PropBatch.create("disc", 120)
 	_batches[Kind.FIST] = PropBatch.create("fist", 60)
@@ -116,10 +119,11 @@ func _step(s: Shot, delta: float) -> bool:
 			_run.fx.draw_shape(Fx.Mode.ORB, Vector3(s.pos.x, 0.95, s.pos.y), 0.0, Vector2(s.radius, s.radius) * 2.7, s.colour, 0.0, 0.0, s.spin)
 			return true
 		Kind.BOTTLE:
-			var t := s.age / s.life
-			var p := s.from.lerp(s.target, t)
-			var turn := Basis(Vector3(0.6, 0.2, 0.8).normalized(), s.spin + s.age * 11.0)
-			_batches[Kind.BOTTLE].push(Vector3(p.x, 1.0 + sin(t * PI) * 3.4, p.y), turn * 1.5)
+			if not _headless:
+				var t := s.age / s.life
+				var p := s.from.lerp(s.target, t)
+				var turn := Basis(Vector3(0.6, 0.2, 0.8).normalized(), s.spin + s.age * 11.0)
+				_batches[Kind.BOTTLE].push(Vector3(p.x, 1.0 + sin(t * PI) * 3.4, p.y), turn * 1.5)
 			return true
 		Kind.DISC:
 			if s.age > s.life * DISC_OUT:
@@ -134,16 +138,19 @@ func _step(s: Shot, delta: float) -> bool:
 			else:
 				s.vel = s.vel.rotated(s.curve * delta)
 			s.spin += delta * 20.0
-			_batches[Kind.DISC].push(Vector3(s.pos.x, 0.9, s.pos.y), Basis(Vector3.UP, s.spin) * (s.radius * 2.0))
+			if not _headless:
+				_batches[Kind.DISC].push(Vector3(s.pos.x, 0.9, s.pos.y), Basis(Vector3.UP, s.spin) * (s.radius * 2.0))
 		Kind.STAR:
 			if s.homing:
 				var foe := _run.swarm.nearest(s.pos, 9.0, true, s.hits)
 				if foe:
 					s.vel = s.vel.lerp((foe.pos - s.pos).normalized() * s.vel.length(), minf(delta * 12.0, 1.0)).normalized() * s.vel.length()
 			s.spin += delta * 14.0
-			_batches[Kind.STAR].push(Vector3(s.pos.x, 1.0, s.pos.y), Basis(Vector3.UP, s.spin) * (s.radius * 2.6))
+			if not _headless:
+				_batches[Kind.STAR].push(Vector3(s.pos.x, 1.0, s.pos.y), Basis(Vector3.UP, s.spin) * (s.radius * 2.6))
 		Kind.FIST:
-			_batches[Kind.FIST].push(Vector3(s.pos.x, 1.0, s.pos.y), Basis(Vector3.UP, -s.vel.angle() - PI * 0.5) * (s.radius * 1.7))
+			if not _headless:
+				_batches[Kind.FIST].push(Vector3(s.pos.x, 1.0, s.pos.y), Basis(Vector3.UP, -s.vel.angle() - PI * 0.5) * (s.radius * 1.7))
 	s.pos += s.vel * delta
 	for f: Foe in _run.swarm.in_circle(s.pos, s.radius):
 		if s.hits.has(f):

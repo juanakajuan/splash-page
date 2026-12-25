@@ -51,10 +51,13 @@ var _data := PackedFloat32Array()
 var _scrap_count := 0
 var _pitch := 0.0
 var _krak_wait := 0.0
+var _headless := DisplayServer.get_name() == "headless"
 
 
 func setup(run: Run) -> void:
 	_run = run
+	if _headless:
+		return
 	_drops = MultiMeshInstance3D.new()
 	var quad := QuadMesh.new()
 	var mat := ShaderMaterial.new()
@@ -89,6 +92,8 @@ func drop_scrap(at: Vector2, value: float) -> void:
 
 func drop(kind: Kind, at: Vector2) -> void:
 	var item := _add(kind, at)
+	if _headless:
+		return
 	var s := Sprite3D.new()
 	s.texture = Defs.icon(ICONS[kind])
 	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -147,22 +152,25 @@ func tick(delta: float) -> void:
 		keep += 1
 		if item.kind == Kind.SCRAP:
 			if n < SCRAP_CAP:
-				_write_scrap(n, item)
+				if not _headless:
+					_write_scrap(n, item)
 				n += 1
 		else:
 			item.phase += delta
-			var fall := maxf(1.0 - pow(item.age / MAIL_FALL, 2.0), 0.0) * MAIL_HEIGHT if item.kind == Kind.MAIL else 0.0
-			item.node.position = Vector3(item.pos.x, 0.9 + fall + sin(item.phase * 3.5) * 0.12, item.pos.y)
-			var special := item.kind in PINS or item.kind == Kind.COLLECTORS_EDITION or item.kind == Kind.FLASH_CELL
-			var big := item.kind == Kind.BOX or item.kind == Kind.MAIL or special
-			var size := 2.6 if big else 1.1
-			_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(item.pos.x, 0.035, item.pos.y), 0.0, Vector2(size, size * 0.6) * 0.7, Color.BLACK, 0.0)
-			if big:
-				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Defs.MAGENTA if special else Defs.YELLOW, 0.0)
+			if not _headless:
+				var fall := maxf(1.0 - pow(item.age / MAIL_FALL, 2.0), 0.0) * MAIL_HEIGHT if item.kind == Kind.MAIL else 0.0
+				item.node.position = Vector3(item.pos.x, 0.9 + fall + sin(item.phase * 3.5) * 0.12, item.pos.y)
+				var special := item.kind in PINS or item.kind == Kind.COLLECTORS_EDITION or item.kind == Kind.FLASH_CELL
+				var big := item.kind == Kind.BOX or item.kind == Kind.MAIL or special
+				var size := 2.6 if big else 1.1
+				_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(item.pos.x, 0.035, item.pos.y), 0.0, Vector2(size, size * 0.6) * 0.7, Color.BLACK, 0.0)
+				if big:
+					_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Defs.MAGENTA if special else Defs.YELLOW, 0.0)
 	items.resize(keep)
 	_scrap_count = n
-	_drops.multimesh.buffer = _data
-	_drops.multimesh.visible_instance_count = n
+	if not _headless:
+		_drops.multimesh.buffer = _data
+		_drops.multimesh.visible_instance_count = n
 
 
 func _write_scrap(index: int, item: Item) -> void:

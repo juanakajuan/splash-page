@@ -22,12 +22,15 @@ var _batches: Dictionary[StringName, SpriteBatch] = {}
 var _head := PackedInt32Array()
 var _next := PackedInt32Array()
 var _odd := false
+var _headless := DisplayServer.get_name() == "headless"
 
 
 func setup(run: Run) -> void:
 	_run = run
 	_head.resize(SIDE * SIDE)
 	_head.fill(-1)
+	if _headless:
+		return
 	for id: StringName in Defs.foes:
 		var def := Defs.foes[id]
 		var b := SpriteBatch.new()
@@ -362,6 +365,8 @@ func _sweep() -> void:
 
 
 func _draw() -> void:
+	if _headless:
+		return
 	for id: StringName in _batches:
 		_batches[id].begin()
 	for f: Foe in foes:

@@ -36,12 +36,15 @@ var _word_size := PackedFloat32Array()
 var _word_next := 0
 var _word_wait := 0.0
 var _textures: Dictionary[StringName, Texture2D] = {}
+var _headless := DisplayServer.get_name() == "headless"
 
 @onready var _shapes: MultiMeshInstance3D = $Shapes
 @onready var _debris: GPUParticles3D = $Debris
 
 
 func _ready() -> void:
+	if _headless:
+		return
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
 	var mat := ShaderMaterial.new()
@@ -119,6 +122,8 @@ func strip(mode: Mode, a: Vector2, b: Vector2, width: float, colour: Color, life
 
 
 func splat(pos: Vector2, size: float, colour: Color) -> void:
+	if _headless:
+		return
 	var m := Mark.new()
 	m.mode = Mode.SPLAT
 	m.pos = Vector3(pos.x, 0.02, pos.y)
@@ -134,6 +139,8 @@ func splat(pos: Vector2, size: float, colour: Color) -> void:
 
 
 func debris(pos: Vector3, colour: Color, amount: int, force: float) -> void:
+	if _headless:
+		return
 	for i: int in amount:
 		var v := Vector3(randf_range(-1, 1), randf_range(0.6, 1.8), randf_range(-1, 1)) * force
 		var flags := GPUParticles3D.EMIT_FLAG_POSITION | GPUParticles3D.EMIT_FLAG_VELOCITY | GPUParticles3D.EMIT_FLAG_COLOR
@@ -141,7 +148,7 @@ func debris(pos: Vector3, colour: Color, amount: int, force: float) -> void:
 
 
 func number(pos: Vector3, amount: float, crit: bool) -> void:
-	if not Settings.now.numbers:
+	if _headless or not Settings.now.numbers:
 		return
 	var l := _numbers[_number_next]
 	_number_age[_number_next] = 0.0
@@ -156,7 +163,7 @@ func number(pos: Vector3, amount: float, crit: bool) -> void:
 
 ## A big hand-lettered sound effect. Rate limited unless forced.
 func word(id: StringName, pos: Vector3, size: float = 1.0, forced: bool = false) -> void:
-	if _word_wait > 0.0 and not forced:
+	if _headless or (_word_wait > 0.0 and not forced):
 		return
 	_word_wait = 0.55
 	var s := _words[_word_next]
@@ -171,7 +178,7 @@ func word(id: StringName, pos: Vector3, size: float = 1.0, forced: bool = false)
 
 ## Immediate-mode shape for things that are redrawn every frame.
 func draw_shape(mode: Mode, pos: Vector3, angle: float, size: Vector2, colour: Color, t: float, param: float = 0.0, spin: float = 0.0) -> void:
-	if _count >= CAP:
+	if _headless or _count >= CAP:
 		return
 	var i := _count * STRIDE
 	_count += 1
@@ -202,13 +209,16 @@ func draw_shape(mode: Mode, pos: Vector3, angle: float, size: Vector2, colour: C
 
 func begin(delta: float) -> void:
 	_count = 0
-	_draw_marks(_splats, delta)
+	if not _headless:
+		_draw_marks(_splats, delta)
 
 
 ## Called last each frame, after everything else has queued its shapes.
 func finish(delta: float) -> void:
 	_word_wait -= delta
 	_draw_marks(_marks, delta)
+	if _headless:
+		return
 	_shapes.multimesh.buffer = _data
 	_shapes.multimesh.visible_instance_count = _count
 	for i: int in _numbers.size():

@@ -30,13 +30,15 @@ var _mono := false
 var _voice: AudioStreamPlayer3D
 var _ear: AudioListener3D
 var _call_in := INF
+var _headless := DisplayServer.get_name() == "headless"
 
 
 func setup(run: Run) -> void:
 	_run = run
-	_batch = SpriteBatch.new()
-	add_child(_batch)
-	_batch.setup(load("res://assets/sprites/civilian.png") as Texture2D, 192, 2, 12, 5.0)
+	if not _headless:
+		_batch = SpriteBatch.new()
+		add_child(_batch)
+		_batch.setup(load("res://assets/sprites/civilian.png") as Texture2D, 192, 2, 12, 5.0)
 	_plate = Sprite3D.new()
 	_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_plate.visible = false
@@ -99,7 +101,8 @@ func plate_active() -> bool:
 
 
 func tick(delta: float) -> void:
-	_batch.begin()
+	if not _headless:
+		_batch.begin()
 	var keep := 0
 	var caller: Civilian = null
 	var caller_d := INF
@@ -116,19 +119,22 @@ func tick(delta: float) -> void:
 			var d := _run.hero.pos.distance_to(c.pos)
 			var close := _run.hero.alive and d < RESCUE_REACH
 			c.progress = clampf(c.progress + (delta if close else -delta * 0.4) / RESCUE_TIME, 0.0, 1.0)
-			var wide := RESCUE_REACH * 2.0
-			_run.fx.draw_shape(Fx.Mode.AURA, Vector3(c.pos.x, 0.05, c.pos.y), 0.0, Vector2(wide, wide), Defs.CYAN, 0.0, c.progress)
+			if not _headless:
+				var wide := RESCUE_REACH * 2.0
+				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(c.pos.x, 0.05, c.pos.y), 0.0, Vector2(wide, wide), Defs.CYAN, 0.0, c.progress)
 			if c.progress >= 1.0:
 				_rescue(c)
 			elif not close and d < caller_d:
 				caller = c
 				caller_d = d
-		_batch.push(Vector3(c.pos.x, 0, c.pos.y), 1.0, int(c.phase) % 8, row, 1.0, 0.0, Color.WHITE)
-		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(c.pos.x, 0.035, c.pos.y), 0.0, Vector2(0.95, 0.62), Color.BLACK, 0.0)
+		if not _headless:
+			_batch.push(Vector3(c.pos.x, 0, c.pos.y), 1.0, int(c.phase) % 8, row, 1.0, 0.0, Color.WHITE)
+			_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(c.pos.x, 0.035, c.pos.y), 0.0, Vector2(0.95, 0.62), Color.BLACK, 0.0)
 		civilians[keep] = c
 		keep += 1
 	civilians.resize(keep)
-	_batch.finish()
+	if not _headless:
+		_batch.finish()
 	_call(delta, caller)
 	if _plate.visible:
 		var t := _run.time
