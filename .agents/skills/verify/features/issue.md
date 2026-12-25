@@ -27,14 +27,14 @@ Preconditions: Doctor passed. Start with no previous best page.
   End this issue leads to `CANCELLED!` with page one, run stats and royalties.
   Check `best_page=1` in `issue.cfg`.
 - **Replay and return.** Next issue launches another live page one. The run
-  pauses again, ends it and clicks Back to the comic shop. Check the returned
-  title for `Best: page 1 of 8, 0 villains` and the Comic shop button, then the
-  final `post-issue-shop` frame showing `THE COMIC SHOP`.
+  pauses again, ends it and clicks Back to the comic shop. Check the
+  `post-issue-shop` frame for `THE COMIC SHOP`. Back then leads to the title,
+  which shows `Best: page 1 of 8, 0 villains`.
 
 ## Gotchas
 
 Cancellation takes a few seconds. Wait for results before trying either exit.
-Back to the comic shop lands at the title. Pause shows a side **Pins this issue**
+Pause shows a side **Pins this issue**
 panel when the hero holds pins. This path covers voluntary cancellation and
 button resume only; keyboard resume, focus-out auto-pause, pins, victory, and
 combat death need their own proof.

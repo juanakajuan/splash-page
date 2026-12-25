@@ -24,6 +24,7 @@ class Shot:
 	var spin := 0.0
 	var curve := 0.0
 	var homing := false
+	var ultimate := false
 	var colour := Color.WHITE
 	var hits: Dictionary[Foe, bool] = {}
 	var from := Vector2.ZERO
@@ -136,9 +137,9 @@ func _step(s: Shot, delta: float) -> bool:
 			_batches[Kind.DISC].push(Vector3(s.pos.x, 0.9, s.pos.y), Basis(Vector3.UP, s.spin) * (s.radius * 2.0))
 		Kind.STAR:
 			if s.homing:
-				var foe := _run.swarm.nearest(s.pos, 9.0)
+				var foe := _run.swarm.nearest(s.pos, 9.0, true, s.hits)
 				if foe:
-					s.vel = s.vel.lerp((foe.pos - s.pos).normalized() * s.vel.length(), minf(delta * 6.0, 1.0)).normalized() * s.vel.length()
+					s.vel = s.vel.lerp((foe.pos - s.pos).normalized() * s.vel.length(), minf(delta * 12.0, 1.0)).normalized() * s.vel.length()
 			s.spin += delta * 14.0
 			_batches[Kind.STAR].push(Vector3(s.pos.x, 1.0, s.pos.y), Basis(Vector3.UP, s.spin) * (s.radius * 2.6))
 		Kind.FIST:
@@ -148,7 +149,7 @@ func _step(s: Shot, delta: float) -> bool:
 		if s.hits.has(f):
 			continue
 		s.hits[f] = true
-		_run.swarm.hurt(f, s.damage, s.vel.normalized() * s.knock)
+		_run.swarm.hurt(f, s.damage, s.vel.normalized() * s.knock, false, s.ultimate)
 		if s.burst > 0.0:
 			_run.fx.pow_burst(s.pos, s.burst, Defs.YELLOW, 0.22)
 			for near: Foe in _run.swarm.in_circle(s.pos, s.burst):

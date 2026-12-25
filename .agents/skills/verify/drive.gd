@@ -296,9 +296,9 @@ func _issue() -> void:
 	await _see("CANCELLED!", "second-results")
 	await _click("Back to the comic shop")
 	await tree.scene_changed
-	await _see(START, "returned")
-	await _click("Comic shop")
 	await _see("THE COMIC SHOP", "post-issue-shop")
+	await _click("Back")
+	await _see(START, "returned")
 
 
 func _turn_off_numbers() -> void:
@@ -368,7 +368,11 @@ func _see_setting(text: String, value: String, name: String) -> void:
 
 func _click(text: String) -> void:
 	await tree.process_frame
-	_click_button(_button(text), text)
+	var button := _button(text)
+	# Screens that open mid-fight ignore input for a moment.
+	while is_instance_valid(button) and button.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+		await tree.process_frame
+	_click_button(button, text)
 
 
 func _click_button(button: Button, text: String) -> void:

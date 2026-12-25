@@ -114,7 +114,7 @@ func tick(delta: float) -> void:
 			c.gone = c.cheer <= 0.0
 		else:
 			var d := _run.hero.pos.distance_to(c.pos)
-			var close := d < RESCUE_REACH
+			var close := _run.hero.alive and d < RESCUE_REACH
 			c.progress = clampf(c.progress + (delta if close else -delta * 0.4) / RESCUE_TIME, 0.0, 1.0)
 			var wide := RESCUE_REACH * 2.0
 			_run.fx.draw_shape(Fx.Mode.AURA, Vector3(c.pos.x, 0.05, c.pos.y), 0.0, Vector2(wide, wide), Defs.CYAN, 0.0, c.progress)
@@ -134,7 +134,7 @@ func tick(delta: float) -> void:
 		var t := _run.time
 		_plate.position = Vector3(plate_pos.x, 1.3 + sin(t * 3.0) * 0.15, plate_pos.y)
 		_run.fx.draw_shape(Fx.Mode.AURA, Vector3(plate_pos.x, 0.05, plate_pos.y), 0.0, Vector2(4, 4) * (1.0 + sin(t * 5.0) * 0.06), Color.WHITE, 0.0)
-		if _run.hero.pos.distance_to(plate_pos) < 1.7:
+		if _run.hero.alive and _run.hero.pos.distance_to(plate_pos) < 1.7:
 			_take_plate()
 
 

@@ -2,6 +2,8 @@ class_name BossBrain
 extends RefCounted
 ## Attack loop for the three bosses: stalk, telegraph, act, rest.
 
+const BEAM_REACH := 30.0
+
 enum Move { SLAM, NOVA, CHARGE, FAN, SWEEP, CALL, CUT, ERASE, RAIN }
 
 const PATTERNS: Dictionary[StringName, Array] = {
@@ -19,6 +21,8 @@ var _rest := 2.2
 var _busy := 0.0
 var _velocity := Vector2.ZERO
 var _jump := 0.0
+## A furious Professor Primate follows a slam with one more leap.
+var _encore := false
 var _jump_time := 1.0
 var _jump_from := Vector2.ZERO
 var _jump_to := Vector2.ZERO
@@ -100,6 +104,7 @@ func _start(dir: Vector2) -> void:
 	match move:
 		Move.SLAM:
 			_leap_to(hero, 0.95)
+			_encore = stage == 2 and foe.def.id == &"primate"
 		Move.NOVA:
 			_nova()
 		Move.CHARGE:
@@ -139,7 +144,8 @@ func _fly(delta: float) -> void:
 	_impact(foe.pos, 4.5)
 	if stage >= 1:
 		_ring_of_shots(10 + stage * 4, 6.0)
-	if stage == 2 and foe.def.id == &"primate":
+	if _encore:
+		_encore = false
 		_run.after(0.35, func() -> void:
 			if foe.alive and _jump <= 0.0:
 				_leap_to(_run.hero.pos, 0.7))
@@ -218,7 +224,7 @@ func _begin_sweep(dir: Vector2) -> void:
 	var arms := 1 + stage
 	for i: int in arms:
 		var d := Vector2.from_angle(_sweep_angle + TAU * i / arms)
-		_run.fx.strip(Fx.Mode.LANE, foe.pos, foe.pos + d * 30.0, 1.3, Defs.RED, 0.8, 0.05)
+		_run.fx.strip(Fx.Mode.LANE, foe.pos, foe.pos + d * BEAM_REACH, 1.3, Defs.RED, 0.8, 0.05)
 	_busy = 0.8
 	_run.after(0.8, func() -> void:
 		if foe.alive:
@@ -234,11 +240,11 @@ func _beam(delta: float) -> void:
 	var arms := 1 + stage
 	for i: int in arms:
 		var d := Vector2.from_angle(_sweep_angle + TAU * i / arms)
-		var to := foe.pos + d * 30.0
+		var to := foe.pos + d * BEAM_REACH
 		var mid := (foe.pos + to) * 0.5
-		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.0, mid.y), d.angle(), Vector2(30.0, 1.5), Defs.RED, 0.15)
+		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.0, mid.y), d.angle(), Vector2(BEAM_REACH, 1.5), Defs.RED, 0.15)
 		var rel := _run.hero.pos - foe.pos
-		if rel.dot(d) > 0.0 and absf(rel.dot(d.orthogonal())) < 0.85 + Hero.RADIUS * 0.6:
+		if rel.dot(d) > 0.0 and rel.dot(d) < BEAM_REACH and absf(rel.dot(d.orthogonal())) < 0.85 + Hero.RADIUS * 0.6:
 			_run.hero.hurt(foe.damage * 0.8)
 
 
@@ -247,6 +253,8 @@ func _call_help() -> void:
 	Sfx.play(&"boss_intro", -6.0, 1.2)
 	for i: int in 6 + stage * 2:
 		_run.after(0.3 + i * 0.08, func() -> void:
+			if not foe.alive:
+				return
 			var at := foe.pos + Vector2.from_angle(randf() * TAU) * randf_range(3.0, 6.0)
 			_run.swarm.spawn(&"robot" if randf() < 0.6 else &"fuse", at)
 			_run.fx.ring(at, 1.5, Defs.ORANGE))

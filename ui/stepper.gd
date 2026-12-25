@@ -25,12 +25,13 @@ func _gui_input(event: InputEvent) -> void:
 		_towards = -1 if (event as InputEventMouseButton).position.x < size.x * 0.5 else 1
 	elif event.is_action(&"ui_accept"):
 		_towards = 1
-	if event.is_action_pressed(&"ui_left", true):
-		accept_event()
-		_step(-1)
-	elif event.is_action_pressed(&"ui_right", true):
-		accept_event()
-		_step(1)
+	for by: int in [-1, 1] as Array[int]:
+		var action := &"ui_left" if by < 0 else &"ui_right"
+		if event.is_action_pressed(action, true):
+			accept_event()
+			# A stick reports every small movement of one push, so only the first counts.
+			if not event is InputEventJoypadMotion or Input.is_action_just_pressed_by_event(action, event):
+				_step(by)
 
 
 func _press() -> void:

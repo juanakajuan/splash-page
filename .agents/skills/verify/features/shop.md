@@ -11,7 +11,7 @@ Players can spend royalties on permanent upgrades and reclaim them with a refund
 ## How to get to it (user POV)
 
 Choose **Comic shop** at the title. From results, **Back to the comic shop**
-first returns to the title. Choose **Comic shop** there.
+opens it directly.
 
 ## Driving it with verify
 
@@ -27,7 +27,7 @@ with exactly 60 royalties and no ranks. Require that balance in `initial.cfg`.
   the 60 price. Back returns to the title. Check `coins=60` and `training=0`
   in `shop.cfg`.
 - **After results.** Run `.agents/skills/verify/verify issue`. The last two
-  frames must show the returned title and then `THE COMIC SHOP`.
+  frames must show `THE COMIC SHOP` and then the returned title.
 
 ## Gotchas
 

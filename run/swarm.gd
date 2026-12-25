@@ -82,12 +82,12 @@ func edge_point() -> Vector2:
 	return -hero.normalized() * 30.0
 
 
-func nearest(at: Vector2, reach: float, inked_only: bool = true) -> Foe:
+func nearest(at: Vector2, reach: float, inked_only: bool = true, skip: Dictionary[Foe, bool] = {}) -> Foe:
 	var best: Foe = null
 	var best_d := reach * reach
 	for f: Foe in foes:
 		var d := f.pos.distance_squared_to(at)
-		if d < best_d and f.alive and (not inked_only or _run.panel.is_inked(f.pos) or d < 36.0):
+		if d < best_d and f.alive and not skip.has(f) and (not inked_only or _run.panel.is_inked(f.pos) or d < 36.0):
 			best = f
 			best_d = d
 	return best
@@ -147,10 +147,11 @@ func random_foes(at: Vector2, reach: float, amount: int) -> Array[Foe]:
 	return near.slice(0, amount)
 
 
-func hurt(f: Foe, amount: float, knock: Vector2 = Vector2.ZERO, quiet: bool = false) -> void:
+## Bosses shrug off most of an ultimate.
+func hurt(f: Foe, amount: float, knock: Vector2 = Vector2.ZERO, quiet: bool = false, ultimate: bool = false) -> void:
 	if not f.alive:
 		return
-	if f.brain and _run.powers.unleashed():
+	if f.brain and ultimate:
 		amount *= 0.4
 	var crit := randf() < _run.hero.stat(Defs.Stat.CRIT)
 	var final := amount * randf_range(0.9, 1.1) * (2.0 if crit else 1.0)
@@ -208,6 +209,7 @@ func clear() -> void:
 	for f: Foe in foes:
 		f.alive = false
 		_run.fx.debris(Vector3(f.pos.x, 0.9, f.pos.y), Defs.PAPER, 2, 3.0)
+	bosses.clear()
 	_sweep()
 	_index()
 
@@ -226,7 +228,11 @@ func tick(delta: float) -> void:
 		var dist := to.length()
 		var dir := to / maxf(dist, 0.001)
 		var v := Vector2.ZERO
-		if f.stun > 0.0:
+		var lit := f.def.brain == Defs.Brain.FUSE and f.action > 0.0
+		if lit:
+			# Its warning is already on the street, so nothing delays or moves the blast.
+			f.knock = Vector2.ZERO
+		if f.stun > 0.0 and not lit:
 			f.stun -= delta
 		elif f.brain:
 			v = f.brain.tick(delta, dir, dist)
@@ -291,8 +297,8 @@ func _think(f: Foe, delta: float, dir: Vector2, dist: float) -> Vector2:
 				f.action -= delta
 				f.flash = 0.05 if fmod(f.action, 0.16) < 0.08 else 0.0
 				if f.action <= 0.0:
-					explode(f.pos, 3.2, f.damage, 90.0)
 					f.alive = false
+					explode(f.pos, 3.2, f.damage, 90.0)
 				return Vector2.ZERO
 			if dist < 2.0:
 				f.action = 0.75

@@ -89,7 +89,7 @@ func _draw() -> void:
 	if masthead_icon:
 		draw_texture_rect(masthead_icon, Rect2(10, 8, 34, 34), false)
 		text_x = 50.0
-	var masthead_ink := masthead_colour if masthead_colour.a > 0.0 else colour.darkened(0.15)
+	var masthead_ink := masthead_colour if masthead_colour.a > 0.0 else _shade()
 	draw_string(Look.TITLE, Vector2(text_x, 35), masthead, HORIZONTAL_ALIGNMENT_LEFT, size.x - text_x - 14, 28, masthead_ink)
 	if art:
 		var side := minf(hole.size.y - 8.0, hole.size.x) * (1.0 + _lift * 0.08)
@@ -133,11 +133,16 @@ func tip_at(local: Vector2) -> Tooltips.Tip:
 	return null
 
 
+## The card's colour, dark enough to read against paper.
+func _shade() -> Color:
+	return colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25)
+
+
 func _draw_footer() -> void:
 	var rect := _footer_rect()
 	var tall := rect.size.y
 	var top := rect.position.y
-	draw_rect(rect, colour.darkened(0.5 if colour.get_luminance() > 0.5 else 0.25))
+	draw_rect(rect, _shade())
 	draw_line(Vector2(0, top), Vector2(size.x, top), Defs.INK, 4.0)
 	var icon_room := FOOT_ICON + 6.0 if footnote_icon else 0.0
 	var room := size.x - 24.0 - icon_room

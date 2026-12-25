@@ -2,6 +2,9 @@ class_name Title
 extends Control
 ## Title screen, hero select, the comic shop and settings.
 
+## Set before coming here to start in the comic shop instead of the main menu.
+static var opens_shop := false
+
 @onready var _main: VBoxContainer = %MainMenu
 @onready var _page: Control = %Page
 @onready var _logo: Control = %Logo
@@ -19,8 +22,12 @@ func _ready() -> void:
 	_main.add_child(Look.button("Quit", get_tree().quit, 420))
 	if Save.best_page > 0:
 		var best := "Best: page %d of %d, %d villains" % [Save.best_page, Defs.PAGES, Save.best_kills]
-		_main.add_child(Look.label(best + (", %d issues saved" % Save.wins if Save.wins > 0 else ""), 20, Defs.PAPER, false, 6))
-	play.grab_focus.call_deferred(MenuMouse.active)
+		_main.add_child(Look.label(best + (", %d %s saved" % [Save.wins, "issue" if Save.wins == 1 else "issues"] if Save.wins > 0 else ""), 20, Defs.PAPER, false, 6))
+	if opens_shop:
+		opens_shop = false
+		show_shop()
+	else:
+		play.grab_focus.call_deferred(MenuMouse.active)
 	# Lets an exported build be soak-tested: ./splash-page.x86_64 --headless -- --bot
 	if OS.get_cmdline_user_args().has("--bot"):
 		get_tree().change_scene_to_file.call_deferred("res://run/run.tscn")

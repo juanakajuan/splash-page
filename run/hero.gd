@@ -145,6 +145,8 @@ func charge(amount: float) -> void:
 
 
 func heal(amount: float) -> void:
+	if not alive:
+		return
 	hp = minf(hp + amount, max_hp())
 
 
@@ -254,7 +256,7 @@ func _land() -> void:
 
 
 func _erode(delta: float) -> void:
-	in_gutter = not _run.panel.is_inked(pos)
+	in_gutter = _run.phase != Run.Phase.TURNING and not _run.panel.is_inked(pos)
 	if not in_gutter or _leap > 0.0:
 		gutter_time = maxf(gutter_time - delta * 3.0, 0.0)
 		return

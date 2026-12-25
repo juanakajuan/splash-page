@@ -135,7 +135,6 @@ func _draw() -> void:
 	if _portrait == null:
 		_portrait = load("res://assets/portraits/%s.png" % run.hero.def.id) as Texture2D
 	_edges()
-	_pointers()
 	_vitals()
 	_clock()
 	_counters()
@@ -143,6 +142,7 @@ func _draw() -> void:
 	_pins()
 	_abilities()
 	_boss_bar()
+	_pointers()
 	if not get_tree().paused:
 		_caption()
 		_page_title()
@@ -190,7 +190,7 @@ func _edges() -> void:
 func _pointers() -> void:
 	var cam := run.rig.camera
 	var middle := size * 0.5
-	var bounds := Rect2(Vector2(70, 110), size - Vector2(140, 250))
+	var bounds := Rect2(Vector2(70, 130), size - Vector2(140, 270))
 	for p: Run.Pointer in run.pointers:
 		var at := cam.unproject_position(Vector3(p.at.x, 1.0, p.at.y))
 		if bounds.has_point(at):

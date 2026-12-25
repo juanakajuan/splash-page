@@ -129,10 +129,10 @@ func tick(delta: float) -> void:
 		var to := hero - item.pos
 		var dist := to.length()
 		item.age += delta
-		var held := item.kind == Kind.MAIL and item.age < MAIL_HOLD and not vacuum
+		var held := not _run.hero.alive or item.kind == Kind.MAIL and item.age < MAIL_HOLD and not vacuum
 		if not held and (dist < reach or vacuum):
 			item.pulled = true
-		if item.pulled:
+		if item.pulled and _run.hero.alive:
 			item.flight += delta
 			item.vel = item.vel.lerp(to / maxf(dist, 0.01) * 19.0, minf(delta * 7.0, 1.0))
 			if vacuum:
@@ -140,7 +140,7 @@ func tick(delta: float) -> void:
 		else:
 			item.vel *= maxf(1.0 - delta * 5.0, 0.0)
 		item.pos += item.vel * delta
-		if not held and dist < 0.9 or (vacuum and dist < item.vel.length() * delta * 1.5):
+		if not held and (dist < 0.9 or vacuum and dist < item.vel.length() * delta * 1.5):
 			_collect(item)
 			continue
 		items[keep] = item

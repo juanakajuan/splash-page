@@ -15,6 +15,7 @@ Run `builds/splash-page.x86_64`, or open the project in Godot and press F5.
 | Aim | Mouse | Right stick |
 | Leap | Shift, J or right click | A |
 | Ultimate | Space, K or left click | X |
+| Reroll a level-up | R | Y |
 | Pause | Esc or P | Start |
 | Fullscreen | F11 | |
 
@@ -50,6 +51,9 @@ godot --headless --path . res://tests/compile.tscn
 
 # Pin drops, stacking, combat effects and instant boosts
 godot --headless --audio-driver Dummy res://tests/drops.tscn -- --bot
+
+# Combat, page and ending rules, menu controls
+godot --headless --audio-driver Dummy --path . res://tests/rules.tscn
 
 # Moves a fake mouse and gamepad about and checks that the hero faces where they point
 godot --headless --audio-driver Dummy --path . res://tests/aim.tscn

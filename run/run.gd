@@ -126,7 +126,7 @@ func _process(real_delta: float) -> void:
 	rig.tick(delta, hero.pos, hero.steer, _nearest_boss(), phase == Phase.SPLASH)
 	_point()
 	hud.tick(delta)
-	if not _modal_open and not _modals.is_empty() and hero.alive:
+	if not _modal_open and not _modals.is_empty() and hero.alive and phase != Phase.OVER:
 		_modal_open = true
 		var open: Callable = _modals.pop_front()
 		get_tree().paused = true
@@ -289,7 +289,7 @@ func _tick_phase(delta: float) -> void:
 func _warn() -> void:
 	var def := Defs.pages[page - 1]
 	_enter(Phase.WARNING, WARNING_TIME)
-	panel.announce(def.shape, def.half * note.panel, hero.pos, TIGHT_TIME)
+	panel.announce(def.shape, def.half * note.panel, hero.pos, TIGHT_TIME * note.pace)
 	Sfx.play(&"panel_warn", -2.0)
 	var lines: Array[String] = [
 		"The page is being cut! Get inside the yellow panel!",
@@ -410,7 +410,6 @@ func _show_draft(offers: Array[Draft.Offer]) -> void:
 	hud.show_draft(offers, _rerolls, pick, again)
 
 
-
 func _on_boss_down(def: Defs.FoeDef) -> void:
 	rig.shake(1.2)
 	Sfx.play(&"ult", -4.0, 0.8)
@@ -420,7 +419,7 @@ func _on_boss_down(def: Defs.FoeDef) -> void:
 		bot.boss_event("beat " + def.id)
 	if def.id == &"primate":
 		_unlock(&"granite")
-	if def.id == &"editor":
+	if def.id == &"editor" and hero.alive:
 		won = true
 		# This runs from inside the swarm's own loop, so empty it on the next frame.
 		after(0.0, swarm.clear)
@@ -439,6 +438,7 @@ func _on_death() -> void:
 	fx.debris(Vector3(hero.pos.x, 1.0, hero.pos.y), Defs.PAPER, 60, 6.0)
 	fx.ring(hero.pos, 8.0, Defs.RED, 0.8)
 	hero.visible = false
+	powers.visible = false
 	Sfx.sting(&"defeat")
 	after(2.4, _finish)
 
