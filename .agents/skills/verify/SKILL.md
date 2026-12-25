@@ -12,10 +12,11 @@ the changed behavior. Run commands from the project root.
 
 Use Godot 4.8, Gamescope with Xwayland and Vulkan, Bash, Git and GNU coreutils.
 No login, editor session, server or existing save is needed. On a fresh checkout
-or after asset changes, import once before starting parallel runs.
+or after asset changes, import once before starting parallel runs. `tools/import.py`
+borrows finished results from other worktrees, which `godot --import` cannot do.
 
 ```sh
-godot --headless --path . --import
+tools/import.py
 godot --headless --path . res://tests/compile.tscn
 .agents/skills/verify/verify doctor
 ```

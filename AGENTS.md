@@ -14,3 +14,8 @@ If the branch already has an open pull request, push follow-up changes to it ins
 Skip the pull request only when no files changed or the user says not to open one. Do not merge it unless the user asks. If pushing or opening it fails, report the error.
 
 Subagents leave this to the agent that started them, unless told otherwise.
+
+## Import assets with `tools/import.py`
+
+Never run `godot --import` directly. In a new worktree it compresses every texture again: about 300 CPU-seconds and
+5.6 GB of memory. `tools/import.py` borrows matching results from other worktrees first, which takes about 4 CPU-seconds.
