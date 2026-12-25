@@ -236,7 +236,7 @@ func _begin_page(number: int) -> void:
 	if page == 1 and Save.best_page < 3:
 		after(1.6, func() -> void: hud.caption("Attacks are automatic. Move with %s or the left stick." % Settings.steer_names()))
 		after(7.0, func() -> void: hud.caption("Somebody needs help! Follow the cyan arrow and stand close to rescue them."))
-		after(14.0, func() -> void: hud.caption("%s leaps over trouble. %s is your ultimate, once it's charged." % [Settings.key_name(&"leap").to_upper(), Settings.key_name(&"ult").to_upper()]))
+		after(14.0, func() -> void: hud.caption("%s leaps over trouble. %s is your ultimate, once it's charged." % [Settings.key_name(&"leap").to_upper(), Settings.key_name(&"ult").to_upper()], false, Defs.icon(hero.def.ult_icon())))
 
 
 func _enter(next: Phase, length: float) -> void:

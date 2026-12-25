@@ -118,6 +118,8 @@ bold colour blocking and no fine noise. Materials whose name contains `glow` are
 - notes: villains, monochrome, rushed, crowd, bigpanel, doubleink, foil, crossover
 - plates: plate_c, plate_m, plate_y, plate_k (printing plates in their colour)
 - misc: heart, ink, hotdog, longbox, skull, lock, coin, leap, ult, civilian, star_full, star_empty
+- ultimates, one per hero on the same jagged blast as `ult`: ult_halftone (inks bursting off the page), ult_ampere (dead bulb with a
+  bolt in it), ult_moth (street lantern ringed by moth discs), ult_granite (stone fist cracking the street)
 
 ### Drops: `assets/drops/scraps.png`
 

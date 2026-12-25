@@ -12,6 +12,7 @@ const FACES: Dictionary[StringName, Rect2] = {
 
 var run: Run
 var caption_text := ""
+var caption_icon: Texture2D
 var caption_age := 99.0
 var caption_editor := false
 var title_text := ""
@@ -214,7 +215,7 @@ func _abilities() -> void:
 			draw_circle(at, r, Defs.YELLOW)
 		else:
 			draw_colored_polygon(pts, Defs.ORANGE)
-	draw_texture_rect(Defs.icon(&"ult"), Rect2(at - Vector2(34, 34), Vector2(68, 68)), false, Color.WHITE if full else Color(1, 1, 1, 0.75))
+	draw_texture_rect(Defs.icon(run.hero.def.ult_icon()), Rect2(at - Vector2(34, 34), Vector2(68, 68)), false, Color.WHITE if full else Color(1, 1, 1, 0.75))
 	_text(Look.TITLE, at + Vector2(-60, 70), Settings.key_name(&"ult").to_upper() + "!" if full else "%d%%" % int(run.hero.ult * 100.0), 26, Defs.YELLOW if full else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	var leap_at := at + Vector2(-112, 16)
 	var wait := clampf(run.hero.leap_wait / Hero.LEAP_COOLDOWN, 0.0, 1.0)
@@ -240,11 +241,14 @@ func _caption() -> void:
 		return
 	var enter := 1.0 - pow(1.0 - clampf(caption_age / 0.25, 0.0, 1.0), 3.0)
 	var leave := smoothstep(4.8, 5.2, caption_age)
-	var w := minf(Look.BODY.get_string_size(caption_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56.0, size.x - 80.0)
+	var icon_room := 60.0 if caption_icon else 0.0
+	var w := minf(Look.BODY.get_string_size(caption_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 56.0 + icon_room, size.x - 80.0)
 	var r := Rect2((size.x - w) * 0.5 - (1.0 - enter) * 160.0, 126, w, 52)
 	r.position.y -= leave * 200.0
 	_slab(r, Defs.PAPER if caption_editor else Color("ffe27a"), 0.0)
-	draw_string(Look.BODY, r.position + Vector2(0, 35), caption_text, HORIZONTAL_ALIGNMENT_CENTER, w, 26, Defs.RED.darkened(0.1) if caption_editor else Defs.INK)
+	draw_string(Look.BODY, r.position + Vector2(0, 35), caption_text, HORIZONTAL_ALIGNMENT_CENTER, w - icon_room, 26, Defs.RED.darkened(0.1) if caption_editor else Defs.INK)
+	if caption_icon:
+		draw_texture_rect(caption_icon, Rect2(r.end.x - icon_room - 14.0, r.position.y - 6.0, 64, 64), false)
 
 
 func _page_title() -> void:
