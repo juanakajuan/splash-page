@@ -1,6 +1,6 @@
 class_name Pickups
 extends Node3D
-## Comic scraps (worth ink, which is experience), coins, hot dogs and long boxes.
+## Comic scraps (worth ink, which is experience), coins, hot dogs and comic stashes.
 
 enum Kind { INK, COIN, HOTDOG, BOX }
 
