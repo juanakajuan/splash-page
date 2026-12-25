@@ -36,6 +36,13 @@ func _ready() -> void:
 	_check("cursor sizes survive a restart", is_equal_approx(now.crosshair_size, 1.5) and is_equal_approx(now.cursor_size, 0.6))
 	_check("keys survive a restart", Settings.key_name(&"leap") == "R")
 
+	now.fps_limit = 0
+	_check("play has no frame cap of its own", Settings._frame_cap(true, true, 165.0) == 0 and Settings._frame_cap(true, false, 165.0) == 0)
+	_check("menus stop at the refresh rate", Settings._frame_cap(false, true, 164.8) == 165 and Settings._frame_cap(false, true, -1.0) == 60)
+	_check("menus in the background slow down", Settings._frame_cap(false, false, 165.0) == Settings.BACKGROUND_FPS)
+	now.fps_limit = 24
+	_check("a lower limit still wins", Settings._frame_cap(false, true, 165.0) == 24 and Settings._frame_cap(false, false, 165.0) == 24)
+
 	var broken := ConfigFile.new()
 	broken.set_value("display", "window_mode", 99)
 	broken.set_value("display", "fps_limit", 7)
