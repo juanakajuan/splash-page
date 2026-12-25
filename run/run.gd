@@ -492,9 +492,11 @@ func _point() -> void:
 			pointers.append(Pointer.new(c.pos, &"civilian", Defs.CYAN))
 	if crisis.plate_active():
 		pointers.append(Pointer.new(crisis.plate_pos, crisis.plate_id, Color.WHITE))
-	for kind: Pickups.Kind in [Pickups.Kind.BOX, Pickups.Kind.MAIL]:
-		for at: Vector2 in pickups.spots(kind):
-			pointers.append(Pointer.new(at, Pickups.ICONS[kind], Defs.ORANGE))
+	for item: Pickups.Item in pickups.items:
+		if item.kind == Pickups.Kind.BOX or item.kind == Pickups.Kind.MAIL:
+			pointers.append(Pointer.new(item.pos, Pickups.ICONS[item.kind], Defs.ORANGE))
+		elif item.kind in Pickups.PINS:
+			pointers.append(Pointer.new(item.pos, Pickups.ICONS[item.kind], Defs.MAGENTA))
 	for f: Foe in swarm.foes:
 		if f.elite or f.brain:
 			pointers.append(Pointer.new(f.pos, &"skull", Defs.RED))
