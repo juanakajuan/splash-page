@@ -143,7 +143,7 @@ func drain_colour() -> void:
 	crisis.set_mono(true)
 
 
-func open_box(from_rescue: bool) -> void:
+func open_box(fan_mail: bool) -> void:
 	var rolls := 1 + note.box_rolls
 	if randf() < 0.12:
 		rolls += 2
@@ -154,7 +154,7 @@ func open_box(from_rescue: bool) -> void:
 		if bot:
 			_close_modal()
 		else:
-			hud.show_box(offers, from_rescue, _close_modal))
+			hud.show_box(offers, _close_modal, fan_mail))
 
 
 func pause_game() -> void:
@@ -469,8 +469,9 @@ func _point() -> void:
 			pointers.append(Pointer.new(c.pos, &"civilian", Defs.CYAN))
 	if crisis.plate_active():
 		pointers.append(Pointer.new(crisis.plate_pos, crisis.plate_id, Color.WHITE))
-	for at: Vector2 in pickups.boxes():
-		pointers.append(Pointer.new(at, &"longbox", Defs.ORANGE))
+	for kind: Pickups.Kind in [Pickups.Kind.BOX, Pickups.Kind.MAIL]:
+		for at: Vector2 in pickups.spots(kind):
+			pointers.append(Pointer.new(at, Pickups.ICONS[kind], Defs.ORANGE))
 	for f: Foe in swarm.foes:
 		if f.elite or f.brain:
 			pointers.append(Pointer.new(f.pos, &"skull", Defs.RED))

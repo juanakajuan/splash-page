@@ -140,11 +140,11 @@ func show_draft(offers: Array[Draft.Offer], rerolls: int, pick: Callable, again:
 	_deal(cards)
 
 
-func show_box(offers: Array[Draft.Offer], from_rescue: bool, done: Callable) -> void:
+func show_box(offers: Array[Draft.Offer], done: Callable, fan_mail: bool = false) -> void:
 	var root := _open(0.7)
 	var evolved := offers[0].kind == Draft.Kind.EVOLVE
 	Sfx.play(&"evolve" if evolved else &"longbox_open")
-	var heading := "RESCUE REWARD: LONG BOX!" if from_rescue else "LONG BOX!"
+	var heading := "FAN MAIL!" if fan_mail else "LONG BOX!"
 	if evolved:
 		heading = "A POWER HAS EVOLVED!"
 	var v := Look.column(26)
