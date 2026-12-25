@@ -1,0 +1,271 @@
+extends Node
+
+const START := "Start a new issue"
+const HERO := "Captain Halftone"
+const TRAINING := "Training Montage"
+const SAVE := "user://save.cfg"
+
+var proof := OS.get_environment("PROOF")
+var journey := ""
+var shot := 0
+
+@onready var tree := get_tree()
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var data := OS.get_environment("XDG_DATA_HOME")
+	if args.size() != 1 or proof.is_empty() or not data.is_absolute_path() or \
+			OS.get_user_data_dir() != data.path_join("godot/app_userdata/Splash Page"):
+		_fail("Launch through verify with an isolated profile")
+		return
+	journey = args[0]
+	# Keep the driver under the root across ordinary game scene changes.
+	tree.current_scene = null
+	_drive.call_deferred()
+
+
+func _drive() -> void:
+	var main: String = ProjectSettings.get_setting("application/run/main_scene", "")
+	if main != "res://ui/title.tscn" or tree.change_scene_to_file(main) != OK:
+		_fail("Could not load Splash Page title")
+		return
+	await tree.scene_changed
+	await _see(START, "title")
+	await tree.process_frame
+	if tree.root.gui_get_focus_owner() != _button(START):
+		_fail("Start a new issue lacks initial focus")
+		return
+	print("VERIFY READY ", main, " ", OS.get_user_data_dir())
+	match journey:
+		"doctor":
+			pass
+		"help":
+			await _help()
+		"settings":
+			await _click("Settings")
+			await _see("Damage numbers: On", "defaults")
+			await _click("Damage numbers: On")
+			await _see("Damage numbers: Off", "changed")
+			await _click("Back")
+			await _see(START, "returned")
+			_check_save("settings", "numbers", false)
+		"reload":
+			await _click("Settings")
+			await _see("Damage numbers: Off", "restored")
+			await _key(KEY_ESCAPE)
+			await _see(START, "returned")
+		"shop":
+			await _shop()
+		"cover", "issue":
+			await _click(START)
+			await _see(HERO, "roster")
+			if journey == "cover":
+				await _click("Watch ultimate")
+				await _see("FULL BLEED!", "preview")
+				await _playback()
+				await _key(KEY_ESCAPE)
+				await _see(HERO, "returned")
+				await _click("Watch ultimate")
+				await _see("FULL BLEED!", "reopened")
+				await _click("Play as " + HERO)
+			else:
+				await _click(HERO)
+			await tree.scene_changed
+			await _arena()
+			_check_save("progress", "seen_intro", true)
+			if journey == "issue":
+				await _issue()
+		_:
+			_fail("Unknown journey")
+			return
+	# Give the dummy mixer time to release active streams before Godot exits.
+	for node: Node in tree.root.find_children("*", "AudioStreamPlayer", true, false):
+		var player := node as AudioStreamPlayer
+		if player:
+			player.stop()
+	await tree.create_timer(0.25).timeout
+	print("VERIFY PASS ", journey)
+	tree.quit()
+
+
+func _help() -> void:
+	for back: bool in [true, false]:
+		await _click("How to play")
+		await _see("HOW TO PLAY", "instructions")
+		for tip: String in ["SPLASH PAGE", "TIGHT PANEL", "POWERS", "LONG BOXES", "EDITOR'S NOTES", "ULTIMATE"]:
+			if not _visible(tip):
+				_fail("Missing " + tip)
+				return
+		if back:
+			await _click("Back")
+		else:
+			await _key(KEY_ESCAPE)
+		await _see(START, "returned")
+
+
+func _shop() -> void:
+	await _click("Comic shop")
+	await _see("60 ROYALTIES", "funded")
+	await _click(TRAINING)
+	await _see("0 ROYALTIES", "purchased")
+	_check_shop(0, 1)
+	if DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE), proof.path_join("purchased.cfg")) != OK:
+		_fail("Cannot capture purchased rank")
+		return
+	await _click(TRAINING)
+	await _see("0 ROYALTIES", "unaffordable")
+	_check_shop(0, 1)
+	await _click("Refund everything")
+	await _see("60 ROYALTIES", "refunded")
+	_check_shop(60, 0)
+	await _click("Back")
+	await _see(START, "returned")
+
+
+func _playback() -> void:
+	var players := tree.root.find_children("*", "VideoStreamPlayer", true, false)
+	var clip := players[0] as VideoStreamPlayer if players.size() == 1 else null
+	if not clip or not clip.is_playing() or not clip.is_visible_in_tree():
+		_fail("Expected a playing ultimate preview")
+		return
+	var start := clip.stream_position
+	await tree.create_timer(0.4).timeout
+	if clip.stream_position <= start:
+		_fail("Ultimate preview stalled")
+		return
+	print("VERIFY playback ", start, " -> ", clip.stream_position)
+	await _snap("playing")
+
+
+func _issue() -> void:
+	await _key(KEY_P)
+	await _see("TO BE CONTINUED...", "pause")
+	await _click("Damage numbers: On")
+	await _see("Damage numbers: Off", "changed")
+	await _click("Back to the action")
+	await _arena()
+	_check_save("settings", "numbers", false)
+	await _key(KEY_ESCAPE)
+	await _see("Damage numbers: Off", "pause-again")
+	await _click("End this issue")
+	await _see("CANCELLED!", "results")
+	_check_save("progress", "best_page", 1)
+	await _click("Next issue")
+	await tree.scene_changed
+	await _arena()
+	await _key(KEY_ESCAPE)
+	await _see("TO BE CONTINUED...", "second-pause")
+	await _click("End this issue")
+	await _see("CANCELLED!", "second-results")
+	await _click("Back to the comic shop")
+	await tree.scene_changed
+	await _see(START, "returned")
+	await _click("Comic shop")
+	await _see("THE COMIC SHOP", "post-issue-shop")
+
+
+func _arena() -> void:
+	await tree.process_frame
+	if tree.current_scene == null or tree.current_scene.scene_file_path != "res://run/run.tscn" or \
+			tree.paused or _visible("TO BE CONTINUED..."):
+		_fail("Expected a live issue")
+		return
+	await _snap("arena")
+
+
+func _button(text: String) -> Button:
+	for node: Node in tree.root.find_children("*", "Button", true, false):
+		var button := node as Button
+		if button and button.is_visible_in_tree() and not button.disabled:
+			var card := button as CoverCard
+			if button.text == text or (card and card.title == text):
+				return button
+	return null
+
+
+func _visible(text: String) -> bool:
+	if _button(text):
+		return true
+	for node: Node in tree.root.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label and label.is_visible_in_tree() and label.text == text:
+			return true
+	return false
+
+
+func _see(text: String, name: String) -> void:
+	var deadline := Time.get_ticks_msec() + 10000
+	while not _visible(text):
+		if Time.get_ticks_msec() > deadline:
+			_fail("Missing " + text)
+			return
+		await tree.process_frame
+	print("VERIFY visible ", text)
+	await _snap(name)
+
+
+func _click(text: String) -> void:
+	await tree.process_frame
+	var button := _button(text)
+	if not button:
+		_fail("No enabled button " + text)
+		return
+	var point := button.get_global_transform_with_canvas() * (button.size / 2.0)
+	print("VERIFY click ", text, " ", point)
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	tree.root.push_input(motion, true)
+	if tree.root.gui_get_hovered_control() != button:
+		_fail("Pointer did not reach " + text)
+		return
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		tree.root.push_input(event, true)
+
+
+func _key(key: Key) -> void:
+	await tree.process_frame
+	print("VERIFY key ", OS.get_keycode_string(key))
+	for down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = down
+		tree.root.push_input(event, true)
+
+
+func _snap(name: String) -> void:
+	await tree.process_frame
+	await RenderingServer.frame_post_draw
+	shot += 1
+	var file := "%s-%02d-%s.png" % [journey, shot, name]
+	var image := tree.root.get_texture().get_image()
+	if image.save_png(proof.path_join(file)) != OK:
+		_fail("Cannot save " + file)
+		return
+	print("VERIFY frame ", file)
+
+
+func _check_shop(coins: int, rank: int) -> void:
+	_check_save("progress", "coins", coins)
+	_check_save("shop", "training", rank)
+	var card := _button(TRAINING) as CoverCard
+	if not card or card.pips_full != rank or card.masthead != ("60" if rank == 0 else "96"):
+		_fail("Training Montage price or rank mismatch")
+
+
+func _check_save(section: String, key: String, expected: Variant) -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE) != OK or not cfg.has_section_key(section, key) or \
+			not is_same(cfg.get_value(section, key), expected):
+		_fail("Unexpected save value for " + key)
+		return
+	print("VERIFY saved ", section, "/", key, " = ", expected)
+
+
+func _fail(reason: String) -> void:
+	push_error(reason)
+	tree.quit(1)
