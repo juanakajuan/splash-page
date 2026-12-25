@@ -181,20 +181,21 @@ func _loadout() -> void:
 	var x := 18.0
 	for line: int in 2:
 		var owned: Dictionary[StringName, int] = run.hero.powers if line == 0 else run.hero.gear
-		var y := size.y - 122.0 + line * 60.0
 		var side := 54.0 if line == 0 else 42.0
+		var strip := 19.0 if line == 0 else 16.0
+		var y := size.y - (160.0 if line == 0 else 78.0)
 		var i := 0
 		for id: StringName in owned:
 			var level: int = owned[id]
 			var evolved := line == 0 and level > Defs.MAX_LEVEL
-			var r := Rect2(x + i * (side + 8.0), y, side, side)
+			var r := Rect2(x + i * (side + 8.0), y, side, side + strip)
 			draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Defs.INK)
 			draw_rect(r, Defs.YELLOW if evolved else (Defs.PAPER if line == 0 else Color("bfe3ee")))
-			draw_texture_rect(Defs.icon(Defs.powers[id].evo_id if evolved else id), r.grow(-3), false)
+			draw_texture_rect(Defs.icon(Defs.powers[id].evo_id if evolved else id), Rect2(x + i * (side + 8.0), y + (strip * 0.5 if evolved else 0.0), side, side).grow(-3), false)
 			draw_rect(r, Defs.INK, false, 3.0)
 			if not evolved:
-				for p: int in level:
-					draw_rect(Rect2(r.position.x + 5 + p * (side - 8) / 5.0, r.end.y - 7, (side - 8) / 5.0 - 2, 5), Defs.RED if line == 0 else Defs.BLUE)
+				draw_rect(Rect2(r.position.x, y + side, side, strip), Defs.INK)
+				_text(Look.TITLE, Vector2(r.position.x, r.end.y - 3), "LEVEL %d" % level, 18 if line == 0 else 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, side, 0)
 			i += 1
 
 
