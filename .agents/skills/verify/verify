@@ -1,11 +1,49 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
-case "${1:-}" in
-    doctor|help|highlight|settings|cover|shop|issue|tooltips) journey=$1 ;;
-    *) echo "usage: $0 doctor|help|highlight|settings|cover|shop|issue|tooltips" >&2; exit 2 ;;
-esac
 
+ALL_JOURNEYS=(doctor help highlight settings cover shop issue tooltips)
+
+if (( $# == 0 )); then
+    echo "usage: $0 all | <journey> [<journey> ...]" >&2
+    echo "journeys: ${ALL_JOURNEYS[*]}" >&2
+    exit 2
+fi
+
+journeys=()
+for arg in "$@"; do
+    case "$arg" in
+        all) journeys+=("${ALL_JOURNEYS[@]}") ;;
+        doctor|help|highlight|settings|cover|shop|issue|tooltips) journeys+=("$arg") ;;
+        *) echo "usage: $0 all | ${ALL_JOURNEYS[*]}" >&2; exit 2 ;;
+    esac
+done
+
+if (( ${#journeys[@]} > 1 )); then
+    tmp=$(mktemp -d)
+    trap 'rm -rf -- "$tmp"' EXIT
+    pids=()
+    for i in "${!journeys[@]}"; do
+        "$0" "${journeys[$i]}" >"$tmp/$i.out" 2>"$tmp/$i.err" &
+        pids+=($!)
+    done
+    bad=0
+    for i in "${!journeys[@]}"; do
+        rc=0
+        wait "${pids[$i]}" || rc=$?
+        echo "=== ${journeys[$i]} ==="
+        cat "$tmp/$i.out"
+        if [[ -s "$tmp/$i.err" ]]; then
+            cat "$tmp/$i.err" >&2
+        fi
+        if (( rc != 0 )); then
+            bad=1
+        fi
+    done
+    exit "$bad"
+fi
+
+journey="${journeys[0]}"
 base=${XDG_STATE_HOME:-"$HOME/.local/state"}/splash-page/verify
 mkdir -p "$base"
 export PROOF
@@ -28,9 +66,9 @@ drive() {
     echo "$1 $(git rev-parse HEAD) $(godot --version) $XDG_DATA_HOME" | tee "$log"
     local status=0
     # Gamescope can return success even when Godot failed to load the scene.
-    timeout -k 5s 90s gamescope --backend headless -W 1600 -H 900 -w 1600 -h 900 -- \
+    timeout -k 5s 90s gamescope --backend headless -W 1600 -H 900 -w 1600 -h 900 -r 1000 -- \
         bash -c '
-            godot --path . --audio-driver Dummy --resolution 1600x900 \
+            godot --path . --audio-driver Dummy --resolution 1600x900 --disable-vsync \
                 res://.agents/skills/verify/drive.tscn -- "$1"
             echo "Godot exit: $?"
         ' verify "$1" >> "$log" 2>&1 || status=$?

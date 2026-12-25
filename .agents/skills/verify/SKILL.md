@@ -38,14 +38,13 @@ check in its own instance. Never attach to a running player's window.
 
 ## Drive
 
+Pass `all` or several journey names to run them in parallel, each with its own
+isolated profile and evidence folder.
+
 ```sh
-.agents/skills/verify/verify help
-.agents/skills/verify/verify highlight
-.agents/skills/verify/verify settings
-.agents/skills/verify/verify cover
-.agents/skills/verify/verify shop
-.agents/skills/verify/verify issue
-.agents/skills/verify/verify tooltips
+.agents/skills/verify/verify all
+.agents/skills/verify/verify help shop issue
+.agents/skills/verify/verify doctor
 ```
 
 ## Helpers

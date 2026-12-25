@@ -10,6 +10,9 @@ const SETTINGS := "user://settings.cfg"
 var proof := OS.get_environment("PROOF")
 var journey := ""
 var shot := 0
+var _save_tasks: Array[int] = []
+var _save_error := ""
+var _save_lock := Mutex.new()
 
 @onready var tree := get_tree()
 
@@ -89,6 +92,14 @@ func _drive() -> void:
 		var player := node as AudioStreamPlayer
 		if player:
 			player.stop()
+	for node: Node in tree.root.find_children("*", "AudioStreamPlayer3D", true, false):
+		var player3d := node as AudioStreamPlayer3D
+		if player3d:
+			player3d.stop()
+	_flush_saves()
+	if not _save_error.is_empty():
+		_fail(_save_error)
+		return
 	await tree.create_timer(0.25).timeout
 	print("VERIFY PASS ", journey)
 	tree.quit()
@@ -148,7 +159,8 @@ func _point(at: Vector2, name: String) -> void:
 	motion.relative = Vector2.ONE
 	print("VERIFY point ", at)
 	tree.root.push_input(motion, true)
-	await tree.create_timer(0.3).timeout
+	await tree.process_frame
+	await tree.process_frame
 	await _snap(name)
 
 
@@ -224,7 +236,10 @@ func _hover_tip(at: Vector2, expected: String, name: String) -> void:
 	motion.relative = Vector2.ONE
 	print("VERIFY hover ", at)
 	tree.root.push_input(motion, true)
-	await tree.create_timer(0.38).timeout
+	Engine.time_scale = 4.0
+	await tree.create_timer(0.38, true, false, false).timeout
+	Engine.time_scale = 1.0
+	await tree.process_frame
 	await _snap(name)
 	_expect_tip(expected)
 
@@ -347,12 +362,18 @@ func _visible(text: String) -> bool:
 
 
 func _see(text: String, name: String) -> void:
+	var fast := text == "CANCELLED!"
+	if fast:
+		Engine.time_scale = 12.0
 	var deadline := Time.get_ticks_msec() + 10000
 	while not _visible(text):
 		if Time.get_ticks_msec() > deadline:
+			Engine.time_scale = 1.0
 			_fail("Missing " + text)
 			return
 		await tree.process_frame
+	if fast:
+		Engine.time_scale = 1.0
 	print("VERIFY visible ", text)
 	await _snap(name)
 
@@ -410,11 +431,22 @@ func _snap(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	shot += 1
 	var file := "%s-%02d-%s.png" % [journey, shot, name]
+	var path := proof.path_join(file)
 	var image := tree.root.get_texture().get_image()
-	if image.save_png(proof.path_join(file)) != OK:
-		_fail("Cannot save " + file)
-		return
 	print("VERIFY frame ", file)
+	var task := WorkerThreadPool.add_task(func() -> void:
+		if image.save_png(path) != OK:
+			_save_lock.lock()
+			if _save_error.is_empty():
+				_save_error = "Cannot save " + file
+			_save_lock.unlock())
+	_save_tasks.append(task)
+
+
+func _flush_saves() -> void:
+	for task: int in _save_tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+	_save_tasks.clear()
 
 
 func _check_shop(coins: int, rank: int) -> void:
