@@ -10,6 +10,8 @@ const TAIL: Dictionary[StringName, float] = {&"halftone": 2.9, &"ampere": 5.4, &
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# record_ults.sh enlarges the project's window to record more pixels. The layout stays the size it is in play.
+	get_window().content_scale_size = Vector2i(1600, 900)
 	var hero: StringName = &""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--hero="):
