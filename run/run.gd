@@ -62,6 +62,7 @@ var _unlock_text: Array[String] = []
 @onready var swarm: Swarm = $Swarm
 @onready var shots: Shots = $Shots
 @onready var powers: Powers = $Powers
+@onready var ultimates: Ultimates = $Ultimates
 @onready var pickups: Pickups = $Pickups
 @onready var crisis: Crisis = $Crisis
 @onready var hud: Hud = $Hud
@@ -75,6 +76,7 @@ func _ready() -> void:
 	swarm.setup(self)
 	shots.setup(self)
 	powers.setup(self)
+	ultimates.setup(self)
 	pickups.setup(self)
 	hero.setup(self, Defs.heroes[Save.hero_id])
 	crisis.setup(self)
@@ -116,6 +118,7 @@ func _process(real_delta: float) -> void:
 	swarm.tick(delta)
 	if hero.alive:
 		powers.tick(delta)
+		ultimates.tick(delta)
 	shots.tick(delta)
 	pickups.tick(delta)
 	crisis.tick(delta)
@@ -212,13 +215,13 @@ func unleash() -> void:
 		return
 	hero.ult = 0.0
 	if bot:
-		powers.ultimate()
+		ultimates.unleash()
 		return
 	_modal_open = true
 	get_tree().paused = true
 	hud.cut_in(func() -> void:
 		_close_modal()
-		powers.ultimate())
+		ultimates.unleash())
 
 
 func _close_modal() -> void:
@@ -422,6 +425,7 @@ func _on_death() -> void:
 	fx.ring(hero.pos, 8.0, Defs.RED, 0.8)
 	hero.visible = false
 	powers.visible = false
+	ultimates.stop()
 	Sfx.sting(&"defeat")
 	after(2.4, _finish)
 

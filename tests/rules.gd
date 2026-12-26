@@ -31,6 +31,10 @@ func _ready() -> void:
 				_check(false, "Invalid --shard argument: " + arg)
 	var cases: Dictionary[String, Callable] = {
 		"ultimate": _ultimate,
+		"ult_halftone": _ult_halftone,
+		"ult_ampere": _ult_ampere,
+		"ult_moth": _ult_moth,
+		"ult_granite": _ult_granite,
 		"powers": _powers,
 		"fuse": _fuse,
 		"death": _death,
@@ -97,16 +101,121 @@ func _loss(f: Foe, hit: Callable) -> float:
 	return before - f.hp
 
 
-func _ultimate() -> void:
+## A fresh street with a hero who has no powers of their own, so only the ultimate does anything.
+func _restart(hero: StringName) -> void:
 	_run.free()
-	_start(&"granite")
-	var boss := _boss(&"tyrant", Vector2(6, 0))
+	_start(hero)
+	_run.hero.powers.clear()
+	_run.city.blockers.clear()
+	_run.city._grid.clear()
+	_run.hero.look(Vector2(6, 0))
+
+
+## Tough enough to survive, and rooted to the spot.
+func _dummy(offset: Vector2) -> Foe:
+	var f := _run.swarm.spawn(&"goon", _run.hero.pos + offset)
+	f.max_hp = 1.0e6
+	f.hp = f.max_hp
+	f.speed = 0.0
+	_run.swarm._index()
+	return f
+
+
+## Plays an ultimate while the hero walks `steer` for each moment.
+func _perform(seconds: float, steer: Callable) -> void:
+	_run.ultimates.unleash()
+	for i: int in roundi(seconds / 0.02):
+		_run._spawn_wait = 9.0
+		_run.time += 0.02
+		_run.fx.begin(0.02)
+		_run.hero.steer = steer.call(i * 0.02)
+		_run.hero.tick(0.02)
+		_run.swarm.tick(0.02)
+		_run.ultimates.tick(0.02)
+		_run.shots.tick(0.02)
+
+
+func _stand(_t: float) -> Vector2:
+	return Vector2.ZERO
+
+
+func _ult_halftone() -> void:
+	_restart(&"halftone")
+	var ahead := _dummy(Vector2(5, 0))
+	var bystander := _dummy(Vector2(40, 0))
+	var behind := _dummy(Vector2(-5, 0))
+	var from := ahead.pos
+	_perform(0.3, _stand)
+	bystander.pos = ahead.pos + ahead.toss.vel.normalized() * 1.5 if ahead.toss else bystander.pos
+	_check(ahead.toss != null and ahead.hp == ahead.max_hp, "Full Bleed should carry villains off before it hurts them")
+	for i: int in 50:
+		_run.swarm.tick(0.02)
+	_check(ahead.pos.distance_to(from) > 8.0 and ahead.hp < ahead.max_hp, "A thrown villain should land far away, hurt")
+	_check(ahead.toss == null and ahead.height == 0.0, "A thrown villain should come back down")
+	_check(bystander.hp < bystander.max_hp, "A thrown villain should bowl others over")
+	_check(behind.hp == behind.max_hp, "Full Bleed should only hit where the hero aims")
+
+
+func _ult_ampere() -> void:
+	_restart(&"ampere")
+	# She runs a circle about 5 metres across the middle, starting at its left edge.
+	var inside := _dummy(Vector2(0, 5))
+	var outside := _dummy(Vector2(0, -6))
+	_perform(3.2, func(t: float) -> Vector2: return Vector2.from_angle(t * 2.4))
+	_check(inside.hp < inside.max_hp and inside.stun > 0.0, "Closing the live wire should fry villains inside")
+	_check(outside.hp == outside.max_hp, "Blackout should spare villains outside the wire")
+	_run.ultimates.stop()
+	_check(_run.hero.pace == 1.0, "Lady Ampere should slow down after Blackout")
+	_restart(&"ampere")
+	inside = _dummy(Vector2(0, 5))
+	_perform(5.2, func(_t: float) -> Vector2: return Vector2.RIGHT)
+	_check(inside.hp == inside.max_hp, "A wire that never closes should only hurt what touches it")
+	_check(_run.ultimates.act == null and _run.hero.pace == 1.0, "Blackout should end by itself")
+
+
+func _ult_moth() -> void:
+	_restart(&"moth")
+	var goon := _run.swarm.spawn(&"goon", _run.hero.pos + Vector2(-7, 0))
+	goon.max_hp = 1.0e6
+	goon.hp = goon.max_hp
+	var boss := _boss(&"tyrant", Vector2(0, 18))
+	_perform(4.5, _stand)
+	var lamp := _run.swarm.lamp
+	_check(goon.pos.distance_to(lamp) < 2.5, "Lamplight should draw villains past the hero to the lamp")
+	_check(goon.lured and not boss.lured, "Lamplight should not fool bosses")
+	_run.hero.shielded = 0.0
+	_run.hero.pos = goon.pos
+	_run.swarm.tick(0.02)
+	_check(_run.hero.hp == _run.hero.max_hp(), "A lured villain should not hurt a hero who brushes past")
+	_run.hero.stats[Defs.Stat.CRIT] = 0.0
+	_check(_loss(goon, func() -> void: _run.swarm.hurt(goon, 100.0)) >= 179.0, "Hits on a lured villain should be critical")
+	_perform(7.2, _stand)
+	_run.swarm.tick(0.02)
+	_check(not goon.lured, "Villains should lose interest once the lamp goes out")
+
+
+func _ult_granite() -> void:
+	_restart(&"granite")
+	var near := _dummy(Vector2(3, 0))
+	var far := _dummy(Vector2(16, 0))
+	_perform(3.0, _stand)
+	_check(near.hp == near.max_hp and _run.hero.size > 2.0, "A giant standing still should not shake the street")
+	_perform(3.0, func(_t: float) -> Vector2: return Vector2.RIGHT)
+	_check(near.hp < near.max_hp and far.hp < far.max_hp, "Every step of a giant should hurt villains underfoot")
+	_run.ultimates.stop()
+	_check(_run.hero.size == 1.0, "Gran Granite should shrink back")
+
+
+func _ultimate() -> void:
+	var boss := _boss(&"tyrant", Vector2(4, 0))
 	_run.hero.shielded = 3.0
-	var quake := _loss(boss, func() -> void:
-		_run.powers.ultimate()
-		_run._run_later())
-	_check(quake > 0.0 and quake < 74.0 * 1.2 * 0.4 * 1.11, "Bosses should shrug off most of an ultimate")
+	var power := 74.0 * (1.0 + _run.hero.stat(Defs.Stat.MIGHT))
+	var punch := _loss(boss, func() -> void:
+		_run.ultimates.unleash()
+		_run.shots.tick(0.05))
+	_check(punch > 0.0 and punch < power * 3.0 * 0.4 * 2.21 and boss.toss == null, "Bosses should shrug off most of an ultimate and stay put")
 	_check(_run.hero.shielded == 3.0, "An ultimate should not shorten a longer shield")
+	_run.hero.stats[Defs.Stat.CRIT] = 0.0
 	_check(_loss(boss, func() -> void: _run.swarm.hurt(boss, 100.0)) > 89.0, "Ordinary hits should land in full during an ultimate")
 	var goon := _run.swarm.spawn(&"brute", _run.hero.pos + Vector2(2, 0))
 	goon.stun = 2.5

@@ -62,12 +62,25 @@ func steer() -> void:
 	if nearest_item < 12.0:
 		want += (item_at - hero.pos).normalized() * 0.9
 	want += Vector2.from_angle(_run.time * 0.6) * 0.3
+	want = _show_off(want)
 	hero.steer = hero.steer.lerp(want.limit_length(1.0), 0.25)
 	_aim()
 	if crowd > 9 or (hero.in_gutter and hero.gutter_time > 0.4):
 		hero.leap()
 	if hero.ult >= 1.0 and (crowd > 6 or not _run.swarm.bosses.is_empty()):
 		_run.unleash()
+
+
+## Ultimates that need footwork: run a loop of live wire, or walk a giant over the nearest villain.
+func _show_off(want: Vector2) -> Vector2:
+	var act := _run.ultimates.act
+	if act is Ultimates.LiveWire:
+		return Vector2.from_angle(_run.time * 2.4)
+	if act is Ultimates.Giant:
+		var foe := _run.swarm.nearest(_run.hero.pos, 20.0)
+		if foe:
+			return foe.pos - _run.hero.pos
+	return want
 
 
 ## Swings towards the nearest villain at a human pace rather than snapping.

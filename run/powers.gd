@@ -1,6 +1,6 @@
 class_name Powers
 extends Node3D
-## The hero's attacks and the four ultimates. Attacks time themselves, but all except the shields and
+## The hero's automatic attacks. They time themselves, but all except the shields and
 ## sidekicks go where the hero is aiming, and miss if nobody is there.
 
 
@@ -72,8 +72,9 @@ func _might() -> float:
 	return 1.0 + _run.hero.stat(Defs.Stat.MIGHT)
 
 
+## A giant hero reaches further with everything.
 func _area() -> float:
-	return 1.0 + _run.hero.stat(Defs.Stat.AREA)
+	return 1.0 + _run.hero.stat(Defs.Stat.AREA) + (_run.hero.size - 1.0) * 0.35
 
 
 func _count(s: Defs.PowerStats) -> int:
@@ -227,13 +228,12 @@ func _disc(s: Defs.PowerStats) -> bool:
 	return true
 
 
-func throw_disc(angle: float, pace: float, damage: float, radius: float, life: float, ultimate: bool = false) -> void:
+func throw_disc(angle: float, pace: float, damage: float, radius: float, life: float) -> void:
 	# Start off to one side, so the curve carries the disc through the line it was thrown along.
 	var start := angle - DISC_CURVE * life * Shots.DISC_OUT * 0.5
 	var shot := _run.shots.fire(Shots.Kind.DISC, _run.hero.pos, Vector2.from_angle(start) * pace, damage, radius, life, 9999)
 	shot.curve = DISC_CURVE
 	shot.knock = 3.0
-	shot.ultimate = ultimate
 
 
 func _stomp(s: Defs.PowerStats) -> bool:
@@ -378,44 +378,3 @@ func _tick_kids(delta: float) -> void:
 		_kid_batch.push(Vector3(k.pos.x, 0, k.pos.y), 1.0, int(k.phase) % 8, row, k.flip, 0.0, Color.WHITE)
 		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(k.pos.x, 0.035, k.pos.y), 0.0, Vector2(0.6, 0.4), Color.BLACK, 0.0)
 	_kid_batch.finish()
-
-
-func ultimate() -> void:
-	var hero := _run.hero
-	var power := (60.0 + hero.level * 14.0) * _might()
-	hero.shielded = maxf(hero.shielded, 1.6)
-	Sfx.play(&"ult")
-	_run.rig.shake(1.0)
-	_run.shots.clear_orbs()
-	match hero.def.id:
-		&"halftone":
-			var inks: Array[Color] = [Defs.CYAN, Defs.MAGENTA, Defs.YELLOW]
-			for i: int in 3:
-				_run.after(i * 0.12, func() -> void: _run.fx.ring(hero.pos, 26.0 - i * 5.0, inks[i], 0.7))
-			_run.fx.word(&"kaboom", Vector3(hero.pos.x, 1, hero.pos.y - 3.0), 2.2, true)
-			for f: Foe in _run.swarm.in_circle(hero.pos, 25.0):
-				_run.swarm.hurt(f, power * 2.4, (f.pos - hero.pos).normalized() * 24.0, true, true)
-		&"ampere":
-			for i: int in 40:
-				_run.after(i * 0.1, func() -> void:
-					var picks := _run.swarm.in_circle(hero.pos, 20.0)
-					if not picks.is_empty():
-						var at := picks[randi() % picks.size()].pos
-						_run.fx.strip(Fx.Mode.ZAP, at + Vector2(randf_range(-3, 3), -16.0), at, 2.6, Defs.YELLOW, 0.3, 1.5)
-						_run.fx.pow_burst(at, 2.4, Defs.CYAN)
-						Sfx.play(&"zap", -3.0, 0.8, 70)
-						for f: Foe in _run.swarm.in_circle(at, 2.8):
-							_run.swarm.hurt(f, power * 0.7, Vector2.ZERO, true, true)
-							if f.brain == null:
-								f.stun = 0.6)
-		&"moth":
-			hero.shielded = maxf(hero.shielded, 4.0)
-			for i: int in 60:
-				_run.after(i * 0.06, func() -> void:
-					throw_disc(i * 0.72, 17.0, power * 0.36, 0.75 * _area(), 1.6, true))
-		&"granite":
-			for i: int in 3:
-				_run.after(i * 0.55, func() -> void:
-					_run.fx.word(&"thoom", Vector3(hero.pos.x, 1, hero.pos.y - 2.0), 1.7, true)
-					_run.rig.shake(1.0)
-					quake(hero.pos, 13.0 + i * 5.0, power * 1.2, 2.5, true))

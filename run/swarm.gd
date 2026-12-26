@@ -8,6 +8,7 @@ const CELL := 2.0
 const SIDE := 72
 const HALF := SIDE * CELL * 0.5
 const CAP := 320
+const TOSS_TIME := 0.7
 const VIEW := Vector2(24.0, 17.0)
 
 var foes: Array[Foe] = []
@@ -16,6 +17,9 @@ var hp_scale := 1.0
 var damage_scale := 1.0
 var speed_scale := 1.0
 var bosses: Array[Foe] = []
+## A light that villains within `lamp_reach` walk to instead of the hero. Bosses know better.
+var lamp := Vector2.ZERO
+var lamp_reach := 0.0
 
 var _run: Run
 var _batches: Dictionary[StringName, SpriteBatch] = {}
@@ -147,7 +151,7 @@ func hurt(f: Foe, amount: float, knock: Vector2 = Vector2.ZERO, quiet: bool = fa
 		return
 	if f.brain and ultimate:
 		amount *= 0.4
-	var crit := randf() < _run.hero.stat(Defs.Stat.CRIT)
+	var crit := f.lured or randf() < _run.hero.stat(Defs.Stat.CRIT)
 	var final := amount * randf_range(0.9, 1.1) * (2.0 if crit else 1.0)
 	f.hp -= final
 	_run.damage_dealt += final
@@ -218,11 +222,15 @@ func tick(delta: float) -> void:
 		var f := foes[i]
 		f.flash -= delta
 		f.shield_wait -= delta
+		if f.toss:
+			_fly(f, delta)
+			continue
 		var to := hero - f.pos
 		var dist := to.length()
 		var dir := to / maxf(dist, 0.001)
+		f.lured = f.brain == null and f.pos.distance_to(lamp) < lamp_reach
 		var v := Vector2.ZERO
-		var lit := f.def.brain == Defs.Brain.FUSE and f.action > 0.0
+		var lit := _is_lit(f)
 		if lit:
 			# Its warning is already on the street, so nothing delays or moves the blast.
 			f.knock = Vector2.ZERO
@@ -230,6 +238,15 @@ func tick(delta: float) -> void:
 			f.stun -= delta
 		elif f.brain:
 			v = f.brain.tick(delta, dir, dist)
+		elif f.lured:
+			var there := lamp - f.pos
+			if f.def.brain == Defs.Brain.SHOOT:
+				# Too dazzled to keep its distance or shoot.
+				v = there.normalized() * f.speed * speed_scale
+			else:
+				v = _think(f, delta, there.normalized(), there.length())
+			if there.length() < 1.0:
+				v = Vector2.ZERO
 		else:
 			v = _think(f, delta, dir, dist)
 		if f.slow > 0.0:
@@ -247,11 +264,46 @@ func tick(delta: float) -> void:
 				f.flip = signf(v.x)
 			f.row = 1 if v.y < -0.5 * absf(v.x) - 0.3 else 0
 		f.phase += delta * (4.5 + f.speed * 2.0) * (0.0 if f.stun > 0.0 else 1.0)
-		if dist < f.radius + Hero.RADIUS and f.height < 1.4 and f.def.brain != Defs.Brain.FUSE:
+		if dist < f.radius + Hero.RADIUS and f.height < 1.4 and f.def.brain != Defs.Brain.FUSE and not f.lured:
 			_run.hero.hurt(f.damage)
 		if dist > 46.0 and f.brain == null and not f.elite:
 			f.pos = edge_point()
 	_draw()
+
+
+func _is_lit(f: Foe) -> bool:
+	return f.def.brain == Defs.Brain.FUSE and f.action > 0.0
+
+
+## Throws a villain across the street. Bosses and lit fuses stay put and take the damage at once.
+func toss(f: Foe, vel: Vector2, damage: float, time: float = TOSS_TIME) -> void:
+	if f.brain or _is_lit(f):
+		hurt(f, damage, Vector2.ZERO, true, true)
+	elif f.alive and f.toss == null:
+		f.lured = false
+		f.toss = Foe.Toss.new(vel * (0.6 if f.elite else 1.0), damage, time)
+
+
+## Carries a thrown villain along, bowling over whoever is in the way, until they land or hit something solid.
+func _fly(f: Foe, delta: float) -> void:
+	var t := f.toss
+	t.left -= delta
+	f.phase += delta * 30.0
+	f.height = sin(clampf(t.left / TOSS_TIME, 0.0, 1.0) * PI) * 1.2
+	var to := f.pos + t.vel * delta
+	f.pos = _run.city.resolve(to, f.radius * 0.7).clamp(Vector2(-68, -68), Vector2(68, 68))
+	for o: Foe in in_circle(f.pos, f.radius):
+		if o != f and o.toss == null:
+			hurt(o, t.damage * 0.4, Vector2.ZERO, true, true)
+			if o.brain == null:
+				toss(o, t.vel.rotated(randf_range(-0.6, 0.6)) * 0.8, t.damage * 0.6, t.left)
+	if t.left > 0.0 and f.pos.is_equal_approx(to):
+		return
+	f.toss = null
+	f.height = 0.0
+	f.stun = maxf(f.stun, 1.0)
+	_run.fx.pow_burst(f.pos, 1.4, Defs.YELLOW, 0.25)
+	hurt(f, t.damage, t.vel * 0.3, false, true)
 
 
 func _think(f: Foe, delta: float, dir: Vector2, dist: float) -> Vector2:

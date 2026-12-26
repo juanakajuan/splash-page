@@ -39,6 +39,7 @@ Other KOs have a 0.8% chance to drop an instant boost. **Collector's Edition** p
 - `core/defs.gd`: every hero, power, villain, page, Editor's Note and shop item. Balance changes go here.
 - `core/settings.gd`: every option, its default, and how it is applied. `ui/settings_panel.gd` is the screen.
 - `run/`: the game itself. `run.gd` owns the page loop and updates everything in a fixed order.
+  `ultimates.gd` holds one ultimate per hero.
 - `shaders/`: the comic print. `panel.gdshaderinc` decides what is inked, and `post.gdshader` draws ink lines and CMYK.
 - `ui/`: title, cards, heads-up display, results.
 - `tools/`: scripts that generate the sprites, props, icons and audio.
