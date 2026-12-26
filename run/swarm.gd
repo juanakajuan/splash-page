@@ -241,7 +241,7 @@ func tick(delta: float) -> void:
 		if f.slow > 0.0:
 			f.slow -= delta
 			v *= 0.45
-		if (i & 1 == 1) == _odd and f.brain == null:
+		if (i & 1 == 1) == _odd and f.brain == null and not lit:
 			_separate(f, i)
 		f.pos += (v + f.knock) * delta
 		f.knock *= maxf(1.0 - delta * 7.0, 0.0)

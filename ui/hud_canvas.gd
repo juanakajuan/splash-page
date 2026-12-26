@@ -192,10 +192,12 @@ func _pointers() -> void:
 	var middle := size * 0.5
 	var bounds := Rect2(Vector2(70, 130), size - Vector2(140, 270))
 	for p: Run.Pointer in run.pointers:
-		var at := cam.unproject_position(Vector3(p.at.x, 1.0, p.at.y))
-		if bounds.has_point(at):
+		var world := Vector3(p.at.x, 1.0, p.at.y)
+		var behind := cam.is_position_behind(world)
+		var at := cam.unproject_position(world)
+		if not behind and bounds.has_point(at):
 			continue
-		var d := at - middle
+		var d := (middle - at) if behind else (at - middle)
 		if d.length_squared() < 1.0:
 			continue
 		var k := minf(bounds.size.x * 0.5 / maxf(absf(d.x), 0.01), bounds.size.y * 0.5 / maxf(absf(d.y), 0.01))

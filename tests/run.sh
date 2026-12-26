@@ -23,9 +23,9 @@ launch 0 "${G[@]}" res://tests/compile.tscn
 launch 1 "${G[@]}" res://tests/drops.tscn -- --bot
 launch 2 "${G[@]}" res://tests/aim.tscn
 launch 3 "$here/tests/settings.sh"
-launch 4 "${G[@]}" res://tests/rules.tscn -- --only=ultimate,powers,fuse,death
-launch 5 "${G[@]}" res://tests/rules.tscn -- --only=late_win,ending,page_turn
-launch 6 "${G[@]}" res://tests/rules.tscn -- --only=primate,beam,controls
+launch 4 "${G[@]}" res://tests/rules.tscn -- --shard=0/3
+launch 5 "${G[@]}" res://tests/rules.tscn -- --shard=1/3
+launch 6 "${G[@]}" res://tests/rules.tscn -- --shard=2/3
 
 bad=0
 for i in "${!names[@]}"; do

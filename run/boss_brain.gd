@@ -29,6 +29,7 @@ var _jump_to := Vector2.ZERO
 var _sweep_time := 0.0
 var _sweep_angle := 0.0
 var _sweep_turn := 1.0
+var _sweep_arms := 1
 var _tick := 0.0
 
 
@@ -64,9 +65,8 @@ func escape(at: Vector2) -> Vector2:
 	if _sweep_time <= 0.0:
 		return Vector2.ZERO
 	var rel := at - foe.pos
-	var arms := 1 + stage
-	for i: int in arms:
-		var gap := wrapf(rel.angle() - _sweep_angle - TAU * i / arms, -PI, PI)
+	for i: int in _sweep_arms:
+		var gap := wrapf(rel.angle() - _sweep_angle - TAU * i / _sweep_arms, -PI, PI)
 		if absf(gap) < 0.7:
 			return rel.normalized().orthogonal() * -_sweep_turn * 3.0 * (1.0 if gap * _sweep_turn > 0.0 else -1.0)
 	return Vector2.ZERO
@@ -221,9 +221,9 @@ func _fan(dir: Vector2) -> void:
 func _begin_sweep(dir: Vector2) -> void:
 	_sweep_turn = 1.0 if randf() < 0.5 else -1.0
 	_sweep_angle = dir.angle() - _sweep_turn * 0.9
-	var arms := 1 + stage
-	for i: int in arms:
-		var d := Vector2.from_angle(_sweep_angle + TAU * i / arms)
+	_sweep_arms = 1 + stage
+	for i: int in _sweep_arms:
+		var d := Vector2.from_angle(_sweep_angle + TAU * i / _sweep_arms)
 		_run.fx.strip(Fx.Mode.LANE, foe.pos, foe.pos + d * BEAM_REACH, 1.3, Defs.RED, 0.8, 0.05)
 	_busy = 0.8
 	_run.after(0.8, func() -> void:
@@ -237,9 +237,8 @@ func _beam(delta: float) -> void:
 	_sweep_time -= delta
 	_sweep_angle += _sweep_turn * delta * (0.75 + stage * 0.12)
 	foe.row = 2
-	var arms := 1 + stage
-	for i: int in arms:
-		var d := Vector2.from_angle(_sweep_angle + TAU * i / arms)
+	for i: int in _sweep_arms:
+		var d := Vector2.from_angle(_sweep_angle + TAU * i / _sweep_arms)
 		var to := foe.pos + d * BEAM_REACH
 		var mid := (foe.pos + to) * 0.5
 		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.0, mid.y), d.angle(), Vector2(BEAM_REACH, 1.5), Defs.RED, 0.15)

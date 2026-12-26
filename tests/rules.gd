@@ -17,9 +17,18 @@ func _ready() -> void:
 	Save.ranks.clear()
 	seed(42)
 	var only: PackedStringArray = []
+	var shard_idx := -1
+	var shard_total := 0
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.get_slice("=", 1).split(",", false)
+		elif arg.begins_with("--shard="):
+			var parts := arg.get_slice("=", 1).split("/", false)
+			if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+				shard_idx = parts[0].to_int()
+				shard_total = parts[1].to_int()
+			else:
+				_check(false, "Invalid --shard argument: " + arg)
 	var cases: Dictionary[String, Callable] = {
 		"ultimate": _ultimate,
 		"powers": _powers,
@@ -31,16 +40,31 @@ func _ready() -> void:
 		"primate": _primate,
 		"beam": _beam,
 	}
+	var all_names: Array[String] = []
 	for name: String in cases:
+		all_names.append(name)
+	all_names.append("controls")
+	for name: String in only:
+		_check(all_names.has(name), "Unknown --only case: " + name)
+	if shard_total > 0:
+		_check(shard_idx >= 0 and shard_idx < shard_total, "Invalid --shard index: %d/%d" % [shard_idx, shard_total])
+	var run_names: Array[String] = []
+	for i: int in all_names.size():
+		var name := all_names[i]
 		if not only.is_empty() and not only.has(name):
+			continue
+		if shard_total > 0 and i % shard_total != shard_idx:
+			continue
+		run_names.append(name)
+	for name: String in run_names:
+		if name == "controls":
+			await _controls()
 			continue
 		_start()
 		cases[name].call()
 		_run.fx.finish(0.0)
 		get_tree().paused = false
 		_run.free()
-	if only.is_empty() or only.has("controls"):
-		await _controls()
 	print("RULES bad=", _bad)
 	get_tree().quit(_bad)
 
@@ -207,10 +231,17 @@ func _beam() -> void:
 
 
 func _controls() -> void:
-	for action: StringName in [&"left", &"right", &"up", &"down", &"leap", &"ult", &"pause", &"reroll"] as Array[StringName]:
+	var pad_actions: Array[StringName] = []
+	pad_actions.append_array(Settings.ACTIONS)
+	pad_actions.append_array([&"aim_left", &"aim_right", &"aim_up", &"aim_down"] as Array[StringName])
+	for action: StringName in pad_actions:
+		var has_pad := false
 		for e: InputEvent in InputMap.action_get_events(action):
 			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+				has_pad = true
 				_check(e.device == -1, "Any gamepad should work for " + action)
+		if action != &"fullscreen":
+			_check(has_pad, "Gamepad binding should exist for " + action)
 	_start()
 	var rerolled: Array[int] = [0]
 	var offers: Array[Draft.Offer] = Draft.options(_run.hero, 3)

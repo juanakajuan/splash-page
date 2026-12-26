@@ -79,10 +79,13 @@ static func options(hero: Hero, amount: int) -> Array[Offer]:
 		weights.append(1.5 if _pairs_with_owned(hero, id) and level == 0 else 0.8)
 	var out: Array[Offer] = []
 	while out.size() < amount and not pool.is_empty():
-		var i := _weighted(weights)
+		var pick_weights := weights
 		if out.size() == amount - 1 and not out.any(func(o: Offer) -> bool: return o.kind == Kind.POWER):
-			var power := pool.find_custom(func(o: Offer) -> bool: return o.kind == Kind.POWER)
-			i = power if power >= 0 else i
+			if pool.any(func(o: Offer) -> bool: return o.kind == Kind.POWER):
+				pick_weights = []
+				for j: int in pool.size():
+					pick_weights.append(weights[j] if pool[j].kind == Kind.POWER else 0.0)
+		var i := _weighted(pick_weights)
 		out.append(pool[i])
 		pool.remove_at(i)
 		weights.remove_at(i)
