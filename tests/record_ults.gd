@@ -32,8 +32,10 @@ func _ready() -> void:
 	var run := (load("res://run/run.tscn") as PackedScene).instantiate() as Run
 	add_child(run)
 	_stage(run)
-	# Let the page opening finish before the clip starts.
-	await _wait(1.6)
+	# Stop the page-opening fanfare so the clip can start immediately without 50 discarded lead-in frames.
+	for child: Node in Sfx.get_children():
+		if child is AudioStreamPlayer:
+			(child as AudioStreamPlayer).stop()
 	_gather(run)
 	await _wait(0.1)
 	var first := Engine.get_process_frames()
