@@ -15,7 +15,7 @@ launch() {
 	shift
 	local data="$work/data_$i"
 	mkdir -p "$data"
-	XDG_DATA_HOME="$data" "$@" >"$work/$i.out" 2>"$work/$i.err" &
+	XDG_DATA_HOME="$data" timeout 60 "$@" >"$work/$i.out" 2>"$work/$i.err" &
 	pids+=($!)
 }
 
@@ -32,12 +32,12 @@ for i in "${!names[@]}"; do
 	rc=0
 	wait "${pids[$i]}" || rc=$?
 	summary=$(grep -E '^(COMPILE|DROPS|AIM|SETTINGS|RULES) ' "$work/$i.out" | tail -1 || true)
-	if (( rc != 0 )) || grep -q "SCRIPT ERROR" "$work/$i.out" "$work/$i.err"; then
+	if (( rc != 0 )) || [[ ! "$summary" =~ ^(COMPILE|DROPS|AIM|SETTINGS|RULES)(\ .*)?\ bad=0$ ]] || grep -q "SCRIPT ERROR" "$work/$i.out" "$work/$i.err"; then
 		echo "FAIL ${names[$i]} (exit $rc)" >&2
 		cat "$work/$i.out" "$work/$i.err" >&2
 		bad=1
 	else
-		echo "PASS ${names[$i]}: ${summary:-ok}"
+		echo "PASS ${names[$i]}: $summary"
 	fi
 done
 exit "$bad"

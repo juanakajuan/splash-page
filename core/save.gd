@@ -102,7 +102,20 @@ func store() -> void:
 
 func _load() -> void:
 	var c := ConfigFile.new()
-	if c.load(PATH) != OK:
+	var err := c.load(PATH)
+	if err != OK:
+		if err != ERR_FILE_NOT_FOUND:
+			var backup := PATH + ".bad"
+			var copy_err := DirAccess.copy_absolute(
+				ProjectSettings.globalize_path(PATH),
+				ProjectSettings.globalize_path(backup),
+			)
+			if copy_err != OK:
+				push_error("Could not load %s (%s) and could not back it up to %s (%s)" % [
+					PATH, error_string(err), backup, error_string(copy_err),
+				])
+			else:
+				push_error("Could not load %s (%s); backed up to %s" % [PATH, error_string(err), backup])
 		return
 	coins = read_int(c, "progress", "coins", 0, 0, 9999999)
 	best_page = read_int(c, "progress", "best_page", 0, 0, Defs.PAGES)
