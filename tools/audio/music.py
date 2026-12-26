@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from synth import (OUT, SR, F, Track, band, bass_note, bell, brass, compress, convolve_circ, db, drum, eq, eqp, leslie, limit,
-                   lufs, midi, organ, pluck, rng, room_ir, spring_ir, theremin, tt, vibes, write_ogg)
+                   lufs, midi, organ, pluck, rng, room_ir, spring_ir, theremin, vibes, write_ogg)
 
 QUAL = {"": (0, 4, 7), "m": (0, 3, 7), "m7": (0, 3, 7, 10), "m9": (0, 3, 7, 10, 14), "m6": (0, 3, 7, 9), "7": (0, 4, 7, 10),
         "9": (0, 4, 7, 10, 14), "13": (0, 4, 9, 10, 14), "maj7": (0, 4, 7, 11), "m7b5": (0, 3, 6, 10), "7b9": (0, 4, 7, 10, 13),
@@ -53,12 +53,11 @@ def chords(bar: int, text: str) -> list[Chord]:
 def line(bar: int, text: str, shift: int = 0) -> list[Note]:
     """'E4:1 B4:.5 r:.5' with flags after the duration: > accent, . staccato, ~ slide in, f fall, s swell, k shake."""
     out: list[Note] = []
-    beat = 0.0
     for b, cell in enumerate(text.split("|")):
         beat = 0.0
         for tok in cell.split():
             nm, rest = tok.split(":")
-            num = rest.rstrip(">~fsk!")
+            num = rest.rstrip(">~fsk")
             d = float(num)
             if nm != "r":
                 out.append(Note((bar + b) * 4 + beat, d, midi(nm) + shift, rest[len(num):]))
@@ -133,9 +132,9 @@ class Song:
         return float(np.clip(v + r.normal(0, 0.025), 0.15, 1.0))
 
     # -- melodic instruments
-    def guitar(self, notes: Iterable[Note], g: float = 1.0, style: str = "lead", octave: int = 0, stem: str = "gtr", pan: float = 0.0) -> None:
+    def guitar(self, notes: Iterable[Note], g: float = 1.0, style: str = "lead", octave: int = 0) -> None:
         for nt in notes:
-            r = self.r(stem)
+            r = self.r("gtr")
             t0 = self.t(nt.beat) + r.normal(0, 0.004)
             d = self.t(nt.beat + nt.dur) - self.t(nt.beat)
             m = nt.m + 12 * octave
@@ -144,26 +143,26 @@ class Song:
                 k = max(1, round(nt.dur * 4))
                 for i in range(k):
                     vi = v * (1.0 if i == 0 else 0.80 if i % 2 == 0 else 0.68) * r.uniform(0.94, 1.04)
-                    self.put(stem, t0 + d * i / k + r.normal(0, 0.002), pluck(m, d / k * 0.97, vi, r, bright=0.66, t60=1.8, pos=0.11, tail=0.06), g, pan)
+                    self.put("gtr", t0 + d * i / k + r.normal(0, 0.002), pluck(m, d / k * 0.97, vi, r, bright=0.66, t60=1.8, pos=0.11, tail=0.06), g)
             elif style == "chug":
-                self.put(stem, t0, pluck(m, min(d, 0.11), v, r, bright=0.5, t60=0.5, damp=0.35, pos=0.12, tail=0.10), g, pan)
+                self.put("gtr", t0, pluck(m, min(d, 0.11), v, r, bright=0.5, t60=0.5, damp=0.35, pos=0.12, tail=0.10), g)
             else:
                 sl = -1.0 if "~" in nt.flags or (nt.dur >= 1.5 and ">" in nt.flags) else 0.0
-                self.put(stem, t0, pluck(m, d * 0.96, v, r, bright=0.62, t60=3.2, pos=0.14, slide=sl, slide_t=0.07,
-                                         vib=0.16 if nt.dur >= 1 else 0.0, tail=0.2), g, pan)
+                self.put("gtr", t0, pluck(m, d * 0.96, v, r, bright=0.62, t60=3.2, pos=0.14, slide=sl, slide_t=0.07,
+                                          vib=0.16 if nt.dur >= 1 else 0.0, tail=0.2), g)
 
-    def strum(self, bar0: int, bars: int, pattern: str, g: float = 1.0, center: int = 57, stem: str = "gtr2", pan: float = 0.0, short: float = 0.13) -> None:
+    def strum(self, bar0: int, bars: int, pattern: str, g: float = 1.0, center: int = 57, short: float = 0.13) -> None:
         """Pattern per bar in eighths: x short, X accented, o ring until next event."""
         for beat, kind, d in hits(bar0, bars, pattern):
             c = self.at(beat)
-            r = self.r(stem)
+            r = self.r("gtr2")
             v = {"x": 0.55, "X": 0.8, "o": 0.7}[kind]
             up = (beat * 2) % 2 == 1
             notes = voice(c, 4, center, None)
             t0 = self.t(beat) + r.normal(0, 0.004)
             dur = self.t(beat + d) - self.t(beat) if kind == "o" else short
             for i, m in enumerate(reversed(notes) if up else notes):
-                self.put(stem, t0 + i * (0.016 if kind == "o" else 0.006), pluck(m, dur, v * r.uniform(0.85, 1), r, bright=0.55, t60=2.6 if kind == "o" else 1.0, pos=0.13, tail=0.12), g, pan)
+                self.put("gtr2", t0 + i * (0.016 if kind == "o" else 0.006), pluck(m, dur, v * r.uniform(0.85, 1), r, bright=0.55, t60=2.6 if kind == "o" else 1.0, pos=0.13, tail=0.12), g)
 
     def horns(self, notes: Iterable[Note], kind: str = "tpt", g: float = 1.0, players: int = 2, stem: str = "hi", pan: float = 0.25, base: float = 0.78,
               style: str = "", spread: float = 0.16) -> None:
@@ -177,7 +176,7 @@ class Song:
                 x = brass(nt.m + r.normal(0, 0.03), dd, v, r, kind, sty, vib=0.2 if d > 0.5 else 0.05)
                 self.put(stem, self.t(nt.beat) + r.normal(0.002 * p, 0.005), x, g / np.sqrt(players), pan + spread * (p - (players - 1) / 2) * 2)
 
-    def block(self, notes: list[Note], g: float = 1.0, base: float = 0.78, low: bool = True) -> None:
+    def block(self, notes: list[Note], g: float = 1.0, base: float = 0.78) -> None:
         """Melody harmonised for a brass section: two trumpets above, two trombones filling the chord below."""
         tops: list[Note] = []
         seconds: list[Note] = []
@@ -191,9 +190,8 @@ class Song:
             fourths.append(Note(nt.beat, nt.dur, under[2] - (12 if under[2] > 62 else 0), nt.flags))
         self.horns(tops, "tpt", g, 2, "hi", 0.28, base)
         self.horns(seconds, "tpt", g * 0.62, 1, "hi", 0.42, base)
-        if low:
-            self.horns(thirds, "tbn", g * 0.72, 1, "lo", -0.25, base)
-            self.horns(fourths, "tbn", g * 0.68, 1, "lo", -0.42, base)
+        self.horns(thirds, "tbn", g * 0.72, 1, "lo", -0.25, base)
+        self.horns(fourths, "tbn", g * 0.68, 1, "lo", -0.42, base)
 
     def stabs(self, bar0: int, bars: int, pattern: str, g: float = 1.0, top: int = 72, low: bool = True, base: float = 0.8) -> None:
         prev: tuple[int, ...] | None = None
@@ -207,9 +205,9 @@ class Song:
             self.horns(hi[2:], "tpt", g, 1, "hi", 0.3, base, sty)
             if low:
                 self.horns(hi[:2], "tbn", g * 0.85, 1, "lo", -0.3, base, sty)
-                self.horns([Note(beat, dd, 36 + (c.root + 0) % 12 if (c.root % 12) >= 4 else 48 + c.root, fl)], "btb", g * 0.8, 1, "lo", -0.1, base, sty)
+                self.horns([Note(beat, dd, 36 + c.root if c.root >= 4 else 48 + c.root, fl)], "btb", g * 0.8, 1, "lo", -0.1, base, sty)
 
-    def muted(self, notes: Iterable[Note], g: float = 1.0, wah: bool = True, pan: float = 0.3) -> None:
+    def muted(self, notes: Iterable[Note], g: float = 1.0, pan: float = 0.3) -> None:
         """Harmon-muted trumpet: narrow nasal body, with the hand opening through the note."""
         for nt in notes:
             r = self.r("mute")
@@ -218,14 +216,14 @@ class Song:
             t = np.arange(len(x)) / SR
             shut = eqp(x, band("hp", 420), band("pk", 1750, 2.2, 9), band("lp", 3400))
             opened = eqp(x, band("hp", 300), band("pk", 1000, 1.4, 6), band("lp", 5200))
-            w = np.sin(np.pi * np.clip(t / max(d, 0.05), 0, 1)) ** 1.5 if wah and d > 0.3 else np.full(len(t), 0.25)
+            w = np.sin(np.pi * np.clip(t / max(d, 0.05), 0, 1)) ** 1.5 if d > 0.3 else np.full(len(t), 0.25)
             self.put("mute", self.t(nt.beat) + r.normal(0.006, 0.005), shut * (1 - w) * 0.8 + opened * w * 0.7, g, pan)
 
-    def vibe(self, notes: Iterable[Note], g: float = 1.0, base: float = 0.66, hard: float = 0.45, octave: int = 0) -> None:
+    def vibe(self, notes: Iterable[Note], g: float = 1.0, base: float = 0.66, hard: float = 0.45) -> None:
         for nt in notes:
             r = self.r("vib")
             d = self.t(nt.beat + nt.dur) - self.t(nt.beat)
-            self.put("vib", self.t(nt.beat) + r.normal(0.001, 0.005), vibes(nt.m + 12 * octave, d, self.vel(nt, base, r), r, hard), g, (nt.m - 72) / 40 - 0.15)
+            self.put("vib", self.t(nt.beat) + r.normal(0.001, 0.005), vibes(nt.m, d, self.vel(nt, base, r), r, hard), g, (nt.m - 72) / 40 - 0.15)
 
     def comp(self, inst: str, bar0: int, bars: int, pattern: str, g: float = 1.0, center: int = 64, n: int = 3, bars_reg: str = "838000000") -> None:
         prev: tuple[int, ...] | None = None
@@ -248,11 +246,11 @@ class Song:
             d = self.t(nt.beat + nt.dur) - self.t(nt.beat)
             self.put("org", self.t(nt.beat) + r.normal(0, 0.003), organ(nt.m, d * 0.92, self.vel(nt, 0.8, r), r, reg, perc), g)
 
-    def bass(self, notes: Iterable[Note], g: float = 1.0, pick: float = 0.25, base: float = 0.78, legato: float = 0.92) -> None:
+    def bass(self, notes: Iterable[Note], pick: float = 0.25, base: float = 0.78, legato: float = 0.92) -> None:
         for nt in notes:
             r = self.r("bass")
             d = self.t(nt.beat + nt.dur) - self.t(nt.beat)
-            self.put("bass", self.t(nt.beat) + r.normal(0.001, 0.0035), bass_note(nt.m, d * legato, self.vel(nt, base, r), r, pick, -1.0 if "~" in nt.flags else 0.0), g)
+            self.put("bass", self.t(nt.beat) + r.normal(0.001, 0.0035), bass_note(nt.m, d * legato, self.vel(nt, base, r), r, pick, -1.0 if "~" in nt.flags else 0.0))
 
     # -- drums
     def drums(self, bar0: int, bars: int, pats: dict[str, str], g: float = 1.0) -> None:
@@ -287,8 +285,8 @@ class Song:
 KIT = {"kick": ("kit", 0.95, 0.0), "snare": ("kit", 0.72, 0.05), "rim": ("kit", 0.35, -0.1), "brush": ("kit", 0.40, 0.05), "tomh": ("kit", 0.68, -0.35),
        "tomm": ("kit", 0.72, 0.05), "toml": ("kit", 0.82, 0.4), "hat": ("cym", 0.36, 0.38), "hatp": ("cym", 0.30, 0.38), "hato": ("cym", 0.36, 0.38),
        "ride": ("cym", 0.42, -0.42), "ridebell": ("cym", 0.44, -0.42), "crash": ("cym", 0.62, -0.2), "bongoh": ("perc", 0.62, 0.42), "bongol": ("perc", 0.66, 0.24),
-       "bslap": ("perc", 0.6, 0.42), "congah": ("perc", 0.6, -0.35), "congal": ("perc", 0.66, -0.45), "shaker": ("perc", 0.26, -0.55), "tamb": ("perc", 0.26, 0.6),
-       "snap": ("perc", 0.75, -0.12), "cowbell": ("perc", 0.3, 0.5), "timp": ("timp", 0.9, -0.15)}
+       "congal": ("perc", 0.66, -0.45), "shaker": ("perc", 0.26, -0.55), "tamb": ("perc", 0.26, 0.6),
+       "snap": ("perc", 0.75, -0.12), "timp": ("timp", 0.9, -0.15)}
 
 
 def hits(bar0: int, bars: int, pattern: str) -> list[tuple[float, str, float]]:
@@ -335,11 +333,11 @@ def riff(cs: list[Chord], lo: int = 28, oct_pump: bool = False) -> list[Note]:
     return out
 
 
-def walk(cs: list[Chord], seed: int, lo: int = 28, hi: int = 50, first: int | None = None) -> list[Note]:
+def walk(cs: list[Chord], seed: int, lo: int = 28, hi: int = 50) -> list[Note]:
     """Quarter-note walking bass: root on the change, chord or scale steps, chromatic approach into the next root."""
     r = rng("walk", seed)
     out: list[Note] = []
-    cur = first or lo + (cs[0].root - lo) % 12
+    cur = lo + (cs[0].root - lo) % 12
     direction = 1
     for i, c in enumerate(cs):
         nxt = cs[(i + 1) % len(cs)]
@@ -366,12 +364,6 @@ def walk(cs: list[Chord], seed: int, lo: int = 28, hi: int = 50, first: int | No
             out[-1] = Note(last.beat, 0.5, last.m, "")
             out.append(Note(last.beat + 0.5, 0.45, last.m if r.random() < 0.5 else out[-2].m, ""))
     return out
-
-
-def shift(notes: Iterable[Note], semis: int = 0, bars: float = 0, scale: float = 1.0) -> list[Note]:
-    ns = list(notes)
-    b0 = ns[0].beat // 4 * 4 if ns else 0
-    return [Note(b0 + (x.beat - b0) * scale + bars * 4, x.dur * scale, x.m + semis, x.flags) for x in ns]
 
 
 # ------------------------------------------------------------ mixdown
@@ -466,10 +458,9 @@ A1, A2, B1, A3, C1, D1, E1, A4 = 0, 8, 16, 24, 32, 44, 48, 56
 
 
 def run_song(name: str) -> Song:
-    s = Song(name, 17640, 64)
+    s = Song(name, *GRID[name])
     s.dyn = [(0, -1.2), (7.9, -0.8), (8, 0), (15.9, 0), (16, -1), (23, 0), (24, 0.6), (31.9, 0.6), (32, -1), (40, 0), (43.9, 0), (44, 0.5), (47.9, 0.5), (48, -3), (52, -2), (55.8, 1), (56, 1.2), (63.5, 1)]
-    for bar, text in ((A1, A_CH), (A2, A_CH), (B1, B_CH), (A3, A_CH), (C1, C_CH), (D1, D_CH), (E1, E_CH), (A4, A_CH)):
-        s.ch += chords(bar, text)
+    s.ch = HARMONY[name]
     return s
 
 
@@ -547,21 +538,20 @@ def run_splash() -> F:
 SURF = {"kick": "4.......3.4.....", "snare": "....4..13...4.1.", "hat": "3.2.3.2.3.2.3.2."}
 DRIVE = {"kick": "4.....3.4.....2.", "snare": "....4..1.1..4..1", "ride": "4.2.3.2.4.2.3.2.", "hatp": "....2.......2..."}
 FILLS = ({"snare": "....4.......3344", "tomh": "........33......", "tomm": "..........33....", "kick": "4.......3...4..."},
-         {"snare": "4..4..4.3333....", "tomm": "............44..", "toml": "..............44", "kick": "4.......4.......", "hat": "................"},
+         {"snare": "4..4..4.3333....", "tomm": "............44..", "toml": "..............44", "kick": "4.......4......."},
          {"snare": "3333............", "tomh": "....3344........", "tomm": "........3344....", "toml": "............4444", "kick": "4...4...4...4..."})
 
 
-def groove(s: Song, bar: int, n: int, pat: dict[str, str], fill: int | None, crash: bool = True, fill_every: int = 8) -> None:
+def groove(s: Song, bar: int, n: int, pat: dict[str, str], fill: int, fill_every: int = 8) -> None:
     for b in range(bar, bar + n):
         last = (b - bar) % fill_every == fill_every - 1
-        if last and fill is not None:
+        if last:
             s.drums(b, 1, FILLS[(fill + (b - bar) // fill_every) % 3])
         else:
             s.drums(b, 1, pat)
         if (b - bar) % 4 == 3 and not last:
             s.drums(b, 1, {"hato": "..............3."})
-    if crash:
-        s.hit("crash", bar * 4, 4)
+    s.hit("crash", bar * 4, 4)
 
 
 def eighths(cs: list[Chord], lo: int = 28) -> list[Note]:
@@ -628,7 +618,7 @@ def run_tight() -> F:
     s.stabs(A2 + 7, 1, ".....XX.", 1.0, 74)
     s.horns(line(B1, B_CTR), "tbn", 0.72, 3, "lo", -0.2, 0.74)
     s.horns(line(B1, B_MEL), "tpt", 1.2, 3, "hi", 0.22, 0.76)
-    s.block([x for x in line(A3, A_1) + line(A3 + 4, A_END2)], 1.0, 0.84)
+    s.block(line(A3, A_1) + line(A3 + 4, A_END2), 1.0, 0.84)
     s.horns(line(A3, A_CTR, -12), "tbn", 0.9, 2, "lo", -0.3, 0.8)
     s.stabs(C1, 4, "........ ....X.X.", 0.8)
     s.stabs(C1 + 4, 4, "...X.... .X..X...", 0.85)
@@ -659,11 +649,10 @@ MC_CH = "Em7 | Em7 | Em7 | Em7 | Am7 | Am7 | C9 | B7#9"
 
 
 def menu() -> F:
-    s = Song("menu", 23520, 48, 0.63)
+    s = Song("menu", *GRID["menu"], 0.63)
     va, a1, a2, b1, vb, c1, a3 = 0, 4, 12, 20, 28, 32, 40
     s.dyn = [(0, -3.5), (3.9, -2.5), (4, -1), (11.9, -0.5), (12, 0.8), (19.9, 0.8), (20, -1), (27.5, 0), (28, -3.5), (31.9, -2), (32, -2), (37, -1.5), (39.9, 1), (40, 1.3), (47.5, 1)]
-    for bar, text in ((va, VAMP), (a1, A_CH), (a2, A_CH), (b1, B_CH), (vb, VAMP), (c1, MC_CH), (a3, A_CH)):
-        s.ch += chords(bar, text)
+    s.ch = HARMONY["menu"]
     for bar, n in ((va, 4), (a1, 8), (vb, 4)):
         s.bass(riff(span(s, bar, n)))
     for bar, n, sd in ((a2, 8, 11), (b1, 8, 12), (c1, 8, 13), (a3, 8, 17)):
@@ -754,10 +743,9 @@ def toccata(cs: list[Chord], lo: int = 65) -> list[Note]:
 
 
 def boss() -> F:
-    s = Song("boss", 15120, 64)
+    s = Song("boss", *GRID["boss"])
     r1, a1, a2, b1, r2, h1, o1, a3, b2 = 0, 4, 12, 20, 28, 32, 40, 48, 56
-    for bar, text in ((r1, BR_CH), (a1, BA_CH), (a2, BA_CH), (b1, BB_CH), (r2, BR_CH), (h1, BH_CH), (o1, BO_CH), (a3, BA_CH), (b2, BB_CH)):
-        s.ch += chords(bar, text)
+    s.ch = HARMONY["boss"]
     s.dyn = [(0, 0), (4, -0.8), (11.9, -0.5), (12, 0.3), (19.9, 0.3), (20, -0.5), (27.9, 0.8), (28, 0), (31.9, 0.3), (32, -2), (36, -1.5), (39.8, 0.8), (40, -0.8), (47.9, 0), (48, 1), (63.9, 1)]
     # bass
     for bar in (r1, r2):
@@ -834,7 +822,7 @@ def boss() -> F:
 # ------------------------------------------------------------ stings
 
 def victory() -> F:
-    s = Song("victory", 17640, 5, 0.5, 1.4)
+    s = Song("victory", *GRID["victory"], 0.5, 1.4)
     s.ch = chords(0, "E9 | A7 B7 | C9 D9 | E69 | E69")
     mel = line(0, "E4:1> B4:.5 D5:1.5> C#5:.5 B4:.5 | r:.5 C#5:.5 E5:.5 C#5:.5 D#5:.5 F#5:.5 A5:1> | G5:1.5> E5:.5 A5:1.5> F#5:.5 | B5:3.5k r:.5 | E5:.5> r:3.5")
     s.block(mel, 1.0, 0.92)
@@ -858,7 +846,7 @@ def victory() -> F:
 
 
 def defeat() -> F:
-    s = Song("defeat", 26460, 3, 0.62, 1.4)
+    s = Song("defeat", *GRID["defeat"], 0.62, 1.4)
     s.ch = chords(0, "Em7 | C9 B7b9 | Em69")
     s.muted(line(0, "E5:1> B4:.5 Bb4:1.5> A4:.5 G4:.5 | E4:.5 G4:.5 Bb4:1> A4:.5 F#4:.5 D#4:1 | E4:3.5 r:.5"), 1.0)
     s.horns(line(0, "r:4 | r:4 | r:1 Bb3:.45> A3:.45> G#3:.5> G3:1.6>f"), "tbn", 0.6, 1, "lo", -0.25, 0.6)

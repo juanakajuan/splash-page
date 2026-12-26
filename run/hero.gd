@@ -4,7 +4,6 @@ extends Node3D
 
 signal level_gained
 signal died
-signal loadout_changed
 
 const BASE_SPEED := 6.6
 const BASE_HP := 100.0
@@ -77,11 +76,9 @@ func setup(run: Run, hero: Defs.HeroDef) -> void:
 	_run = run
 	def = hero
 	add_child(_ghosts)
-	_batch.top_level = true
 	var atlas := load("res://assets/sprites/%s.png" % def.id) as Texture2D
 	_batch.setup(atlas, 192, DIRECTIONS, 1, 6.0, strips() * FRAMES)
 	_batch.mark_as_hero()
-	_ghosts.top_level = true
 	_ghosts.setup(atlas, 192, DIRECTIONS, GHOSTS, 2.0, strips() * FRAMES)
 	_ghosts.mark_as_ghost()
 	powers[def.power] = 1
@@ -105,7 +102,7 @@ func stat(s: Defs.Stat) -> float:
 
 ## Rebuilds every stat from its sources, so nothing can drift.
 func recalc() -> void:
-	stats.resize(Defs.STAT_COUNT)
+	stats.resize(Defs.Stat.size())
 	stats.fill(0.0)
 	for s: Defs.Stat in def.bonus:
 		stats[s] += def.bonus[s]
@@ -126,7 +123,6 @@ func recalc() -> void:
 		stats[Defs.Stat.CRIT] += 0.12
 		stats[Defs.Stat.ARMOR] += 1.5
 	stats[Defs.Stat.MIGHT] += _run.note.might
-	loadout_changed.emit()
 
 
 func gain_xp(amount: float) -> void:
@@ -305,7 +301,6 @@ func _draw(delta: float) -> void:
 		var t := 1.0 - _leap / LEAP_TIME
 		y += sin(t * PI) * (0.4 if def.flies else 1.0)
 		frame = (strips() - 1) * FRAMES + mini(int(t * FRAMES), FRAMES - 1)
-	position = Vector3(pos.x, y, pos.y)
 	var tint := Color.WHITE
 	if _mercy > 0.0 and fmod(_mercy, 0.14) < 0.06:
 		tint = Color(1.0, 0.45, 0.4)

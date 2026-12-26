@@ -59,10 +59,10 @@ godot --headless --path . res://tests/compile.tscn
 godot --headless --audio-driver Dummy res://tests/drops.tscn -- --bot
 
 # Combat, page and ending rules, menu controls
-godot --headless --audio-driver Dummy --path . res://tests/rules.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --audio-driver Dummy --path . res://tests/rules.tscn
 
 # Moves a fake mouse and gamepad about and checks that the hero faces where they point
-godot --headless --audio-driver Dummy --path . res://tests/aim.tscn
+XDG_DATA_HOME="$(mktemp -d)" godot --headless --audio-driver Dummy --path . res://tests/aim.tscn
 
 # Options: defaults, saving, key changes. Uses a throwaway save folder
 tests/settings.sh

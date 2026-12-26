@@ -60,7 +60,7 @@ func _exit_tree() -> void:
 
 
 func tip_at(viewport_pos: Vector2) -> Tooltips.Tip:
-	if run == null or not tips_enabled or not is_visible_in_tree():
+	if not tips_enabled or not is_visible_in_tree():
 		return null
 	var local := get_global_transform_with_canvas().affine_inverse() * viewport_pos
 	for spot: Hotspot in _hotspots:
@@ -90,18 +90,10 @@ func _tip_for(spot: Hotspot) -> Tooltips.Tip:
 		TipKind.PLATE:
 			return Tooltips.for_plate(spot.id, h.plates.has(spot.id))
 		TipKind.POWER:
-			if not h.powers.has(spot.id):
-				return null
 			return Tooltips.for_power(spot.id, h.powers[spot.id], h.gear.has(Defs.powers[spot.id].pair))
 		TipKind.GEAR:
-			if not h.gear.has(spot.id):
-				return null
-			var power := Defs.power_for_gear(spot.id)
-			var has_pair := power != null and h.powers.has(power.id)
-			return Tooltips.for_gear(spot.id, h.gear[spot.id], has_pair)
+			return Tooltips.for_gear(spot.id, h)
 		TipKind.PIN:
-			if not h.pins.has(spot.pin_kind):
-				return null
 			var parts := h.pin_description(spot.pin_kind).split("  -  ", false, 1)
 			var title := parts[0] if parts.size() > 0 else "Pin"
 			var body := parts[1] if parts.size() > 1 else ""
@@ -122,16 +114,13 @@ func _process(delta: float) -> void:
 	title_age += delta
 	boss_age += delta
 	hurt = maxf(hurt - delta * 2.5, 0.0)
-	if run:
-		_hp_shown = move_toward(_hp_shown, run.hero.hp / run.hero.max_hp(), delta * 0.9)
-		_ult_shown = lerpf(_ult_shown, run.hero.ult, 1.0 - exp(-delta * 8.0))
+	_hp_shown = move_toward(_hp_shown, run.hero.hp / run.hero.max_hp(), delta * 0.9)
+	_ult_shown = lerpf(_ult_shown, run.hero.ult, 1.0 - exp(-delta * 8.0))
 	queue_redraw()
 
 
 func _draw() -> void:
 	_hotspots.clear()
-	if run == null:
-		return
 	if _portrait == null:
 		_portrait = load("res://assets/portraits/%s.png" % run.hero.def.id) as Texture2D
 	_edges()
@@ -192,12 +181,12 @@ func _pointers() -> void:
 	var middle := size * 0.5
 	var bounds := Rect2(Vector2(70, 130), size - Vector2(140, 270))
 	for p: Run.Pointer in run.pointers:
-		var at := cam.unproject_position(Vector3(p.at.x, 1.0, p.at.y))
-		if bounds.has_point(at):
+		var world := Vector3(p.at.x, 1.0, p.at.y)
+		var behind := cam.is_position_behind(world)
+		var at := cam.unproject_position(world)
+		if not behind and bounds.has_point(at):
 			continue
-		var d := at - middle
-		if d.length_squared() < 1.0:
-			continue
+		var d := (middle - at) if behind else (at - middle)
 		var k := minf(bounds.size.x * 0.5 / maxf(absf(d.x), 0.01), bounds.size.y * 0.5 / maxf(absf(d.y), 0.01))
 		var spot := bounds.get_center() + d * k
 		var dir := d.normalized()
@@ -246,7 +235,7 @@ func _clock() -> void:
 	if urgent and fmod(run.time, 0.5) < 0.25:
 		fill = Defs.YELLOW
 	_slab(Rect2(x, 26, w, 58), fill)
-	var name_text := "PAGE %d OF %d" % [run.page, Defs.PAGES]
+	var name_text := "PAGE %d OF %d" % [run.page, Defs.pages.size()]
 	draw_string(Look.TITLE, Vector2(x + 18, 54), name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Defs.INK)
 	var states: Array[String] = ["SPLASH PAGE", "PANEL CLOSING!", "TIGHT PANEL", "PAGE TURN", "THE END"]
 	var state := states[run.phase]

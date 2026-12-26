@@ -89,7 +89,7 @@ def head_ampere(M, t=0.0, hi=False):
     for p in out: p.xf(M)
     return out
 
-def crackle(c, r, f, group, cols=("c:white", "f:yellow")):
+def crackle(c, r, f, group):
     """Star-shaped spark burst of thin bolts radiating from a point; jumps every frame."""
     g = np.random.default_rng(int(f * 8) % 8 * 7 + 3); out = []
     for i in range(5):
@@ -116,7 +116,7 @@ def ampere(clip, t, view, hi=False, pose=None):
         Q = r.arm_path(k)
         out.append(limb(Q, [(0, .062), (.1, .082), (.3, .066), (.48, .054), (.62, .064), (1, .045)], "am_limb", f"arm{k}", 0, .72, nu=24))
         out.append(limb(Q, [(.6, .094), (.67, .090), (.9, .060), (1, .058)], "am_glove", f"cuff{k}", .60, 1, nu=22, cap0=.15))
-        H = r.hand(k); out += fist(H, .088, "c:cyan", f"fist{k}", k=k, detail=True)
+        H = r.hand(k); out += fist(H, .088, "c:cyan", f"fist{k}", k=k)
         if clip == "dash" and not pose: out += crackle(r.ank[k], .10, t + .4 * (k > 0), f"heel{k}")
         out += crackle(at(H, (0, 0, .075)), .085 if hi else (.17 if clip == "dash" else .11), t + .25 * (k > 0), f"spark{k}")
         Q = r.leg_path(k)
@@ -166,9 +166,6 @@ def _(P):
 def _(P):
     P.ink(np.abs(P.x) < .13); q = ((P.y * 13 + np.abs(P.x) * .55) % 1); P.ink(q < .30)
 
-@mat("mo_fur", "cream", shade=.0)
-def _(P): pass
-
 def head_moth(M, t=0.0):
     out = [loft([(-.175, .042, .062, .03, 0, .035, 2.4), (-.15, .075, .092, .05, 0, .02, 2.5), (-.07, .108, .104, .10, 0, .01, 2.3), (.02, .124, .110, .130), (.10, .118, .10, .125), (.17, .075, .06, .08)], "mo_head", nu=48, sub=5, group="head")]
     out.append(ball((0, .118, -.045), (.018, .024, .026), "c:cream", group="nose", nu=12, nv=8))
@@ -183,7 +180,7 @@ def head_moth(M, t=0.0):
     for p in out: p.xf(M)
     return out
 
-def ruff(M, r, n, size, mat, squash=.8, front=0.03, group="ruff", seed=1):
+def ruff(M, r, n, size, mat, squash=.8, front=0.03, group="ruff"):
     out = []
     for i in range(n):
         a = TAU * i / n; g = 1 + .15 * math.sin(i * 2.4)
@@ -215,12 +212,12 @@ def moth(clip, t, view, hi=False, pose=None):
     out = []
     tor = loft([(-.13, .115, .10, .12), (-.04, .155, .115, .135), (.05, .150, .11, .12), (.17, .142, .105, .10), (.32, .185, .135, .12), (.45, .220, .145, .13), (.54, .205, .11, .12), (.60, .11, .08, .09), (.68, .06, .06, .06), (.76, .06, .06, .06)], "mo_torso", nu=48, sub=5, group="torso")
     blend_xf(tor, r.pelvis, r.chest0, .0, .2); out.append(tor); out += head_moth(r.head @ S(1.2), t)
-    out += ruff(r.chest0 @ T(0, -.01, .60) @ R("x", -10), .165, 13, .068, "mo_fur")
+    out += ruff(r.chest0 @ T(0, -.01, .60) @ R("x", -10), .165, 13, .068, "c:cream")
     for k in (-1, 1):
         Q = r.arm_path(k)
         out.append(limb(Q, [(0, .070), (.1, .090), (.3, .072), (.5, .058), (.62, .068), (1, .05)], "c:rust", f"arm{k}", 0, .74, nu=22))
         out.append(limb(Q, [(.58, .092), (.7, .082), (1, .058)], "c:cream", f"cuff{k}", .60, 1, nu=20, cap0=.2))
-        out += fist(r.hand(k), .085, "c:cream", f"fist{k}", k=k, detail=True)
+        out += fist(r.hand(k), .085, "c:cream", f"fist{k}", k=k)
         Q = r.leg_path(k)
         out.append(limb(Q, [(0, .112), (.15, .118), (.42, .086), (.52, .074), (.64, .086), (1, .05)], "c:rust", f"leg{k}", 0, .75, nu=22))
         out.append(limb(Q, [(.52, .100), (.6, .096), (.9, .064), (1, .068)], "c:cream", f"boot{k}", .53, 1, nu=20, cap0=.2))
@@ -345,7 +342,7 @@ def sidekick(clip, t, view, hi=False, pose=None):
     for k in (-1, 1):
         Q = r.arm_path(k, sm=2)
         out.append(limb(Q, [(0, .042), (1, .036)], "c:red", f"arm{k}", 0, .7, nu=14)); out.append(limb(Q, .046, "c:gold", f"cuff{k}", .62, 1, nu=14, cap0=.3))
-        hm = r.hand(k); out += fist(hm, .058, "c:gold", f"fist{k}", k=k, detail=True)
+        hm = r.hand(k); out += fist(hm, .058, "c:gold", f"fist{k}", k=k)
         if k == cs: out += slingshot(frame(at(hm, (0, 0, .045)), (cs * .15, .1, 1), ref=(0, 1, 0)), 1.35)
         Q = r.leg_path(k, sm=2); out.append(limb(Q, [(0, .068), (1, .045)], "c:red", f"leg{k}", 0, .8, nu=14)); out.append(limb(Q, .058, "c:gold", f"boot{k}", .55, 1, nu=14, cap0=.3))
         out += boot(r.footM[k], "c:gold", L=.20, W=.056, ah=.06, H=.055, group=f"foot{k}")

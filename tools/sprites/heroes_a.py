@@ -108,7 +108,7 @@ def halftone(clip, t, view, hi=False, pose=None):
         Q = r.arm_path(k)
         out.append(limb(Q, ARM, "c:red", f"arm{k}", 0, .70, nu=26))
         out.append(limb(Q, [(.60, .118), (.665, .112), (.67, .112), (.9, .082), (1, .082)], "ht_glove", f"cuff{k}", .60, 1.0, nu=26, cap0=.15))
-        out += fist(r.hand(k), .125, "c:gold", f"fist{k}", k=k, detail=True)
+        out += fist(r.hand(k), .125, "c:gold", f"fist{k}", k=k)
         Q = r.leg_path(k)
         out.append(limb(Q, LEG, "c:red", f"leg{k}", 0, .75, nu=26))
         out.append(limb(Q, [(.52, .128), (.575, .134), (.68, .128), (.9, .086), (1, .09)], "ht_boot", f"boot{k}", .52, 1.0, nu=26, cap0=.15))
@@ -161,8 +161,7 @@ def club(M, L=.62):
 
 def goon(clip, t, view, hi=False, pose=None):
     P = pose or walk(t, stride=.27, lift=.15, bob=.06, lean=10, swing=34, elbow=52, abduct=22, head=(-18, 18, 0), twist=9)
-    a = P.arm[1]                                           # club shoulder: raised, shaking with each step
-    if not pose: P.arm[1 if view == "back" else -1] = (62 + 14 * sin(t), 34, 66 + 12 * sin(t + .15), 0)
+    if not pose: P.arm[1 if view == "back" else -1] = (62 + 14 * sin(t), 34, 66 + 12 * sin(t + .15), 0)  # club shoulder: raised, shaking with each step
     r = Rig(P, hip=.74, hw=.125, torso=.66, sw=.34, up=.29, fore=.27, ah=.09, neck=.20)
     out = []
     tor = loft([(-.10, .150, .13, .15), (0, .195, .165, .165), (.12, .215, .195, .165, 0, 0, 2.3), (.32, .270, .205, .175, 0, 0, 2.4), (.50, .305, .185, .185, 0, 0, 2.5), (.60, .270, .15, .16),
@@ -174,7 +173,7 @@ def goon(clip, t, view, hi=False, pose=None):
         Q = r.arm_path(k)
         out.append(limb(Q, [(0, .095), (.12, .125), (.35, .105), (.5, .085), (.62, .10)], "goon_sleeve", f"arm{k}", 0, .60, nu=22))
         out.append(limb(Q, [(.5, .075), (.66, .088), (1, .062)], "c:skin2", f"fore{k}", .5, 1, nu=20))
-        H = r.hand(k); out += fist(H, .110, "c:skin2", f"fist{k}", k=k, detail=True)
+        H = r.hand(k); out += fist(H, .110, "c:skin2", f"fist{k}", k=k)
         if k == cs: out += club(frame(at(H, (0, 0, .085)), (cs * .25, -.18 + .22 * sin(t), 1)))
         Q = r.leg_path(k)
         out.append(limb(Q, [(0, .145), (.3, .125), (.5, .105), (.85, .105), (1, .098)], "c:darkpurple", f"leg{k}", 0, .97, nu=22))

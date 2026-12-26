@@ -18,7 +18,6 @@ for drawn details such as the HUD, prices, lock icons and rank pips.
 
 ## Proof and skip reporting
 
-Pair each action in the log with the resulting frame and save change.
 Run every listed entry point for the feature. Report a missing precondition
 or failed action with the command and evidence directory. A pass through
 another route leaves the failed route unverified.

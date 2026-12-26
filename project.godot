@@ -543,10 +543,6 @@ panel_next_a={
 "type": "vec4",
 "value": Vector4(0, 0, -1000, -1000)
 }
-panel_next_b={
-"type": "vec4",
-"value": Vector4(0, 0, -1000, -1000)
-}
 panel_next_rot={
 "type": "vec2",
 "value": Vector2(0, 0)

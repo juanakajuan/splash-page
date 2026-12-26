@@ -5,6 +5,10 @@ var _bad := 0
 
 
 func _ready() -> void:
+	if OS.get_environment("SPLASH_PAGE_SETTINGS_TEST") != "1":
+		push_error("Run tests/settings.sh so this check uses a throwaway save folder.")
+		get_tree().quit(1)
+		return
 	# The script left a save from before options had their own file, with quiet music and fullscreen off.
 	var now := Settings.now
 	_check("old volume is kept", is_equal_approx(now.music_volume, 0.25))
@@ -59,6 +63,16 @@ func _ready() -> void:
 	Settings.reset()
 	_check("reset brings keys back", Settings.key_name(&"leap") == "Shift" and Settings.key_name(&"reroll") == "R")
 	_check("reset brings cursor sizes back", Settings.now.crosshair_size == 1.0 and Settings.now.cursor_size == 1.0)
+
+	var corrupt := "[progress\ncoins=1000\n"
+	var f := FileAccess.open(Save.PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(corrupt)
+		f.close()
+	Save._load()
+	var backup_path := Save.PATH + ".bad"
+	_check("corrupt save is backed up before overwrite", FileAccess.file_exists(backup_path) and FileAccess.get_file_as_string(backup_path) == corrupt)
+
 	print("SETTINGS bad=", _bad)
 	get_tree().quit(_bad)
 

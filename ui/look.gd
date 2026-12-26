@@ -62,7 +62,7 @@ static func theme() -> Theme:
 	return t
 
 
-static func label(text: String, size: int, colour: Color = Defs.INK, title: bool = true, outline: int = 0) -> Label:
+static func label(text: String, size: int, colour: Color = Defs.INK, title: bool = true, outline: int = 0, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", TITLE if title else BODY)
@@ -71,7 +71,7 @@ static func label(text: String, size: int, colour: Color = Defs.INK, title: bool
 	if outline > 0:
 		l.add_theme_constant_override("outline_size", outline)
 		l.add_theme_color_override("font_outline_color", Defs.INK)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.horizontal_alignment = align
 	return l
 
 

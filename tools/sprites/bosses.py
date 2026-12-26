@@ -3,11 +3,10 @@ from rig import *
 from ink import *
 from faces import *
 
-def ease(x): x = min(max(x, 0), 1); return x * x * (3 - 2 * x)
+def ease(x): return x * x * (3 - 2 * x)
 def key(t, ks):
     """Periodic smooth interpolation of [(time, value or tuple)]."""
-    ks = sorted(ks); ks = ks + [(ks[0][0] + 1, ks[0][1])]; t = t % 1
-    if t < ks[0][0]: t += 1
+    ks = ks + [(ks[0][0] + 1, ks[0][1])]; t = t % 1
     for (a, va), (b, vb) in zip(ks, ks[1:]):
         if a <= t <= b:
             e = ease((t - a) / (b - a)); return tuple(np.asarray(va, float) * (1 - e) + np.asarray(vb, float) * e) if np.ndim(va) else va * (1 - e) + vb * e
@@ -92,7 +91,6 @@ def primate(clip, t, view, hi=False, pose=None):
     tor = loft([(-.18, .27, .23, .25, 0, 0, 2.3), (.0, .36, .32, .30, 0, 0, 2.3), (.22, .41, .37, .30, 0, 0, 2.4), (.50, .52, .37, .34, 0, 0, 2.5), (.78, .62, .36, .40, 0, 0, 2.5), (.95, .56, .28, .38), (1.08, .34, .18, .28), (1.16, .16, .12, .16)], "pp_coat", nu=64, sub=6, group="torso")
     for k in (-1, 1): tor.bump((k * .22, .36, .80), (.20, .15, .13), (0, .06, 0)); tor.bump((k * .32, -.05, 1.02), (.18, .2, .14), (0, 0, .09))
     blend_xf(tor, r.pelvis, r.chest0, 0, .45); out.append(tor); out += head_primate(r.head @ T(0, .16, .10) @ S(1.42), t)
-    base = r.pelvis
     def tail(u, v):
         a = u * 2.55; w = .37 + .30 * v ** 1.5 + .035 * v * np.sin(u * 9 + TAU * t); x = np.sin(a) * w; y = -np.cos(a) * w * .95 - .10 * v * (1 + .5 * np.sin(TAU * (t - v * .6))); return x, y, .10 - .74 * v
     out.append(sheet(tail, "pp_tail", 41, 15, group="tail", outer=(0, -1, 0)).xf(T(*P.root) @ T(0, 0, .84) @ R("x", -P.lean * .4)))
@@ -103,7 +101,7 @@ def primate(clip, t, view, hi=False, pose=None):
         d = norm(r.ha[k] - r.el[k]); q = norm(np.cross(d, (0, 0, 1)) * k + np.array([k * .5, 0, .8])); q = norm(q - np.dot(q, d) * d)   # tesla coil standing off the gauntlet
         c0 = r.el[k] + (r.ha[k] - r.el[k]) * .50 + q * .20; out.append(tube([c0, c0 + q * .20], [(0, .072), (1, .045)], "c:orange", nu=16, group=f"coil{k}", cap0=.1, cap1=.1)); out.append(ball(c0 + q * .27, .088, "m:brass", group=f"coilb{k}", nu=18, nv=11))
         out += arc(c0 + q * .30, r.ha[k] + q * .20 + d * .22, t, f"arc{k}", r=.017, amp=.07, seed=k + 5); out += arc(c0 + q * .32, c0 + q * .55 - d * .18, t, f"arc{k}", r=.013, amp=.05, n=5, seed=k + 9)
-        out += fist(r.hand(k), .20, "c:furface", f"fist{k}", k=k, detail=True)
+        out += fist(r.hand(k), .20, "c:furface", f"fist{k}", k=k)
         out.append(limb(r.leg_path(k), [(0, .22), (.4, .19), (.6, .155), (1, .13)], "c:darkpurple", f"leg{k}", 0, 1, nu=24)); out += boot(r.footM[k], "c:furface", L=.40, W=.135, ah=.12, H=.12, group=f"foot{k}")
     for p in out: p.xf(S(1.55) @ T(0, 0 if pose else -.34, 0))        # contact point sits between knuckles and feet
     return out
@@ -118,8 +116,7 @@ def _(P):
     P.fill(np.where(f, m, 1) < .045, "brass"); P.ink(np.abs(m - .045) < P.lw * .7)
     P.fill(m < 0, "flame", True); P.fill(m < -.05, "flamein", True)
     P.ink((m < 0) & (np.abs(((x + .04) * 9) % 1 - .5) < .13)); P.ink((m < 0) & (np.abs(z - .47) < .020)); P.ink(np.abs(m) < P.lw * .8)
-    for k in (-1, 1):                                       # deco sun rays
-        for q in (.24, .36, .48): P.ink(~(m < .05) & f & (np.abs(ax - q - .20 * (z - .75)) < P.lw * .45) & (z > .70))
+    for q in (.24, .36, .48): P.ink(~(m < .05) & f & (np.abs(ax - q - .20 * (z - .75)) < P.lw * .45) & (z > .70))  # deco sun rays
     P.fill(z < .14, "brass"); P.ink(np.abs(z - .14) < P.lw * .7)
     for i in range(16): a = TAU * i / 16; P.ink((np.abs(((np.arctan2(y, x) - a + math.pi) % TAU) - math.pi) * .35 < P.lw * 1.1) & (np.abs(z - .07) < P.lw * 1.1))
     b = ~f; P.ink(b & (np.abs(np.abs(((x * 7) % 1) - .5)) < P.lw * 3) & (z > .22) & (z < .92)); 
@@ -176,7 +173,7 @@ def tyrant(clip, t, view, hi=False, pose=None):
         out.append(tube([(0, 0, .20), (0, 0, .36)], [(0, .055), (1, .012)], "c:orange", nu=14, group=f"paus{k}").xf(SM))
         Q = r.arm_path(k, sm=1); out.append(limb(Q, .105, "c:iron", f"arm{k}", 0, .55, nu=20)); out.append(ball(r.el[k], .145, "m:brass", group=f"elb{k}", nu=20, nv=12))
         F = [r.el[k] + (r.ha[k] - r.el[k]) * .20, r.ha[k]]; out.append(tube(smooth_path(F, 12, 0), [(0, .145), (.8, .215), (1, .215)], "tt_flute", nu=30, group=f"fa{k}", cap0=.1, cap1=.08)); e = r.ha[k] - r.el[k]; out.append(tube([r.ha[k] - e * .10, r.ha[k] - e * .01], .236, "m:brass", nu=30, group=f"cuff{k}", cap0=.05, cap1=.08))
-        out += fist(r.hand(k), .195, "m:brass", f"fist{k}", k=k, detail=True)
+        out += fist(r.hand(k), .195, "m:brass", f"fist{k}", k=k)
         L = r.leg_path(k, sm=1); out.append(limb(L, .115, "c:iron", f"leg{k}", 0, 1, nu=20)); out.append(ball(r.kn[k], .145, "m:brass", group=f"kn{k}", nu=20, nv=12)); out.append(tube(smooth_path([r.kn[k] + (r.ank[k] - r.kn[k]) * .25, r.ank[k]], 12, 0), [(0, .135), (1, .215)], "tt_flute", nu=30, group=f"shin{k}", cap0=.1, cap1=.1))
         for i, (z, w, l) in enumerate(((-.10, .46, .60), (-.02, .38, .48))): p = box((0, .06, z), (w, l, .10), "c:orange" if i else "c:brass", .2, group=f"foot{k}{i}").xf(r.footM[k]); p.V[:, 2] = np.maximum(p.V[:, 2], 0); out.append(p)
     out.append(cape(r, 1.60, .42, .82, "tt_cape", wind=P.wind, t=t, top=1.04, back=.44, amp=.06, folds=2.5))
@@ -297,7 +294,7 @@ def editor(clip, t, view, hi=False, pose=None):
             for i in range(4): out.append(tube(spline_path([(-k * .02, (.105 - i * .07), .06), (k * .0, (.12 - i * .075), .20), (-k * .05, (.12 - i * .075), .30)], 10), [(0, .034), (1, .022)], "ed_glove", nu=10, group=f"fg{k}{i}").xf(H @ T(k * .17, 0, -.02)))
             out.append(ball((0, 0, .05), (.075, .11, .09), "ed_glove", group=f"hand{k}", n=2.4, nu=20, nv=12).xf(H))
         else:
-            out += fist(H, .115, "ed_glove", f"fist{k}", k=k, detail=True); c = at(H, (-k * .03, 0, .10)); d = norm(pd); out += pencil(frame(c - d * grip, d))
+            out += fist(H, .115, "ed_glove", f"fist{k}", k=k); c = at(H, (-k * .03, 0, .10)); d = norm(pd); out += pencil(frame(c - d * grip, d))
         L = r.leg_path(k); out.append(limb(L, [(0, .140), (.25, .118), (.5, .085), (.8, .078), (1, .085)], "c:suit", f"leg{k}", 0, .99, nu=22)); out += boot(r.footM[k], "c:ink", L=.42, W=.082, ah=.10, H=.08, group=f"foot{k}", toe=.85)
     for p in out: p.xf(S(1.72))
     return out

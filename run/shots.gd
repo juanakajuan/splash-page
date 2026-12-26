@@ -20,7 +20,6 @@ class Shot:
 	var pierce := 0
 	var burst := 0.0
 	var knock := 0.0
-	var height := 1.0
 	var spin := 0.0
 	var curve := 0.0
 	var homing := false

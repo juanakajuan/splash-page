@@ -21,7 +21,6 @@ var persist := true
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
 	if OS.get_cmdline_user_args().has("--bot"):
 		persist = false
 		for arg: String in OS.get_cmdline_user_args():
@@ -40,8 +39,7 @@ func _bind_pad(action: StringName, button: JoyButton) -> void:
 	var event := InputEventJoypadButton.new()
 	event.button_index = button
 	event.device = -1
-	if not InputMap.action_has_event(action, event):
-		InputMap.action_add_event(action, event)
+	InputMap.action_add_event(action, event)
 
 
 func rank(id: StringName) -> int:
@@ -102,10 +100,23 @@ func store() -> void:
 
 func _load() -> void:
 	var c := ConfigFile.new()
-	if c.load(PATH) != OK:
+	var err := c.load(PATH)
+	if err != OK:
+		if err != ERR_FILE_NOT_FOUND:
+			var backup := PATH + ".bad"
+			var copy_err := DirAccess.copy_absolute(
+				ProjectSettings.globalize_path(PATH),
+				ProjectSettings.globalize_path(backup),
+			)
+			if copy_err != OK:
+				push_error("Could not load %s (%s) and could not back it up to %s (%s)" % [
+					PATH, error_string(err), backup, error_string(copy_err),
+				])
+			else:
+				push_error("Could not load %s (%s); backed up to %s" % [PATH, error_string(err), backup])
 		return
 	coins = read_int(c, "progress", "coins", 0, 0, 9999999)
-	best_page = read_int(c, "progress", "best_page", 0, 0, Defs.PAGES)
+	best_page = read_int(c, "progress", "best_page", 0, 0, Defs.pages.size())
 	best_kills = read_int(c, "progress", "best_kills", 0, 0, 9999999)
 	total_rescues = read_int(c, "progress", "total_rescues", 0, 0, 9999999)
 	wins = read_int(c, "progress", "wins", 0, 0, 9999999)
@@ -136,7 +147,4 @@ func read_float(c: ConfigFile, section: String, key: String, fallback: float, lo
 
 func read_bool(c: ConfigFile, section: String, key: String, fallback: bool) -> bool:
 	var v: Variant = c.get_value(section, key, fallback)
-	if v is bool:
-		var b: bool = v
-		return b
-	return fallback
+	return v if v is bool else fallback

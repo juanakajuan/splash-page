@@ -110,18 +110,14 @@ def copy_files(src_root: Path, dst_dir: Path, files: list[Path]) -> None:
     subprocess.run(["cp", "--reflink=auto", "-t", str(dst_dir), "--", *(str(src_root / f) for f in files)], check=True)
 
 
-def load_stamp() -> dict:
+def load_stamp(tree: Path = ROOT) -> dict:
     try:
-        return json.loads((ROOT / STAMP).read_text())
+        return json.loads((tree / STAMP).read_text())
     except (OSError, json.JSONDecodeError):
         return {}
 
 
 def save_stamp(meta_fp: str, asset_opts: dict[str, str]) -> None:
-    (ROOT / ".godot").mkdir(parents=True, exist_ok=True)
-    gdignore = ROOT / ".godot/.gdignore"
-    if not gdignore.exists():
-        gdignore.write_text("\n")
     (ROOT / STAMP).write_text(json.dumps({"meta_fp": meta_fp, "asset_opts": asset_opts}))
 
 
@@ -133,6 +129,7 @@ def populate_cache(meta_fp: str) -> None:
     imported_dir.mkdir(parents=True, exist_ok=True)
     opt_dir.mkdir(parents=True, exist_ok=True)
     to_copy: list[Path] = []
+    opts_to_write: list[tuple[Path, bytes]] = []
     for options in sorted((ROOT / "assets").rglob("*.import")):
         source = options.with_suffix("")
         if not source.is_file():
@@ -145,10 +142,12 @@ def populate_cache(meta_fp: str) -> None:
         key = md5(f"res://{asset.as_posix()}".encode())
         dst_opt = opt_dir / f"{asset.name}-{key}.import"
         wanted = options.read_bytes()
-        if not (dst_opt.is_file() and dst_opt.read_bytes() == wanted and all((cache / f).is_file() for f in files)):
+        if not cache_results(cache, asset, source_md5, wanted):
             to_copy.extend(files)
-            dst_opt.write_bytes(wanted)
+            opts_to_write.append((dst_opt, wanted))
     copy_files(ROOT, imported_dir, to_copy)
+    for dst_opt, wanted in opts_to_write:
+        dst_opt.write_bytes(wanted)
     meta_dir = cache / "meta" / meta_fp
     if all((ROOT / ".godot" / m).is_file() for m in META_FILES):
         copy_files(ROOT / ".godot", meta_dir, [Path(m) for m in META_FILES])
@@ -157,6 +156,7 @@ def populate_cache(meta_fp: str) -> None:
 def borrow() -> tuple[int, int, dict[str, str]]:
     """Copies what other checkouts or the shared cache can offer. Returns (borrowed, missing, asset_opts)."""
     trees = other_checkouts()
+    tree_opts = {tree: load_stamp(tree).get("asset_opts", {}) for tree in trees}
     cache = cache_root()
     stamp_opts = load_stamp().get("asset_opts", {})
     copies: dict[Path, list[Path]] = {}
@@ -183,7 +183,7 @@ def borrow() -> tuple[int, int, dict[str, str]]:
         found_in: tuple[Path, list[Path]] | None = None
         for tree in trees:
             files = results(tree, asset, source_md5)
-            if files and (tree / f"{asset}.import").read_bytes() == wanted:
+            if files and (tree / f"{asset}.import").read_bytes() == wanted and tree_opts[tree].get(rel) == opt_md5:
                 found_in = (tree, files)
                 break
         if found_in is None:

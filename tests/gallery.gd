@@ -2,7 +2,6 @@ extends Node
 ## Photographs every screen and a staged moment of each kind, for judging the art by eye:
 ##   tests/gallery.sh <out folder> [width] [height] [only,these,names]
 
-const SETTLE := 0.7
 const FAST_SCALE := 10.0
 
 var _out := ""
@@ -285,7 +284,7 @@ func _interrupts() -> void:
 	for id: String in screens:
 		if _wanted(id):
 			screens[id].call()
-			await _settle(SETTLE + 0.2)
+			await _settle(0.9)
 			await _snap(id)
 	if _wanted("cut_in"):
 		hud.cut_in(func() -> void: pass)

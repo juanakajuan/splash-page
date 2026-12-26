@@ -125,28 +125,25 @@ class Rig:
 def limb(Q, prof, mat, group, s0=0.0, s1=1.0, **kw):
     return tube(Q, prof, mat, group=group, s0=s0, s1=s1, **kw)
 
-def boot(M, mat, L=0.32, W=0.085, ah=0.10, H=0.09, group=None, sole=None, toe=1.0):
+def boot(M, mat, L=0.32, W=0.085, ah=0.10, H=0.09, group=None, toe=1.0):
     """Shoe with a flat sole; M is the ankle frame."""
     k = L / 0.32
     p = loft([(-0.085 * k, W * .6, H * .6, ah), (-0.05 * k, W * .92, H * 1.05, ah), (0.03 * k, W * .95, H * 1.1, ah), (0.12 * k, W * 1.12 * toe, H * .55, ah),
               (0.19 * k, W * 1.05 * toe, H * .15, ah), (0.235 * k, W * .72 * toe, -H * .15, ah)], mat, nu=24, sub=3, group=group)
     V = p.V.copy(); p.V = np.stack([V[:, 0], V[:, 2], np.maximum(V[:, 1], -ah)], -1); p.C = p.V.copy()
-    out = [p.xf(M)]
-    return out
+    return [p.xf(M)]
 
-def fist(M, r, mat, group, k=1, detail=True, open_=False, thumb=True):
+def fist(M, r, mat, group, k=1):
     """Chunky cartoon fist; fingers curl towards -X*k (palm side)."""
     out = []
     p = ball((0, 0, 0.75 * r), (0.62 * r, 0.92 * r, 0.85 * r), mat, group=group, n=2.7)
     out.append(p.xf(M))
-    if detail:
-        for i in range(4):
-            y = (0.66 - i * 0.44) * r; q = 1.0 - 0.10 * abs(i - 1.2)
-            Q = smooth_path([(k * 0.45 * r, y, 0.75 * r), (k * 0.42 * r, y * 1.02, 1.55 * r * q), (-k * 0.45 * r, y * 1.02, 1.6 * r * q), (-k * 0.62 * r, y, 0.75 * r)], 16, 2)
-            out.append(tube(Q, 0.27 * r, mat, nu=14, group=f"{group}f{i}").xf(M))
-    if thumb:
-        Q = smooth_path([(0, 0.7 * r, 0.25 * r), (-k * 0.35 * r, 1.1 * r, 0.8 * r), (-k * 0.8 * r, 0.75 * r, 1.25 * r)], 12, 2)
-        out.append(tube(Q, [(0, .34 * r), (1, .26 * r)], mat, nu=14, group=group + "t").xf(M))
+    for i in range(4):
+        y = (0.66 - i * 0.44) * r; q = 1.0 - 0.10 * abs(i - 1.2)
+        Q = smooth_path([(k * 0.45 * r, y, 0.75 * r), (k * 0.42 * r, y * 1.02, 1.55 * r * q), (-k * 0.45 * r, y * 1.02, 1.6 * r * q), (-k * 0.62 * r, y, 0.75 * r)], 16, 2)
+        out.append(tube(Q, 0.27 * r, mat, nu=14, group=f"{group}f{i}").xf(M))
+    Q = smooth_path([(0, 0.7 * r, 0.25 * r), (-k * 0.35 * r, 1.1 * r, 0.8 * r), (-k * 0.8 * r, 0.75 * r, 1.25 * r)], 12, 2)
+    out.append(tube(Q, [(0, .34 * r), (1, .26 * r)], mat, nu=14, group=group + "t").xf(M))
     return out
 
 def open_hand(M, r, mat, group, k=1, spread=1.0):

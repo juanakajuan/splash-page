@@ -5,11 +5,11 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 from contract import *
-import ink, render
+import geo, ink, render
 from ink import hexc
 from rig import Pose, View
 from cast import CHARS
-from portraits import yaw, look
+from portraits import look
 
 W, H = 1920, 1080                                         # layout units; K output pixels to each
 K = 2
@@ -52,7 +52,6 @@ def over(bg, fg, x=0, y=0):
     bg[y0:y1, x0:x1] = bg[y0:y1, x0:x1] * (1 - f[..., 3:]) + f[..., :3]; return bg
 
 # canvas (w, h) and paste (x, y) in layout units; at = subject point centred in the canvas
-FULL = Pose
 LAYERS = {
     "editor": dict(size=(1300, 1080), pos=(690, -86), yaw=14, at=(.0, 3.75), dist=5.6, fov=50, elev=-9, roll=0, light=(-.30, -.10, .86), sticker=0, w=(8, 5, 3.4, 5),
                    pose=Pose(t=.2, wind=.3, lean=16, chest_yaw=0, head=(0, -17, -5), grip=2.25, pencil=np.array([.16, .10, .98]), arm={-1: dict(to=(-.74, .40, .74), pole=(-1, -.3, -.5), local=True), 1: dict(to=(.80, .50, .72), pole=(1, -.3, -.3), local=True)}, foot={1: (.1, 0, 0), -1: (-.1, 0, 0)})),
@@ -68,7 +67,7 @@ LAYERS = {
 }
 
 def layer(stage, n):
-    s = LAYERS[n]; P = s["pose"]; w, h = s["size"]; parts = CHARS[n]("walk" if n == "editor" else "idle", P.t, View(48) if n in HEROES else "front", hi=True, pose=P); M = yaw(s["yaw"]); [p.xf(M) for p in parts]
+    s = LAYERS[n]; P = s["pose"]; w, h = s["size"]; parts = CHARS[n]("walk" if n == "editor" else "idle", P.t, View(48) if n in HEROES else "front", hi=True, pose=P); M = geo.R("z", s["yaw"] + 180); [p.xf(M) for p in parts]
     px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / w; a, b, c, d = s["w"]; a, b, c = a * K, b * K * .92, c * K * .9
     stage.camera(look((s["at"][0], 0, s["at"][1]), s["dist"], s["elev"], s["roll"]), fov=math.radians(s["fov"]), light=s["light"]); ps = stage.render(parts, w * K * SS, h * K * SS)
     return ink.down(ink.cel(ps, parts, lw_units=d * px, w_out=a, w_in=b, w_thin=c, sticker=s["sticker"] * K, S=SS, res=K, jump=.05 if n != "editor" else .09, dot=(16.0, .30)), SS)

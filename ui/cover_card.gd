@@ -46,7 +46,6 @@ func _ready() -> void:
 	_stock.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_stock.show_behind_parent = true
 	add_child(_stock)
-	pivot_offset = custom_minimum_size * 0.5
 
 
 func _lit() -> bool:
@@ -112,15 +111,11 @@ func _draw() -> void:
 
 
 func _badge_rect() -> Rect2:
-	if badge == null or _dots == null:
-		return Rect2()
 	var hole := Rect2(_dots.position, _dots.size)
 	return Rect2(hole.end - Vector2(66, 62), Vector2(60, 60))
 
 
 func _footer_rect() -> Rect2:
-	if footnote == "":
-		return Rect2()
 	var tall := FOOT_WITH_ICON if footnote_icon else FOOT
 	return Rect2(0, size.y - tall, size.x, tall)
 

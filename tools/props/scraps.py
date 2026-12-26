@@ -150,5 +150,4 @@ if __name__ == "__main__":
     for n, cell in enumerate(cells()):
         # No white border outside the ink: that is how heroes are told apart.
         sheet.paste(sticker(cell, RIM, 0, SCRAP_CELL // GRID), (n % SCRAP_GRID[0] * SCRAP_CELL, n // SCRAP_GRID[0] * SCRAP_CELL))
-    SCRAPS.parent.mkdir(exist_ok=True)
     sheet.save(SCRAPS)

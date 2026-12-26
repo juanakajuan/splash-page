@@ -44,7 +44,6 @@ isolated profile and evidence folder.
 ```sh
 .agents/skills/verify/verify all
 .agents/skills/verify/verify help shop issue
-.agents/skills/verify/verify doctor
 ```
 
 ## Helpers

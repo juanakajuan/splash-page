@@ -25,10 +25,6 @@ func ground_at(screen: Vector2) -> Vector2:
 	return Vector2(hit.x, hit.z)
 
 
-func snap(at: Vector2) -> void:
-	_at = at
-
-
 ## `heading` is movement, not aim: a camera that chased the cursor would drag the aim along with it.
 ## `foe_at` is the nearest boss, or the hero's own position when there is none.
 func tick(delta: float, hero: Vector2, heading: Vector2, foe_at: Vector2, wide: bool) -> void:

@@ -18,10 +18,6 @@ def view_of(row):
     clip, view = row.rsplit("_", 1)
     return (clip, View(int(view)), int(view)) if view.isdigit() else (clip, view, YAW[view])
 
-def world(yaw):
-    a = math.radians(yaw); M = np.eye(4)
-    M[:3, 0] = (-math.cos(a), -math.sin(a), 0); M[:3, 1] = (math.sin(a), -math.cos(a), 0); return M
-
 def sprite_camera(cell):
     p = math.radians(PITCH); up = np.array([0, math.sin(p), math.cos(p)]); bk = np.array([0, -math.cos(p), math.sin(p)])
     M = np.eye(4); M[:3, 1] = up; M[:3, 2] = bk; M[:3, 3] = up * (cell / 2 - GROUND) / PPM + bk * 30; return M
@@ -32,7 +28,7 @@ def push(name):
     if name not in _push:
         cell, rows = ATLAS[name]; st = STYLE.get(name, {}); lo = 0.0; s = math.sin(math.radians(PITCH)); c = math.cos(math.radians(PITCH))
         for row in rows:
-            clip, view, yaw = view_of(row); W = world(yaw)
+            clip, view, yaw = view_of(row); W = geo.R("z", yaw + 180)
             for f in range(COLS):
                 for p in CHARS[name](clip, f / COLS, view):
                     V = p.xf(W).V; lo = min(lo, (V[:, 1] * s + V[:, 2] * c).min())
@@ -46,12 +42,11 @@ def _finish_cell(ps, parts, st, w_out, sticker, box, cell, out_path):
                  sticker=sticker, S=SS, res=RES, jump=st.get("jump", 0.07), at=box[:2], **st.get("cel", {}))
     x0, y0, x1, y1 = (v // SS for v in box); out = np.zeros((cell, cell, 4)); out[y0:y1, x0:x1] = ink.down(pm, SS)
     np.save(out_path, out.astype(np.float16))
-    return out
 
 def render_cell(stage, name, row, f, cell, draft=False):
     clip, view, yaw = view_of(row); st = STYLE.get(name, {})
     parts = CHARS[name](clip, f / COLS, view)
-    W = world(yaw); W = geo.T(0, 0 if draft else push(name), 0) @ W
+    W = geo.R("z", yaw + 180); W = geo.T(0, 0 if draft else push(name), 0) @ W
     for p in parts: p.xf(W)
     stage.camera(sprite_camera(cell), ortho=cell / PPM)
     w_out = st.get("w_out", 2.6) * RES; sticker = STICKER_W if name in STICKER else 0.0
@@ -59,12 +54,6 @@ def render_cell(stage, name, row, f, cell, draft=False):
     box = stage.box(parts, cell * SS, cell * SS, margin=(w_out * 1.5 + sticker + 6 * RES) * SS, step=SS)
     ps = stage.render(parts, cell * SS, cell * SS, box)
     return ps, parts, st, w_out, sticker, box
-
-def cell_image(stage, name, row, f, cell):
-    ps, parts, st, w_out, sticker, box = render_cell(stage, name, row, f, cell, draft="draft=1" in sys.argv)
-    pm = ink.cel(ps, parts, lw_units=st.get("w_paint", 1.3) * RES / PPM, w_out=w_out, w_in=st.get("w_in", 1.45) * RES, w_thin=st.get("w_thin", .95) * RES,
-                 sticker=sticker, S=SS, res=RES, jump=st.get("jump", 0.07), at=box[:2], **st.get("cel", {}))
-    x0, y0, x1, y1 = (v // SS for v in box); out = np.zeros((cell, cell, 4)); out[y0:y1, x0:x1] = ink.down(pm, SS); return out
 
 def _load_straight(args):
     name, r, f = args
@@ -80,15 +69,6 @@ def pack(name):
             at[y:y + cell, x:x + cell] = px
     return at
 
-def _render_threads(args):
-    for a in args:
-        if a.startswith("threads="):
-            return max(1, int(a.split("=", 1)[1]))
-    env = os.environ.get("SPLASH_THREADS")
-    if env:
-        return max(1, int(env))
-    return max(2, os.cpu_count() or 4)
-
 def _tmp_prefix():
     base = "/dev/shm" if os.path.isdir("/dev/shm") and os.access("/dev/shm", os.W_OK) else tempfile.gettempdir()
     return os.path.join(base, "splash-sprites-exr", str(os.getpid()))
@@ -103,7 +83,7 @@ if __name__ == "__main__":
     stage = None
     if not only_pack:
         import render
-        stage = render.Stage(_tmp_prefix(), threads=_render_threads(args))
+        stage = render.Stage(_tmp_prefix(), threads=int(os.environ.get("SPLASH_THREADS") or os.cpu_count() or 4))
     # Overlap NumPy/SciPy inking with the next Cycles render inside each worker.
     with ThreadPoolExecutor(max_workers=2) as ink_pool:
         for a in names:

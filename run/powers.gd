@@ -31,7 +31,6 @@ class Kid:
 	var wait := 0.0
 	var phase := 0.0
 	var flip := 1.0
-	var row := 0
 
 
 const BOLT_REACH := 13.0
@@ -362,7 +361,7 @@ func _tick_kids(delta: float) -> void:
 		k.wait -= delta
 		if absf(to.x) > 0.3:
 			k.flip = signf(to.x)
-		k.row = 1 if to.y < -0.4 else 0
+		var row := 1 if to.y < -0.4 else 0
 		if k.wait <= 0.0:
 			var foe := _run.swarm.nearest(k.pos, 14.0)
 			if foe:
@@ -376,7 +375,7 @@ func _tick_kids(delta: float) -> void:
 					shot.burst = 1.9 * _area() if _evolved(&"sidekick") else 0.0
 					shot.knock = 5.0
 				Sfx.play(&"star", -11.0, 1.0, 60, 0.1)
-		_kid_batch.push(Vector3(k.pos.x, 0, k.pos.y), 1.0, int(k.phase) % 8, k.row, k.flip, 0.0, Color.WHITE)
+		_kid_batch.push(Vector3(k.pos.x, 0, k.pos.y), 1.0, int(k.phase) % 8, row, k.flip, 0.0, Color.WHITE)
 		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(k.pos.x, 0.035, k.pos.y), 0.0, Vector2(0.6, 0.4), Color.BLACK, 0.0)
 	_kid_batch.finish()
 
@@ -399,9 +398,9 @@ func ultimate() -> void:
 		&"ampere":
 			for i: int in 40:
 				_run.after(i * 0.1, func() -> void:
-					var picks := _run.swarm.random_foes(hero.pos, 20.0, 1)
+					var picks := _run.swarm.in_circle(hero.pos, 20.0)
 					if not picks.is_empty():
-						var at := picks[0].pos
+						var at := picks[randi() % picks.size()].pos
 						_run.fx.strip(Fx.Mode.ZAP, at + Vector2(randf_range(-3, 3), -16.0), at, 2.6, Defs.YELLOW, 0.3, 1.5)
 						_run.fx.pow_burst(at, 2.4, Defs.CYAN)
 						Sfx.play(&"zap", -3.0, 0.8, 70)

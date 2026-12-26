@@ -2,6 +2,7 @@
 import math
 import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline
+from scipy.spatial import ConvexHull
 
 TAU = 2 * math.pi
 
@@ -9,19 +10,15 @@ TAU = 2 * math.pi
 class Part:
     """One surface. C is the rest coordinate painters read; it never moves with the pose."""
 
-    def __init__(self, V, F, C=None, mat="c:white", group=None, flat=False, open_=False, scale=1.0):
+    def __init__(self, V, F, C=None, mat="c:white", group=None, flat=False, open_=False):
         self.V = np.asarray(V, float)
         self.F = F                       # list of (m,3) / (m,4) int arrays
         self.C = self.V.copy() if C is None else np.asarray(C, float)
-        self.mat, self.group, self.flat, self.open, self.scale = mat, group or mat, flat, open_, scale
+        self.mat, self.group, self.flat, self.open, self.scale = mat, group or mat, flat, open_, 1.0
 
     def xf(self, M):
         self.V = self.V @ M[:3, :3].T + M[:3, 3]
         self.scale *= abs(np.linalg.det(M[:3, :3])) ** (1 / 3)
-        return self
-
-    def warp(self, fn):
-        self.V = fn(self.V)
         return self
 
     def bump(self, c, r, d):
@@ -76,7 +73,7 @@ def at(M, p):
 
 
 # ---- surfaces
-def _skin_rings(rings, closed=True):
+def _skin_rings(rings):
     """rings: (k, nu, 3) plus poles at both ends."""
     k, nu = rings.shape[:2]
     V = rings.reshape(-1, 3)
@@ -84,15 +81,14 @@ def _skin_rings(rings, closed=True):
     j = np.arange(nu)[None]
     a = i + j; b = i + (j + 1) % nu
     F = [np.stack([a, b, b + nu, a + nu], -1).reshape(-1, 4)]
-    if closed:
-        n = len(V)
-        V = np.vstack([V, rings[0].mean(0), rings[-1].mean(0)])
-        j = np.arange(nu); jn = (j + 1) % nu; o = (k - 1) * nu
-        F.append(np.stack([jn, j, np.full(nu, n)], -1))
-        F.append(np.stack([o + j, o + jn, np.full(nu, n + 1)], -1))
+    n = len(V)
+    V = np.vstack([V, rings[0].mean(0), rings[-1].mean(0)])
+    j = np.arange(nu); jn = (j + 1) % nu; o = (k - 1) * nu
+    F.append(np.stack([jn, j, np.full(nu, n)], -1))
+    F.append(np.stack([o + j, o + jn, np.full(nu, n + 1)], -1))
     return V, F
 
-def loft(rings, mat, nu=40, sub=6, group=None, flat=False, round_ends=True):
+def loft(rings, mat, nu=40, sub=6, group=None):
     """rings: (z, rx, ry_front, ry_back, cx, cy, n) with trailing values optional; smooth between them."""
     full = []
     for r in rings:
@@ -104,13 +100,12 @@ def loft(rings, mat, nu=40, sub=6, group=None, flat=False, round_ends=True):
     t = np.arange(len(A))
     tt = np.linspace(0, len(A) - 1, (len(A) - 1) * sub + 1)
     A = PchipInterpolator(t, A)(tt)
-    if round_ends:
-        def cap(row, d):
-            r = min(row[1], (row[2] + row[3]) / 2); out = []
-            for a in (0.3, 0.6, 0.85, 0.97):
-                q = row.copy(); q[1:4] *= math.sqrt(1 - a * a * 0.98); q[0] += d * r * a * 0.35; out.append(q)
-            return out
-        A = np.vstack([cap(A[0], -1)[::-1], A, cap(A[-1], 1)])
+    def cap(row, d):
+        r = min(row[1], (row[2] + row[3]) / 2); out = []
+        for a in (0.3, 0.6, 0.85, 0.97):
+            q = row.copy(); q[1:4] *= math.sqrt(1 - a * a * 0.98); q[0] += d * r * a * 0.35; out.append(q)
+        return out
+    A = np.vstack([cap(A[0], -1)[::-1], A, cap(A[-1], 1)])
     u = np.linspace(0, TAU, nu, endpoint=False)
     c, s = np.cos(u)[None], np.sin(u)[None]
     e = 2 / A[:, 6:7]
@@ -119,7 +114,7 @@ def loft(rings, mat, nu=40, sub=6, group=None, flat=False, round_ends=True):
     y = ry * np.sign(s) * np.abs(s) ** e + A[:, 5:6]
     z = np.repeat(A[:, 0:1], nu, 1)
     V, F = _skin_rings(np.stack([x, y, z], -1))
-    return Part(V, F, mat=mat, group=group, flat=flat)
+    return Part(V, F, mat=mat, group=group)
 
 def smooth_path(pts, n=28, k=3):
     P = np.asarray(pts, float)
@@ -170,7 +165,7 @@ def tube(Q, prof, mat, nu=20, group=None, s0=0.0, s1=1.0, ref=(0, 1, 0), asp=1.0
     C = np.vstack([C.reshape(-1, 3), [0, rows[0][4], 0], [0, rows[-1][4], 0]])
     return Part(V, F, C, mat=mat, group=group, flat=flat)
 
-def ball(c, r, mat, group=None, nu=28, nv=16, flat=False, n=2.0):
+def ball(c, r, mat, group=None, nu=28, nv=16, n=2.0):
     """Ellipsoid (or rounded box for n>2). C is the unit-space position."""
     r = np.broadcast_to(np.asarray(r, float), 3)
     v = np.linspace(-math.pi / 2, math.pi / 2, nv + 2)[1:-1]
@@ -180,7 +175,7 @@ def ball(c, r, mat, group=None, nu=28, nv=16, flat=False, n=2.0):
                       np.repeat(pw(np.sin(v))[:, None], nu, 1)], -1)
     V, F = _skin_rings(rings)
     V[-2] = (0, 0, -1); V[-1] = (0, 0, 1)
-    p = Part(V * r + np.asarray(c, float), F, V, mat=mat, group=group, flat=flat)
+    p = Part(V * r + np.asarray(c, float), F, V, mat=mat, group=group)
     p.scale = float(r.mean())
     return p
 
@@ -195,7 +190,6 @@ def box(c, size, mat, bevel=0.15, group=None, flat=True, taper=1.0):
                 for k in range(3):
                     q = h - b; q = q.copy(); q[k] = h[k]; pts.append(g * q)
     V = np.array(pts)
-    from scipy.spatial import ConvexHull
     hull = ConvexHull(V)
     V0 = V.copy()
     k = 1 + (taper - 1) * (V[:, 2] / h[2] + 1) / 2
@@ -211,7 +205,6 @@ def _hull_faces(hull):
 
 def rock(c, r, mat, seed=0, n=26, group=None, squash=(1, 1, 1)):
     """Faceted boulder: hull of jittered points. C is unit-space."""
-    from scipy.spatial import ConvexHull
     g = np.random.default_rng(seed)
     i = np.arange(n) + 0.5
     ph = np.arccos(1 - 2 * i / n); th = math.pi * (1 + 5 ** 0.5) * i

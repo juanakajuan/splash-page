@@ -141,12 +141,6 @@ func in_strip(a: Vector2, b: Vector2, width: float) -> Array[Foe]:
 	return out
 
 
-func random_foes(at: Vector2, reach: float, amount: int) -> Array[Foe]:
-	var near := in_circle(at, reach)
-	near.shuffle()
-	return near.slice(0, amount)
-
-
 ## Bosses shrug off most of an ultimate.
 func hurt(f: Foe, amount: float, knock: Vector2 = Vector2.ZERO, quiet: bool = false, ultimate: bool = false) -> void:
 	if not f.alive:
@@ -241,7 +235,7 @@ func tick(delta: float) -> void:
 		if f.slow > 0.0:
 			f.slow -= delta
 			v *= 0.45
-		if (i & 1 == 1) == _odd and f.brain == null:
+		if (i & 1 == 1) == _odd and f.brain == null and not lit:
 			_separate(f, i)
 		f.pos += (v + f.knock) * delta
 		f.knock *= maxf(1.0 - delta * 7.0, 0.0)

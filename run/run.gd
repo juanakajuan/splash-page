@@ -33,7 +33,6 @@ class Later:
 var phase := Phase.TURNING
 var page := 0
 var phase_left := 0.0
-var phase_length := 1.0
 var time := 0.0
 var coins := 0
 var damage_dealt := 0.0
@@ -83,9 +82,7 @@ func _ready() -> void:
 	hero.level_gained.connect(_on_level)
 	hero.died.connect(_on_death)
 	swarm.boss_down.connect(_on_boss_down)
-	rig.snap(hero.pos)
 	Sfx.music(Sfx.RUN)
-	Sfx.set_tension(false)
 	if OS.get_cmdline_user_args().has("--bot"):
 		bot = Bot.new(self)
 	MouseCursor.aiming = true
@@ -125,7 +122,6 @@ func _process(real_delta: float) -> void:
 	fx.finish(delta)
 	rig.tick(delta, hero.pos, hero.steer, _nearest_boss(), phase == Phase.SPLASH)
 	_point()
-	hud.tick(delta)
 	if not _modal_open and not _modals.is_empty() and hero.alive and phase != Phase.OVER:
 		_modal_open = true
 		var open: Callable = _modals.pop_front()
@@ -155,10 +151,6 @@ func after(wait: float, what: Callable) -> void:
 func add_coins(amount: int) -> void:
 	_coin_part += amount * note.coin * (1.0 + hero.stat(Defs.Stat.COIN))
 	coins = int(_coin_part)
-
-
-func drain_colour() -> void:
-	crisis.set_mono(true)
 
 
 func open_box(fan_mail: bool) -> void:
@@ -265,7 +257,6 @@ func _begin_page(number: int) -> void:
 func _enter(next: Phase, length: float) -> void:
 	phase = next
 	phase_left = length
-	phase_length = length
 
 
 func _tick_phase(delta: float) -> void:
@@ -349,15 +340,7 @@ func _spawn(delta: float) -> void:
 
 
 func _pick_foe(def: Defs.PageDef) -> StringName:
-	var total := 0.0
-	for id: StringName in def.foes:
-		total += def.foes[id]
-	var roll := randf() * total
-	for id: StringName in def.foes:
-		roll -= def.foes[id]
-		if roll <= 0.0:
-			return id
-	return &"goon"
+	return def.foes.keys()[Draft.weighted(PackedFloat32Array(def.foes.values()))]
 
 
 func _turn_page() -> void:
@@ -444,8 +427,7 @@ func _on_death() -> void:
 
 
 func _give_up() -> void:
-	_modal_open = false
-	get_tree().paused = false
+	_close_modal()
 	hero.hp = 0.0
 	hero.alive = false
 	hero.died.emit()
@@ -483,7 +465,7 @@ func _finish() -> void:
 
 func _point() -> void:
 	pointers.clear()
-	if panel.is_announced() and panel.distance_to_target(hero.pos) > 0.0:
+	if panel.announced and panel.distance_to_target(hero.pos) > 0.0:
 		pointers.append(Pointer.new(panel.target_centre(), &"bigpanel", Defs.YELLOW))
 	elif hero.in_gutter:
 		pointers.append(Pointer.new(panel.centre(), &"bigpanel", Defs.RED))

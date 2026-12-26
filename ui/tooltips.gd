@@ -21,13 +21,13 @@ class Tip:
 	var icon: Texture2D
 
 	func _init(
-		p_title: String = "",
-		p_subtitle: String = "",
-		p_body: String = "",
-		p_detail: String = "",
-		p_colour: Color = Defs.YELLOW,
-		p_icon: Texture2D = null,
-		p_key: String = ""
+		p_title: String,
+		p_subtitle: String,
+		p_body: String,
+		p_detail: String,
+		p_colour: Color,
+		p_icon: Texture2D,
+		p_key: String
 	) -> void:
 		title = p_title
 		subtitle = p_subtitle
@@ -35,7 +35,7 @@ class Tip:
 		detail = p_detail
 		colour = p_colour
 		icon = p_icon
-		key = p_key if p_key != "" else p_title
+		key = p_key
 
 
 var _canvas: HudCanvas
@@ -89,13 +89,9 @@ func _process(delta: float) -> void:
 	if tip == null:
 		_hide()
 		return
-	var key := tip.key if tip.key != "" else tip.title
-	if key != _hover_key:
-		_hover_key = key
-		_dwell = 0.0
-		_fade = 0.0
-		_current = null
-		_panel.visible = false
+	if tip.key != _hover_key:
+		_hide()
+		_hover_key = tip.key
 	_dwell += delta
 	var delay := DWELL_COMBAT if MouseCursor.aiming else DWELL_MENU
 	if _dwell < delay:
@@ -105,16 +101,12 @@ func _process(delta: float) -> void:
 		_current = tip
 	if not _panel.visible:
 		_panel.visible = true
-		_fade = 0.0
 	_fade = minf(_fade + delta / FADE_TIME, 1.0)
 	_panel.modulate.a = _fade
 	_position_panel(mouse_pos)
 
 
 func attach(control: Control, tip: Tip) -> void:
-	if tip == null:
-		control.remove_meta(&"_tip")
-		return
 	if control.mouse_filter == Control.MOUSE_FILTER_IGNORE:
 		control.mouse_filter = Control.MOUSE_FILTER_PASS
 	control.set_meta(&"_tip", tip)
@@ -147,11 +139,11 @@ static func for_power(id: StringName, level: int, has_pair: bool = false, show_l
 	return Tip.new(def.title, subtitle, def.blurb, detail, Defs.RED, Defs.icon(id), "power:" + String(id))
 
 
-static func for_gear(id: StringName, level: int, has_pair: bool = false, show_level: bool = true) -> Tip:
+static func for_gear(id: StringName, hero: Hero) -> Tip:
 	var def := Defs.gear[id]
 	var power := Defs.power_for_gear(id)
-	var subtitle := "GEAR  •  LEVEL %d OF %d" % [level, Defs.MAX_LEVEL] if show_level else "GEAR"
-	var detail := "Evolves %s%s" % [power.title, " (owned)" if has_pair else ""] if power != null else ""
+	var subtitle := "GEAR  •  LEVEL %d OF %d" % [hero.gear[id], Defs.MAX_LEVEL]
+	var detail := "Evolves %s%s" % [power.title, " (owned)" if hero.powers.has(power.id) else ""]
 	return Tip.new(def.title, subtitle, def.blurb, detail, Defs.BLUE, Defs.icon(id), "gear:" + String(id))
 
 
@@ -188,8 +180,6 @@ static func for_pair_badge(offer: Draft.Offer) -> Tip:
 			gear.title, Defs.MAX_LEVEL, power.title, power.evo_title]
 		return Tip.new(gear.title, "EVOLUTION PAIR OWNED", body, gear.blurb, Defs.YELLOW, Defs.icon(power.pair), "pair_badge:" + String(offer.id))
 	var power := Defs.power_for_gear(offer.id)
-	if power == null:
-		return null
 	var gear := Defs.gear[offer.id]
 	var body := "You carry %s. Take it to level %d with %s and open a comic stash to evolve it into %s." % [
 		power.title, Defs.MAX_LEVEL, gear.title, power.evo_title]
@@ -203,8 +193,6 @@ static func for_pair_footer(offer: Draft.Offer, owned_pair: bool) -> Tip:
 		var detail := "%s%s: %s" % [gear.title, " (owned)" if owned_pair else "", gear.blurb]
 		return Tip.new(power.evo_title, "EVOLUTION  •  NEEDS %s" % gear.title.to_upper(), power.evo_blurb, detail, Defs.MAGENTA, Defs.icon(power.evo_id), "pair_footer:" + String(offer.id))
 	var power := Defs.power_for_gear(offer.id)
-	if power == null:
-		return null
 	var detail := "%s%s: %s" % [power.title, " (owned)" if owned_pair else "", power.blurb]
 	return Tip.new(power.evo_title, "EVOLVES %s" % power.title.to_upper(), power.evo_blurb, detail, Defs.MAGENTA, Defs.icon(power.evo_id), "pair_footer:" + String(offer.id))
 
@@ -215,12 +203,10 @@ func _build_ui() -> void:
 	_panel.add_theme_stylebox_override("panel", Look.box(Defs.PAPER, 4, 6, 0.0, 12))
 	add_child(_panel)
 
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 6)
+	var root := Look.column(6)
 	_panel.add_child(root)
 
-	var band := VBoxContainer.new()
-	band.add_theme_constant_override("separation", 0)
+	var band := Look.column(0)
 	_strip = ColorRect.new()
 	_strip.custom_minimum_size = Vector2(0, 6)
 	band.add_child(_strip)
@@ -232,7 +218,6 @@ func _build_ui() -> void:
 
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 10)
-	header.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_icon = TextureRect.new()
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -240,34 +225,22 @@ func _build_ui() -> void:
 	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(_icon)
 
-	var titles := VBoxContainer.new()
-	titles.add_theme_constant_override("separation", 0)
+	var titles := Look.column(0)
 	titles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_title = Look.label("", 26, Defs.INK, true)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_title = Look.label("", 26, Defs.INK, true, 0, HORIZONTAL_ALIGNMENT_LEFT)
 	titles.add_child(_title)
-	_subtitle = Look.label("", 16, Defs.BLUE, false)
-	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_subtitle = Look.label("", 16, Defs.BLUE, false, 0, HORIZONTAL_ALIGNMENT_LEFT)
 	titles.add_child(_subtitle)
 	header.add_child(titles)
 	root.add_child(header)
 
-	_body = Look.label("", 19, Defs.INK, false)
-	_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_body = Look.label("", 19, Defs.INK, false, 0, HORIZONTAL_ALIGNMENT_LEFT)
 	root.add_child(_body)
 
-	_detail = Look.label("", 17, Defs.BLUE, false)
-	_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_detail = Look.label("", 17, Defs.BLUE, false, 0, HORIZONTAL_ALIGNMENT_LEFT)
 	root.add_child(_detail)
 
-	_ignore_mouse(_panel)
-
-
-func _ignore_mouse(node: Node) -> void:
-	if node is Control:
-		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for child: Node in node.get_children():
-		_ignore_mouse(child)
+	_panel.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 
 
 func _resolve(mouse_pos: Vector2) -> Tip:
@@ -281,10 +254,8 @@ func _resolve(mouse_pos: Vector2) -> Tip:
 			if card_tip != null:
 				return card_tip
 		if node.has_meta(&"_tip"):
-			var meta: Variant = node.get_meta(&"_tip")
-			if meta is Tip:
-				var tip: Tip = meta
-				return tip
+			var tip: Tip = node.get_meta(&"_tip")
+			return tip
 		node = node.get_parent()
 	if hovered == null or hovered.has_meta(&"_pass_hud_tips"):
 		if is_instance_valid(_canvas) and _canvas.tips_enabled and _canvas.is_visible_in_tree():
@@ -320,7 +291,6 @@ func _apply(tip: Tip) -> void:
 	_detail.visible = tip.detail != ""
 	if _detail.visible:
 		_fit_label(_detail, tip.detail, Look.BODY, 17, MAX_WIDTH)
-	_panel.reset_size()
 
 
 func _fit_label(l: Label, text: String, font: Font, px: int, max_w: float) -> void:

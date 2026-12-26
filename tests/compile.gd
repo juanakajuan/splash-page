@@ -7,10 +7,19 @@ func _ready() -> void:
 	for dir: String in ["core", "run", "ui"] as Array[String]:
 		for file: String in DirAccess.get_files_at("res://" + dir):
 			if file.ends_with(".gd") or file.ends_with(".tscn"):
-				var r := load("res://%s/%s" % [dir, file])
+				var path := "res://%s/%s" % [dir, file]
+				var r := load(path)
 				if r == null or (r is GDScript and not (r as GDScript).can_instantiate()):
 					bad += 1
 					print("BAD ", dir, "/", file)
+				elif file.ends_with(".tscn"):
+					for dep: String in ResourceLoader.get_dependencies(path):
+						var parts := dep.split("::")
+						var dep_path := parts[parts.size() - 1]
+						var dep_uid := parts[0] if parts.size() >= 3 else ""
+						if not ResourceLoader.exists(dep_path) and (dep_uid.is_empty() or not ResourceLoader.exists(dep_uid)):
+							bad += 1
+							print("MISSING DEP ", dir, "/", file, " -> ", dep)
 	for id: StringName in Defs.heroes:
 		if not load("res://assets/clips/%s.ogv" % id) is VideoStream:
 			bad += 1

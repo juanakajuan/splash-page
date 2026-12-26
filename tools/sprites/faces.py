@@ -2,18 +2,16 @@
 import numpy as np
 from ink import *
 
-def eye(P, m, cx, cz, w, h, slant=0, look=(0.25, 0.0), white="white", iris=None, pupil=0.42, lid=1.8, mask=None, pu="ink"):
+def eye(P, m, cx, cz, w, h, slant=0, look=(0.25, 0.0), white="white", pupil=0.42, lid=1.8):
     """Almond eye with a heavy upper lid. slant>0 raises the outer corner; side from the sign of cx."""
-    k = np.sign(cx) or 1; a = np.radians(slant) * k
+    k = np.sign(cx); a = np.radians(slant) * k
     u = (P.x - cx) * np.cos(a) + (P.z - cz) * np.sin(a); v = -(P.x - cx) * np.sin(a) + (P.z - cz) * np.cos(a)
     d = np.maximum(ell(u, v, 0, -h * 0.35, w, h * 1.35), ell(u, v, 0, h * 0.35, w, h * 1.35))
     d = np.where(m, d, 1.0)
     P.fill(d < 0, white, True)
-    if pupil:
-        px, pz = cx + look[0] * w, cz + look[1] * h
-        if iris: P.fill((d < 0) & (ell(P.x, P.z, px, pz, h * pupil * 1.55) < 0), iris, True)
-        P.fill((d < 0) & (ell(P.x, P.z, px, pz, h * pupil) < 0), pu, True)
-        P.fill((d < 0) & (ell(P.x, P.z, px - h * .22, pz + h * .28, h * .17) < 0), "white", True)
+    px, pz = cx + look[0] * w, cz + look[1] * h
+    P.fill((d < 0) & (ell(P.x, P.z, px, pz, h * pupil) < 0), "ink", True)
+    P.fill((d < 0) & (ell(P.x, P.z, px - h * .22, pz + h * .28, h * .17) < 0), "white", True)
     P.ink(np.abs(d) < P.lw * 0.45)
     P.ink((np.abs(d) < P.lw * lid * .75) & (v > 0))
     return d

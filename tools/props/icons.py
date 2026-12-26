@@ -32,11 +32,6 @@ def spark(c: Canvas, x: float, y: float, r: float, col: str = WHITE, w: float = 
     c.shape(star(x, y, 4, r, r * 0.34), col, w=w, d=(0, 0))
 
 
-def gloss(c: Canvas, x: float, y: float, rx: float, ry: float, rot: float = -30, col: str = WHITE) -> None:
-    with c.at(x, y, rot):
-        c.fill(ell(0, 0, rx, ry), col)
-
-
 def fist(c: Canvas, glove: str = GOLD, cuff: str = RED, trim: str = WHITE) -> None:
     """Fist punching right, centred on 0,0, about 80 wide."""
     c.shape(svg("M-46 -20 L-22 -16 L-22 20 L-46 25 Z"), cuff)
@@ -367,8 +362,7 @@ def portal(c: Canvas, x: float, y: float, r: float, col: str) -> None:
 
 
 def multiverse(c: Canvas) -> None:
-    cols = (("#ffe9b0", 0), ("#f3cf86", 1), ("#ffe9b0", 0), ("#f3cf86", 1))
-    for i, (col, _) in enumerate(cols):
+    for i, col in enumerate(("#ffe9b0", "#f3cf86", "#ffe9b0", "#f3cf86")):
         x0, x1 = 10 + i * 27, 37 + i * 27
         a, b = (24, 38) if i % 2 == 0 else (38, 24)
         c.shape(poly([(x0, a), (x1, b), (x1, b + 74), (x0, a + 74)]), col, w=3.4, d=(0, 0))
@@ -470,9 +464,8 @@ def sneakers(c: Canvas) -> None:
     for x, y in ((61, 42), (70, 51), (80, 59)):
         c.line(poly([(x - 6, y + 7), (x + 6, y - 5)], False), INK, 7)
         c.line(poly([(x - 6, y + 7), (x + 6, y - 5)], False), WHITE, 3.4)
-    with c.at(44, 68):
-        with c.at(s=0.4):
-            bolt(c, YELLOW, None, 2.8)
+    with c.at(44, 68, s=0.4):
+        bolt(c, YELLOW, None, 2.8)
 
 
 def glove(c: Canvas) -> None:
@@ -656,17 +649,14 @@ def rushed(c: Canvas) -> None:
     c.shape(ell(73, 70, 5.5), INK, w=0)
 
 
-def person(c: Canvas, hat: str, coat: str, skin: str = SKIN, mouth: str = "o") -> None:
+def person(c: Canvas, hat: str, coat: str, skin: str = SKIN) -> None:
     """Civilian bust, about 64 x 84."""
     c.shape(smooth([(-32, 44), (-26, 20), (-8, 14), (8, 14), (26, 20), (32, 44)], k=0.8), coat)
     c.shape(poly([(-9, 15), (9, 15), (0, 32)]), WHITE, w=3, d=(0, 0))
     c.shape(smooth([(-19, -14), (-18, 6), (0, 19), (18, 6), (19, -14), (0, -22)]), skin)
     for sx in (-1, 1):
         c.fill(ell(sx * 7.5, -4, 2.9, 3.8), INK)
-    if mouth == "o":
-        c.fill(ell(0, 8, 4, 5), "#7d1f38")
-    else:
-        c.line(smooth([(-6, 6), (0, 10), (6, 6)], False), INK, 3)
+    c.fill(ell(0, 8, 4, 5), "#7d1f38")
     c.shape(svg("M-19 -14 C-20 -38 -10 -42 0 -36 C10 -42 20 -38 19 -14 Z"), hat, hi=mix(hat, WHITE, 0.45))
     c.shape(ell(0, -14, 31, 6.5), hat)
     c.line(poly([(-17, -22), (17, -22)], False), INK, 4)
@@ -755,7 +745,8 @@ def plate(col: str, dark: str, light: str) -> Callable[[Canvas], None]:
 def heart(c: Canvas) -> None:
     with c.at(64, 65, 0, 1.14):
         c.shape(HEART, RED, "#a81f3b", hi="#ff8f8f", d=(5, 5))
-        gloss(c, -24, -20, 9, 5.5, -40)
+        with c.at(-24, -20, -40):
+            c.fill(ell(0, 0, 9, 5.5), WHITE)
 
 
 def ink(c: Canvas) -> None:

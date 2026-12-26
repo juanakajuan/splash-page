@@ -24,10 +24,7 @@ static func create(id: String, capacity: int) -> PropBatch:
 static func _mesh(id: String) -> Mesh:
 	var scene := load("res://assets/props/%s.glb" % id) as PackedScene
 	var root := scene.instantiate()
-	var found: Mesh = null
-	for n: Node in root.find_children("*", "MeshInstance3D", true, false):
-		found = (n as MeshInstance3D).mesh
-		break
+	var found := (root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
 	root.free()
 	return found
 

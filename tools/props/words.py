@@ -13,7 +13,7 @@ from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.ttLib import TTFont
 
 from contract import FONT, WORD_SCALE, WORDS, WORDS_DIR
-from ink2d import Canvas, Path, ell, mix, poly, smooth, star, sticker
+from ink2d import Canvas, Path, ell, poly, smooth, star, sticker
 from palette import *
 
 W, H = 512, 320
@@ -47,11 +47,7 @@ def glyph(ch: str) -> tuple[list[Contour], float]:
                 e = a[-1] if i == len(ctrl) - 1 else ((c[0] + ctrl[i + 1][0]) / 2, (c[1] + ctrl[i + 1][1]) / 2)
                 p = pts[-1]
                 seg(lambda t, p=p, c=c, e=e: tuple((1 - t) ** 2 * p[k] + 2 * t * (1 - t) * c[k] + t * t * e[k] for k in (0, 1)), math.dist(p, c) + math.dist(c, e))
-        elif op == "curveTo":
-            p, (c, d, e) = pts[-1], a
-            seg(lambda t, p=p, c=c, d=d, e=e: tuple((1 - t) ** 3 * p[k] + 3 * t * (1 - t) ** 2 * c[k] + 3 * t * t * (1 - t) * d[k] + t**3 * e[k] for k in (0, 1)),
-                math.dist(p, c) + math.dist(c, d) + math.dist(d, e))
-        elif op in ("closePath", "endPath"):
+        elif op == "closePath":
             p, q = pts[-1], pts[0]
             if math.dist(p, q) > 1:
                 seg(lambda t, p=p, q=q: (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t), math.dist(p, q))
@@ -65,8 +61,6 @@ class Style:
     fill: str
     low: str  # lower band of the letters
     shadow: str
-    burst: str
-    burst2: str
     warp: Warp
     box: tuple[float, float, float, float] = (52, 62, 460, 254)  # where the letters land
     letters: list[tuple[float, float, float]] = field(default_factory=lambda: [(0.0, 0.0, 1.0)])  # rotation, lift, scale, cycled
@@ -122,10 +116,6 @@ def envelope(top: Callable[[np.ndarray], np.ndarray], bot: Callable[[np.ndarray]
     return f
 
 
-def hump(k: float) -> Callable[[np.ndarray], np.ndarray]:
-    return lambda u: k * np.sin(math.pi * np.clip(u, 0, 1))
-
-
 # -- bursts -----------------------------------------------------------------------
 def spikes(n: int, seed: int, rx: float = 246, ry: float = 152, inner: float = 0.72, wild: float = 0.12, cx: float = 256, cy: float = 160) -> Path:
     rng = random.Random(seed)
@@ -155,12 +145,12 @@ def scale_path(p: Path, k: float, cx: float = 256, cy: float = 160) -> Path:
     return [(c, tuple((v - (cx if i % 2 == 0 else cy)) * k + (cx if i % 2 == 0 else cy) for i, v in enumerate(a))) for c, a in p]
 
 
-def two_bursts(st: Style, outer: Path, k: float = 0.86, dot: str | None = None) -> Callable[[Canvas], None]:
+def two_bursts(col: str, edge: str, outer: Path, k: float, dot: str) -> Callable[[Canvas], None]:
     def f(c: Canvas) -> None:
-        c.shape(outer, st.burst2, st.burst2, w=7)
+        c.shape(outer, edge, edge, w=7)
         inner = scale_path(outer, k)
-        c.fill(inner, st.burst)
-        c.dots(inner, dot or mix(st.burst, st.burst2, 0.75), 11, 0.4, 4.6, 45, 90)
+        c.fill(inner, col)
+        c.dots(inner, dot, 11, 0.4, 4.6, 45, 90)
 
     return f
 
@@ -176,6 +166,16 @@ def fracture(c: Canvas) -> None:
                 c.line(poly(line, False), INK, w)
 
 
+def extrude(c: Canvas, paths: list[Path], st: Style, steps: int, ink: float, grow: float) -> None:
+    dx, dy = st.shift
+    for width, col in ((ink, INK), (grow, st.shadow)):
+        for i in range(steps, -1, -1):
+            with c.at(dx * i / steps, dy * i / steps):
+                for p in paths:
+                    c.fill(p, col)
+                    c.line(p, col, width)
+
+
 def draw(name: str) -> Canvas:
     st = STYLES[name]
     c = Canvas(W, H, 6)
@@ -186,15 +186,7 @@ def draw(name: str) -> Canvas:
     c.c.translate(-W / 2, -H / 2)
     letters = layout(st)
     paths = [path_of(cs) for cs in letters]
-    dx, dy = st.shift
-    steps = 10
-    for grow, col in ((17, INK), (3.5, st.shadow)):  # extruded block shadow inside its own ink line
-        for i in range(steps, -1, -1):
-            with c.at(dx * i / steps, dy * i / steps):
-                for p in paths:
-                    if grow < 10:
-                        c.fill(p, col)
-                    c.line(p, col, grow)
+    extrude(c, paths, st, 10, 17, 3.5)
     for p in paths:
         c.line(p, INK, 14)
     for cs, p in zip(letters, paths, strict=True):
@@ -223,11 +215,6 @@ def draw(name: str) -> Canvas:
 
 
 # -- extras -----------------------------------------------------------------------
-def lines_out(c: Canvas, items: list[tuple[float, float, float, float]], w: float = 7) -> None:
-    for x0, y0, x1, y1 in items:
-        c.line(poly([(x0, y0), (x1, y1)], False), INK, w)
-
-
 def rings(c: Canvas) -> None:
     for k, col in ((1.0, "#4a2f8a"), (0.86, ORANGE_D), (0.72, "#ffb63d")):
         c.shape(spikes(26, 4, 246 * k, 152 * k, 0.9, 0.05), col, col, w=6)
@@ -316,36 +303,36 @@ def rescue_front(c: Canvas) -> None:
 
 ORANGE_D = "#f0702a"
 STYLES: dict[str, Style] = {
-    "pow": Style("POW!", RED, "#b81d3c", YELLOW, "#fff3b0", YELLOW, envelope(lambda u: 0.12 - 0.2 * np.sin(math.pi * u), lambda u: 0.9 + 0.16 * np.sin(math.pi * u)),
-                 box=(66, 74, 446, 246), letters=[(6, 0, 1), (-3, 0.02, 1.08), (-7, 0, 1), (-10, 0.03, 1)], tilt=-6),
-    "bam": Style("BAM!", YELLOW, "#ff9a1e", RED, "#7fdcf7", BLUE, envelope(lambda u: 0.34 - 0.44 * u, lambda u: 0.84 + 0.2 * u, 0.06, 0.25), box=(58, 70, 452, 246),
-                 letters=[(4, 0, 1), (-2, 0, 1), (-5, 0, 1), (-9, 0, 1)], tilt=-4),
-    "zap": Style("ZAP!", CYAN, "#1a74d0", YELLOW, YELLOW, "#7a35c9", envelope(lambda u: 0.18 * np.abs((u * 3) % 1 - 0.5) * 2 - 0.05, lambda u: 0.86 + 0.2 * np.abs((u * 3) % 1 - 0.5) * 2, 0.2),
-                 box=(78, 66, 436, 246), letters=[(9, -0.04, 1), (-8, 0.08, 1.02), (7, -0.05, 1), (-12, 0.05, 1)], front=zap_front, tilt=-3),
-    "krak": Style("KRAK!", WHITE, "#ffd36e", ORANGE_D, "#ffb63d", "#3a2f66", envelope(lambda u: 0.02 + 0.1 * u, lambda u: 0.98 - 0.1 * u, -0.05), box=(54, 72, 458, 242),
-                  letters=[(-5, 0.03, 1), (6, -0.03, 1), (-6, 0.03, 1), (5, -0.03, 1), (-8, 0.02, 1)], front=fracture, tilt=3),
-    "wham": Style("WHAM!", MAGENTA, "#a81a63", "#ffe27a", "#c9f5ff", CYAN, envelope(lambda u: 0.26 * (2 * u - 1) ** 2 - 0.02, lambda u: 1.04 - 0.16 * (2 * u - 1) ** 2, 0.04), box=(48, 76, 464, 244),
-                  letters=[(7, 0, 1), (3, 0, 1), (0, 0, 1), (-4, 0, 1), (-9, 0, 1)], tilt=4),
-    "thoom": Style("THOOM", "#ffe27a", ORANGE_D, "#4a2f8a", ORANGE_D, "#4a2f8a", envelope(lambda u: 0.24 - 0.34 * np.exp(-((u - 0.52) / 0.24) ** 2), lambda u: 0.84 + 0.24 * np.exp(-((u - 0.52) / 0.24) ** 2)),
+    "pow": Style("POW!", RED, "#b81d3c", YELLOW, envelope(lambda u: 0.12 - 0.2 * np.sin(math.pi * u), lambda u: 0.9 + 0.16 * np.sin(math.pi * u)),
+                 box=(66, 74, 446, 246), letters=[(6, 0, 1), (-3, 0.02, 1.08), (-7, 0, 1), (-10, 0.03, 1)],
+                 back=two_bursts("#fff3b0", YELLOW, spikes(15, 2, inner=0.66), 0.84, "#ffb63d"), tilt=-6),
+    "bam": Style("BAM!", YELLOW, "#ff9a1e", RED, envelope(lambda u: 0.34 - 0.44 * u, lambda u: 0.84 + 0.2 * u, 0.06, 0.25), box=(58, 70, 452, 246),
+                 letters=[(4, 0, 1), (-2, 0, 1), (-5, 0, 1), (-9, 0, 1)],
+                 back=two_bursts("#7fdcf7", BLUE, spikes(12, 5, inner=0.7, wild=0.16), 0.86, WHITE), tilt=-4),
+    "zap": Style("ZAP!", CYAN, "#1a74d0", YELLOW, envelope(lambda u: 0.18 * np.abs((u * 3) % 1 - 0.5) * 2 - 0.05, lambda u: 0.86 + 0.2 * np.abs((u * 3) % 1 - 0.5) * 2, 0.2),
+                 box=(78, 66, 436, 246), letters=[(9, -0.04, 1), (-8, 0.08, 1.02), (7, -0.05, 1), (-12, 0.05, 1)],
+                 back=two_bursts(YELLOW, "#7a35c9", spikes(9, 12, inner=0.56, wild=0.1), 0.84, "#fff3b0"), front=zap_front, tilt=-3),
+    "krak": Style("KRAK!", WHITE, "#ffd36e", ORANGE_D, envelope(lambda u: 0.02 + 0.1 * u, lambda u: 0.98 - 0.1 * u, -0.05), box=(54, 72, 458, 242),
+                  letters=[(-5, 0.03, 1), (6, -0.03, 1), (-6, 0.03, 1), (5, -0.03, 1), (-8, 0.02, 1)],
+                  back=two_bursts("#ffb63d", "#3a2f66", spikes(11, 31, inner=0.64, wild=0.16), 0.84, "#ffe27a"), front=fracture, tilt=3),
+    "wham": Style("WHAM!", MAGENTA, "#a81a63", "#ffe27a", envelope(lambda u: 0.26 * (2 * u - 1) ** 2 - 0.02, lambda u: 1.04 - 0.16 * (2 * u - 1) ** 2, 0.04), box=(48, 76, 464, 244),
+                  letters=[(7, 0, 1), (3, 0, 1), (0, 0, 1), (-4, 0, 1), (-9, 0, 1)],
+                  back=two_bursts("#c9f5ff", CYAN, spikes(20, 9, inner=0.76, wild=0.08), 0.85, "#7fdcf7"), tilt=4),
+    "thoom": Style("THOOM", "#ffe27a", ORANGE_D, "#4a2f8a", envelope(lambda u: 0.24 - 0.34 * np.exp(-((u - 0.52) / 0.24) ** 2), lambda u: 0.84 + 0.24 * np.exp(-((u - 0.52) / 0.24) ** 2)),
                    box=(50, 74, 462, 246), back=rings, tilt=0, shift=(0, 15)),
-    "biff": Style("BIFF!", "#8fe04a", "#3f9a3a", BLUE, "#ffd2e4", MAGENTA, envelope(lambda u: 0.0 * u, lambda u: 1 + 0.0 * u, 0.1), box=(78, 74, 434, 244),
-                  letters=[(10, 0.0, 1.05), (-8, 0.12, 0.9), (7, -0.04, 1.0), (-10, 0.08, 1.05), (12, 0.02, 1)], track=0.03, tilt=-5),
-    "splat": Style("SPLAT!", "#d6f58a", "#8fd02c", "#3a2f66", "#b9e84a", "#5d9a1f", envelope(lambda u: 0.1 + 0.07 * np.sin(u * 9), lambda u: 0.88 + 0.08 * np.sin(u * 11 + 1)), box=(62, 78, 450, 234),
+    "biff": Style("BIFF!", "#8fe04a", "#3f9a3a", BLUE, envelope(lambda u: 0.0 * u, lambda u: 1 + 0.0 * u, 0.1), box=(78, 74, 434, 244),
+                  letters=[(10, 0.0, 1.05), (-8, 0.12, 0.9), (7, -0.04, 1.0), (-10, 0.08, 1.05), (12, 0.02, 1)], track=0.03,
+                  back=two_bursts("#ffd2e4", MAGENTA, spikes(13, 17, inner=0.74, wild=0.14), 0.86, "#ff9cc4"), tilt=-5),
+    "splat": Style("SPLAT!", "#d6f58a", "#8fd02c", "#3a2f66", envelope(lambda u: 0.1 + 0.07 * np.sin(u * 9), lambda u: 0.88 + 0.08 * np.sin(u * 11 + 1)), box=(62, 78, 450, 234),
                    letters=[(6, 0, 1), (-4, 0.04, 1), (3, -0.02, 1), (-5, 0.03, 1.04), (5, 0, 1), (-10, 0.04, 1)], back=gooey),
-    "fwoosh": Style("FWOOSH!", WHITE, "#8fe6ff", BLUE, CYAN, BLUE, envelope(lambda u: 0.38 - 0.42 * u**1.4, lambda u: 0.78 + 0.26 * u**1.4, 0.24, 0.3), box=(66, 72, 446, 244), back=sweep, tilt=-5, shift=(-13, 6)),
-    "crunch": Style("CRUNCH!", "#ffcf3a", "#f0702a", "#5a1030", WHITE, "#8f1838", envelope(lambda u: 0.02 + 0.2 * np.sin(math.pi * u), lambda u: 0.98 - 0.2 * np.sin(math.pi * u)), box=(46, 80, 466, 240),
+    "fwoosh": Style("FWOOSH!", WHITE, "#8fe6ff", BLUE, envelope(lambda u: 0.38 - 0.42 * u**1.4, lambda u: 0.78 + 0.26 * u**1.4, 0.24, 0.3), box=(66, 72, 446, 244), back=sweep, tilt=-5, shift=(-13, 6)),
+    "crunch": Style("CRUNCH!", "#ffcf3a", "#f0702a", "#5a1030", envelope(lambda u: 0.02 + 0.2 * np.sin(math.pi * u), lambda u: 0.98 - 0.2 * np.sin(math.pi * u)), box=(46, 80, 466, 240),
                     letters=[(4, 0, 1), (-4, 0, 1), (3, 0, 1), (-3, 0, 1), (4, 0, 1), (-4, 0, 1), (-6, 0, 1)], back=teeth),
-    "kaboom": Style("KABOOM!", YELLOW, "#ff8a1e", "#8f1838", "#ff9a2b", RED, envelope(lambda u: 0.14 - 0.24 * np.sin(math.pi * u), lambda u: 0.86 + 0.2 * np.sin(math.pi * u), 0, -0.25), box=(36, 72, 476, 246),
+    "kaboom": Style("KABOOM!", YELLOW, "#ff8a1e", "#8f1838", envelope(lambda u: 0.14 - 0.24 * np.sin(math.pi * u), lambda u: 0.86 + 0.2 * np.sin(math.pi * u), 0, -0.25), box=(36, 72, 476, 246),
                     letters=[(8, 0, 1), (5, 0, 1), (2, 0, 1), (-1, 0, 1), (-3, 0, 1), (-6, 0, 1), (-10, 0, 1)], back=cloud),
-    "rescued": Style("RESCUED!", WHITE, "#bfe4ff", RED, YELLOW, BLUE, envelope(lambda u: 0.22 - 0.26 * np.sin(math.pi * u), lambda u: 0.98 - 0.22 * np.sin(math.pi * u)), box=(50, 92, 462, 252),
+    "rescued": Style("RESCUED!", WHITE, "#bfe4ff", RED, envelope(lambda u: 0.22 - 0.26 * np.sin(math.pi * u), lambda u: 0.98 - 0.22 * np.sin(math.pi * u)), box=(50, 92, 462, 252),
                      back=rescue_back, front=rescue_front),
 }
-STYLES["pow"].back = two_bursts(STYLES["pow"], spikes(15, 2, inner=0.66), 0.84, "#ffb63d")
-STYLES["bam"].back = two_bursts(STYLES["bam"], spikes(12, 5, inner=0.7, wild=0.16), 0.86, WHITE)
-STYLES["zap"].back = two_bursts(STYLES["zap"], spikes(9, 12, inner=0.56, wild=0.1), 0.84, "#fff3b0")
-STYLES["krak"].back = two_bursts(STYLES["krak"], spikes(11, 31, inner=0.64, wild=0.16), 0.84, "#ffe27a")
-STYLES["wham"].back = two_bursts(STYLES["wham"], spikes(20, 9, inner=0.76, wild=0.08), 0.85, "#7fdcf7")
-STYLES["biff"].back = two_bursts(STYLES["biff"], spikes(13, 17, inner=0.74, wild=0.14), 0.86, "#ff9cc4")
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or WORDS:

@@ -98,7 +98,7 @@ class Model:
 
     # -- primitives ---------------------------------------------------------------
     def box(self, x: float, y: float, z: float, w: float, h: float, d: float, colour: Colour, b: float = 0,
-            glow: bool = False, hide: str = "", top: tuple[float, float] = (1, 1), top_colour: Colour | None = None) -> None:
+            glow: bool = False, hide: str = "", top: tuple[float, float] = (1, 1)) -> None:
         """Box centred on x/z, standing on y. b = chamfer, top = x/z taper, hide = any of 'btlrfk' (bottom top left right front bacK)."""
         hx, hz = w / 2, d / 2
 
@@ -112,7 +112,7 @@ class Model:
         if b <= 0:
             vs = [taper((x + sx * hx, y + (h if sy else 0), z + sz * hz)) for sy in (0, 1) for sz in (-1, 1) for sx in (-1, 1)]
             fs: list[Face] = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
-            self.solid(vs, fs, [colour, top_colour or colour] + [colour] * 4, glow, drop)
+            self.solid(vs, fs, colour, glow, drop)
             return
         b = min(b, hx * 0.98, hz * 0.98, h * 0.49)
         idx: dict[tuple[int, int, int, int], int] = {}
@@ -127,7 +127,6 @@ class Model:
                         idx[(sx, sy, sz, ax)] = len(vs)
                         vs.append(taper((x + p[0], cy + p[1], z + p[2])))
         fs = []
-        cols: list[Colour] = []
 
         def key(ax: int, s: int, u: int, v: int, keep: int) -> int:
             t = [0, 0, 0]
@@ -138,20 +137,17 @@ class Model:
             for s in (-1, 1):
                 f = [key(ax, s, u, v, ax) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
                 fs.append(tuple(f if s > 0 else f[::-1]))
-                cols.append(top_colour if top_colour and ax == 1 and s > 0 else colour)
         for ax in range(3):  # edges running along ax
             for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
                 a1, a2 = (ax + 1) % 3, (ax + 2) % 3
                 f = [key(ax, -1, u, v, a1), key(ax, 1, u, v, a1), key(ax, 1, u, v, a2), key(ax, -1, u, v, a2)]
                 fs.append(tuple(f if u * v < 0 else f[::-1]))
-                cols.append(colour)
         for sx in (-1, 1):
             for sy in (-1, 1):
                 for sz in (-1, 1):
                     f = [idx[(sx, sy, sz, k)] for k in range(3)]
                     fs.append(tuple(f if sx * sy * sz > 0 else f[::-1]))
-                    cols.append(colour)
-        self.solid(vs, fs, cols, glow, drop)
+        self.solid(vs, fs, colour, glow, drop)
 
     def lathe(self, x: float, y: float, z: float, prof: Sequence[V2], colour: Colour | Sequence[Colour], seg: int = 12,
               glow: bool = False, phase: float = 0.5, squash: float = 1, hide: str = "") -> None:
@@ -195,8 +191,8 @@ class Model:
             del self.faces[before + i]
 
     def cyl(self, x: float, y: float, z: float, r: float, h: float, colour: Colour, seg: int = 10, r2: float | None = None,
-            glow: bool = False, hide: str = "", phase: float = 0.5) -> None:
-        self.lathe(x, y, z, [(r, 0), (r if r2 is None else r2, h)], colour, seg, glow, phase, hide=hide)
+            hide: str = "") -> None:
+        self.lathe(x, y, z, [(r, 0), (r if r2 is None else r2, h)], colour, seg, hide=hide)
 
     def ball(self, x: float, y: float, z: float, r: float, colour: Colour, seg: int = 10, rings: int = 6, s: V3 = (1, 1, 1),
              glow: bool = False) -> None:
@@ -206,7 +202,7 @@ class Model:
         with self.at(x, y, z, s=s):
             self.lathe(0, 0, 0, prof, colour, seg, glow)
 
-    def prism(self, pts: Sequence[V2], z0: float, z1: float, colour: Colour, glow: bool = False, side: Colour | None = None,
+    def prism(self, pts: Sequence[V2], z0: float, z1: float, colour: Colour, glow: bool = False,
               hide: str = "", shrink: float = 1) -> None:
         """Extrude an XY outline from z0 to z1. `shrink` scales the z1 end for a chamfered look. hide: 'k' z0 cap, 'f' z1 cap."""
         n = len(pts)
@@ -215,13 +211,13 @@ class Model:
         fs: list[Face] = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
         fs += [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
         before = len(self.faces)
-        self.solid(vs, fs, [side or colour] * n + [colour] * 2, glow)
+        self.solid(vs, fs, colour, glow)
         if "f" in hide:
             del self.faces[before + n + 1]
         if "k" in hide:
             del self.faces[before + n]
 
-    def tube(self, path: Sequence[V3], r: float | Sequence[float], colour: Colour, seg: int = 6, glow: bool = False,
+    def tube(self, path: Sequence[V3], r: float | Sequence[float], colour: Colour, seg: int = 6,
              caps: bool = True) -> None:
         seg = round_seg(seg)
         ps = [Vector(p) for p in path]
@@ -246,12 +242,11 @@ class Model:
         n = len(fs)
         fs += [tuple(range(seg))[::-1], tuple(range((len(ps) - 1) * seg, len(ps) * seg))]
         before = len(self.faces)
-        self.solid(vs, fs, colour, glow)
+        self.solid(vs, fs, colour)
         if not caps:
             del self.faces[before + n :]
 
-    def loft(self, secs: Sequence[tuple[float, float, float, float, float]], colour: Colour | Sequence[Colour],
-             glow: bool = False) -> None:
+    def loft(self, secs: Sequence[tuple[float, float, float, float, float]], colour: Colour | Sequence[Colour]) -> None:
         """Body along Z through rounded-rectangle sections (z, half width, y bottom, y top, corner radius)."""
         vs: list[V3] = []
         for z, hw, y0, y1, c in secs:
@@ -265,7 +260,7 @@ class Model:
         band = [colour] * (n - 1) if isinstance(colour, str) else list(colour)
         cols = [band[i] for i in range(n - 1) for _ in range(16)] + [band[0], band[-1]]
         fs += [tuple(range(16))[::-1], tuple(range(16 * n - 16, 16 * n))]
-        self.solid(vs, fs, cols, glow)
+        self.solid(vs, fs, cols)
 
     def blob(self, x: float, y: float, z: float, r: float, tones: tuple[Colour, Colour], s: V3 = (1, 1, 1), sub: int = 3,
              seed: int = 0, puffs: int = 26, depth: float = 0.13) -> None:

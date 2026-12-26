@@ -23,7 +23,7 @@ class Mark:
 	var spin: float
 
 
-var _marks: Array[Mark] = []
+var marks: Array[Mark] = []
 var _splats: Array[Mark] = []
 var _data := PackedFloat32Array()
 var _count := 0
@@ -64,7 +64,6 @@ func _ready() -> void:
 		l.font = font
 		l.font_size = 72
 		l.outline_size = 26
-		l.outline_modulate = Defs.INK
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true
 		l.render_priority = 4
@@ -96,12 +95,8 @@ func mark(mode: Mode, pos: Vector2, size: Vector2, colour: Color, life: float, a
 	m.angle = angle
 	m.param = param
 	m.spin = randf()
-	_marks.append(m)
+	marks.append(m)
 	return m
-
-
-func marks() -> Array[Mark]:
-	return _marks
 
 
 func ring(pos: Vector2, radius: float, colour: Color, life: float = 0.35) -> void:
@@ -178,15 +173,11 @@ func draw_shape(mode: Mode, pos: Vector3, angle: float, size: Vector2, colour: C
 	var c := cos(angle)
 	var s := sin(angle)
 	_data[i] = c * size.x
-	_data[i + 1] = 0.0
 	_data[i + 2] = -s * size.y
 	_data[i + 3] = pos.x
-	_data[i + 4] = 0.0
 	_data[i + 5] = 1.0
-	_data[i + 6] = 0.0
 	_data[i + 7] = pos.y
 	_data[i + 8] = s * size.x
-	_data[i + 9] = 0.0
 	_data[i + 10] = c * size.y
 	_data[i + 11] = pos.z
 	var linear := colour.srgb_to_linear()
@@ -208,7 +199,7 @@ func begin(delta: float) -> void:
 ## Called last each frame, after everything else has queued its shapes.
 func finish(delta: float) -> void:
 	_word_wait -= delta
-	_draw_marks(_marks, delta)
+	_draw_marks(marks, delta)
 	_shapes.multimesh.buffer = _data
 	_shapes.multimesh.visible_instance_count = _count
 	for i: int in _numbers.size():

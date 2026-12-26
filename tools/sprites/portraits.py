@@ -8,9 +8,6 @@ import geo, ink, render
 from rig import Pose, View
 from cast import CHARS
 
-def yaw(a):
-    a = math.radians(a); M = np.eye(4); M[:3, 0] = (-math.cos(a), -math.sin(a), 0); M[:3, 1] = (math.sin(a), -math.cos(a), 0); return M
-
 def look(target, dist, elev, roll=0.0):
     e = math.radians(elev); up = np.array([0, math.sin(e), math.cos(e)]); bk = np.array([0, -math.cos(e), math.sin(e)]); x = np.array([1.0, 0, 0]); c, s = math.cos(math.radians(roll)), math.sin(math.radians(roll))
     M = np.eye(4); M[:3, 0] = c * x + s * up; M[:3, 1] = c * up - s * x; M[:3, 2] = bk; M[:3, 3] = np.asarray(target, float) + bk * dist; return M
@@ -33,10 +30,10 @@ SHOTS = {
                      arm={-1: dict(to=(-.50, .40, .40), pole=(-1, -.3, -.3), local=True), 1: dict(to=(.50, .40, .34), pole=(1, -.4, .1), local=True)}, foot={1: (.1, 0, 0), -1: (-.1, 0, 0)})),
 }
 
-def shot(stage, parts, W, H, SS, cam, fov, px, dots=(16.0, .30), light=(-.62, .52, .58), w_out=13.0, w_in=8.2, w_thin=5.2, w_paint=7.6, jump=.05, spot=0.0):
+def shot(stage, parts, W, H, SS, cam, fov, px, dots=(16.0, .30), light=(-.62, .52, .58), w_out=13.0, w_in=8.2, w_thin=5.2, w_paint=7.6, jump=.05):
     """px is metres per output pixel at the subject."""
     stage.camera(cam, fov=fov, light=light); ps = stage.render(parts, W * SS, H * SS)
-    pm = ink.cel(ps, parts, lw_units=w_paint * px, w_out=w_out, w_in=w_in, w_thin=w_thin, S=SS, res=2, jump=jump, dot=dots, spot=spot)
+    pm = ink.cel(ps, parts, lw_units=w_paint * px, w_out=w_out, w_in=w_in, w_thin=w_thin, S=SS, res=2, jump=jump, dot=dots)
     return ink.down(pm, SS)
 
 if __name__ == "__main__":
@@ -44,6 +41,6 @@ if __name__ == "__main__":
     stage = render.Stage(f"{WORK}/tmp/p{os.getpid()}", threads=4)
     for n in [x for x in a if "=" not in x]:
         s = SHOTS[n]; parts = CHARS[n]("idle" if n not in ("primate", "tyrant", "editor") else "walk", s["pose"].t, View(48) if n in HEROES else "front", hi=True, pose=s["pose"])
-        W = yaw(s["yaw"]); [p.xf(W) for p in parts]; px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / PORTRAIT_PX
+        W = geo.R("z", s["yaw"] + 180); [p.xf(W) for p in parts]; px = 2 * s["dist"] * math.tan(math.radians(s["fov"]) / 2) / PORTRAIT_PX
         im = shot(stage, parts, PORTRAIT_PX, PORTRAIT_PX, SS, look((s["at"][0], 0, s["at"][1]), s["dist"], s["elev"], s["roll"]), math.radians(s["fov"]), px, jump=.05 * (1.6 if n in ("primate", "tyrant", "editor") else 1))
         Image.fromarray(ink.straight(im), "RGBA").save(f"{PORTRAITS}/{n}.png", optimize=True); print(f"PORTRAIT {n} {time.time() - t0:.1f}s", flush=True)
