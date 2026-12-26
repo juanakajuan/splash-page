@@ -2,6 +2,20 @@ class_name Foe
 extends RefCounted
 ## One villain. Plain data; Swarm moves it and BossBrain thinks for the big ones.
 
+
+## A flight across the street after a very big punch.
+class Toss:
+	extends RefCounted
+	var vel: Vector2
+	var damage: float
+	var left: float
+
+	func _init(p_vel: Vector2, p_damage: float, p_left: float) -> void:
+		vel = p_vel
+		damage = p_damage
+		left = p_left
+
+
 var def: Defs.FoeDef
 var pos := Vector2.ZERO
 var knock := Vector2.ZERO
@@ -25,6 +39,9 @@ var action := 0.0
 var aim := Vector2.ZERO
 var shield_wait := 0.0
 var alive := true
+## Under the Night Moth's lamp: walks to it, ignores the hero, and every hit is critical.
+var lured := false
+var toss: Toss
 var brain: BossBrain
 var boxes := 0
 

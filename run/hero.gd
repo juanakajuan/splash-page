@@ -53,6 +53,9 @@ var gutter_time := 0.0
 var leap_wait := 0.0
 var damage_taken := 0.0
 var alive := true
+## Ultimates change these for a while.
+var pace := 1.0
+var size := 1.0
 
 var _run: Run
 var _leap := 0.0
@@ -229,7 +232,7 @@ func tick(delta: float) -> void:
 		if _leap <= 0.0:
 			_land()
 	else:
-		velocity = steer.limit_length(1.0) * BASE_SPEED * (1.0 + stats[Defs.Stat.SPEED])
+		velocity = steer.limit_length(1.0) * BASE_SPEED * (1.0 + stats[Defs.Stat.SPEED]) * pace
 		if in_gutter:
 			velocity *= 0.74
 	_moving = velocity.length_squared() > 0.2
@@ -244,7 +247,7 @@ func tick(delta: float) -> void:
 
 func _land() -> void:
 	var stacks: int = pins.get(Pickups.Kind.AFTERSHOCK, 0)
-	var radius := 2.8 + 0.8 * stacks
+	var radius := (2.8 + 0.8 * stacks) * size
 	_run.fx.ring(pos, radius, Defs.MAGENTA if stacks > 0 else Defs.PAPER, 0.3)
 	for f: Foe in _run.swarm.in_circle(pos, radius):
 		_run.swarm.hurt(f, (LEAP_DAMAGE + 12.0 * stacks) * (1.0 + stats[Defs.Stat.MIGHT]), (f.pos - pos).normalized() * 9.0)
@@ -291,9 +294,9 @@ func _turn_body(delta: float) -> void:
 
 
 func _draw(delta: float) -> void:
-	var pace := def.frame_rate.x * (0.8 + stats[Defs.Stat.SPEED] * 0.6) if _moving else def.frame_rate.y
+	var fps := def.frame_rate.x * (0.8 + stats[Defs.Stat.SPEED] * 0.6) * pace / sqrt(size) if _moving else def.frame_rate.y
 	_turn_body(delta)
-	_phase = fposmod(_phase + delta * (-pace if _backpedal else pace), float(FRAMES))
+	_phase = fposmod(_phase + delta * (-fps if _backpedal else fps), float(FRAMES))
 	_air += delta
 	var y := HOVER_HEIGHT + sin(_air * 2.4) * HOVER_DRIFT if def.flies else 0.0
 	var frame := int(_phase) % FRAMES + (FRAMES if not _moving and not def.flies else 0)
@@ -307,7 +310,7 @@ func _draw(delta: float) -> void:
 	if shielded > 0.0:
 		tint = Color(1.0, 0.95, 0.55)
 	_batch.begin()
-	_batch.push(Vector3(pos.x, y, pos.y), 1.0, frame, _view, 1.0, 1.0 if _flash > 0.0 else 0.0, tint)
+	_batch.push(Vector3(pos.x, y, pos.y), size, frame, _view, 1.0, 1.0 if _flash > 0.0 else 0.0, tint)
 	_batch.finish()
 	_ghosts.begin()
 	if _leap > 0.0:
@@ -317,9 +320,9 @@ func _draw(delta: float) -> void:
 			var back := (i + 1) * GHOST_GAP
 			if back < gone:
 				var at := pos - _leap_dir * back
-				_ghosts.push(Vector3(at.x, y, at.y), 1.0, frame, _view, 1.0, 0.0, Color(def.colour, 0.85 - i * 0.22))
+				_ghosts.push(Vector3(at.x, y, at.y), size, frame, _view, 1.0, 0.0, Color(def.colour, 0.85 - i * 0.22))
 	_ghosts.finish()
-	_run.fx.draw_shape(Fx.Mode.AURA, Vector3(pos.x, 0.05, pos.y), 0.0, Vector2(1.9, 1.9), Color(1, 1, 1, 0.9), 0.0, 0.0)
-	var tip := pos + facing * 2.1
+	_run.fx.draw_shape(Fx.Mode.AURA, Vector3(pos.x, 0.05, pos.y), 0.0, Vector2(1.9, 1.9) * size, Color(1, 1, 1, 0.9), 0.0, 0.0)
+	var tip := pos + facing * 2.1 * size
 	_run.fx.draw_shape(Fx.Mode.AIM, Vector3(tip.x, 0.055, tip.y), facing.angle(), Vector2(1.0, 1.3), Defs.YELLOW, 0.0)
-	_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(pos.x, 0.04, pos.y), 0.0, Vector2(0.95, 0.62) * (1.0 - y * 0.25), Color.BLACK, 0.0)
+	_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(pos.x, 0.04, pos.y), 0.0, Vector2(0.95, 0.62) * size * (1.0 - y * 0.25), Color.BLACK, 0.0)

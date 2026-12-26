@@ -19,6 +19,7 @@
 [ext_resource type="Script" uid="uid://dqxemuhx0pwx3" path="res://run/swarm.gd" id="17_6csj7"]
 [ext_resource type="Script" uid="uid://drtimughm55ca" path="res://run/shots.gd" id="18_65fks"]
 [ext_resource type="Script" uid="uid://cufw1e7ed54xa" path="res://run/powers.gd" id="19_dbr1l"]
+[ext_resource type="Script" uid="uid://cgyixxohsan2x" path="res://run/ultimates.gd" id="24_ultim"]
 [ext_resource type="Script" uid="uid://cvonmsp2a7kbe" path="res://run/pickups.gd" id="20_pds38"]
 [ext_resource type="Script" uid="uid://cfv2vktbpknd0" path="res://run/crisis.gd" id="21_uxn3n"]
 [ext_resource type="Script" uid="uid://dfko1uuawpbwy" path="res://ui/hud.gd" id="22_rplfo"]
@@ -220,6 +221,9 @@ script = ExtResource("18_65fks")
 
 [node name="Powers" type="Node3D" parent="." unique_id=1753967430]
 script = ExtResource("19_dbr1l")
+
+[node name="Ultimates" type="Node3D" parent="." unique_id=1450927316]
+script = ExtResource("24_ultim")
 
 [node name="Pickups" type="Node3D" parent="." unique_id=109440583]
 script = ExtResource("20_pds38")

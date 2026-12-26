@@ -25,7 +25,7 @@ EOF
 record() {
 	local hero="$1" dir="$work/$1" log="$work/$1.log" out="$here/assets/clips/$1.ogv" first last
 	mkdir "$dir"
-	XDG_DATA_HOME="$dir/data" gamescope --backend headless -W "$width" -H "$height" -w "$width" -h "$height" -- \
+	XDG_DATA_HOME="$dir/data" timeout 180 gamescope --backend headless -W "$width" -H "$height" -w "$width" -h "$height" -- \
 		godot --audio-driver Dummy --path "$work/project" --fixed-fps "$fps" \
 		--write-movie "$dir/f.avi" res://tests/record_ults.tscn -- --hero="$hero" >"$log" 2>&1 || true
 	if grep -q "SCRIPT ERROR" "$log" || ! grep -q "^CLIP" "$log"; then

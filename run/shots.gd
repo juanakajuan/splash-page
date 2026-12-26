@@ -24,6 +24,8 @@ class Shot:
 	var curve := 0.0
 	var homing := false
 	var ultimate := false
+	## Sends villains flying instead of hurting them on the spot. The damage waits for the landing.
+	var toss := false
 	var colour := Color.WHITE
 	var hits: Dictionary[Foe, bool] = {}
 	var from := Vector2.ZERO
@@ -142,12 +144,15 @@ func _step(s: Shot, delta: float) -> bool:
 			s.spin += delta * 14.0
 			_batches[Kind.STAR].push(Vector3(s.pos.x, 1.0, s.pos.y), Basis(Vector3.UP, s.spin) * (s.radius * 2.6))
 		Kind.FIST:
-			_batches[Kind.FIST].push(Vector3(s.pos.x, 1.0, s.pos.y), Basis(Vector3.UP, -s.vel.angle() - PI * 0.5) * (s.radius * 1.7))
+			_batches[Kind.FIST].push(Vector3(s.pos.x, maxf(1.0, s.radius * 0.6), s.pos.y), Basis(Vector3.UP, -s.vel.angle() - PI * 0.5) * (s.radius * 1.7))
 	s.pos += s.vel * delta
 	for f: Foe in _run.swarm.in_circle(s.pos, s.radius):
 		if s.hits.has(f):
 			continue
 		s.hits[f] = true
+		if s.toss:
+			_run.swarm.toss(f, s.vel.rotated(randf_range(-0.35, 0.35)) * 0.8, s.damage)
+			continue
 		_run.swarm.hurt(f, s.damage, s.vel.normalized() * s.knock, false, s.ultimate)
 		if s.burst > 0.0:
 			_run.fx.pow_burst(s.pos, s.burst, Defs.YELLOW, 0.22)
