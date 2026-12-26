@@ -110,5 +110,6 @@ def icon() -> Canvas:
 
 
 if __name__ == "__main__":
+    BRAND_DIR.mkdir(exist_ok=True)
     sticker(logo(), 0, 9).save(BRAND_DIR / "logo.png")
     sticker(icon(), 0, 7).save(BRAND_DIR / "icon.png")

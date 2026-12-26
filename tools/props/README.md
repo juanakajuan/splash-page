@@ -7,5 +7,5 @@ Rebuild (from this folder):
     python3 cursors.py                                       # mouse cursors
     python3 check.py                                         # contract check, exit 1 on a miss
 
-Sheets: `render.py`, `icon_sheet.py`, `word_sheet.py` (usage in each docstring).
+Sheets: `render.py`, `icon_sheet.py`, `word_sheet.py` (usage in each docstring). `placeholders.py` only fills in missing files.
 COLOR_0 is linear, as glTF requires: use it as ALBEDO without another sRGB conversion.

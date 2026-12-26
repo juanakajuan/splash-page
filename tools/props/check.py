@@ -71,6 +71,10 @@ def prop(name: str, p: c.Prop) -> str:
                 cols.append(g.read(at["COLOR_0"])[:, :3])
             idx = g.read(pr["indices"]).astype(int).reshape(-1, 3)
             tris += len(idx)
+            e = v[idx]
+            fn, vn = np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0]), g.read(at["NORMAL"])[idx[:, 0]]
+            size = np.linalg.norm(fn, axis=1)
+            need(not ((fn * vn).sum(1)[size > 1e-7] < -0.1 * size[size > 1e-7]).any(), f"{name}: winding disagrees with normals")
     v = np.concatenate(pts)
     lo, hi = v.min(0), v.max(0)
     for ax, want in zip("xyz", (p.x, p.y, p.z), strict=True):
