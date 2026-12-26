@@ -1,6 +1,5 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
-#include "panel.gdshaderinc"
 // Torn comic scraps: billboards that flutter down, rock on the street, then tumble to the hero.
 // INSTANCE_CUSTOM = phase, cell of the sheet, seconds since dropped, seconds in flight.
 uniform sampler2D sheet : source_color, filter_linear_mipmap, repeat_disable;

@@ -69,7 +69,6 @@ script = ExtResource("2_m7qnn")
 transform = Transform3D(0.7880108, 0.48514786, -0.37903908, 0, 0.6156615, 0.7880107, 0.6156615, -0.62096095, 0.4851479, 0, 0, 0)
 shadow_enabled = true
 shadow_bias = 0.14
-shadow_normal_bias = 2.0
 shadow_blur = 1.6
 directional_shadow_mode = 0
 directional_shadow_max_distance = 82.0

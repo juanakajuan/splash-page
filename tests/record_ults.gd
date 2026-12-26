@@ -22,7 +22,7 @@ func _ready() -> void:
 		return
 	Save.persist = false
 	Save.hero_id = hero
-	Save.best_page = Defs.PAGES
+	Save.best_page = Defs.pages.size()
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true)
 	# Clips are recorded loud: the game turns them down again when it plays them.
 	Settings.now.master_volume = 1.0

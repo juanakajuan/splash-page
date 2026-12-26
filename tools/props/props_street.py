@@ -128,17 +128,13 @@ def van(m: Model) -> None:
 # -- street furniture -------------------------------------------------------------
 def hydrant(m: Model) -> None:
     with m.at(s=1.16):  # a touch over life size so it reads from 27 m
-        _hydrant(m)
-
-
-def _hydrant(m: Model) -> None:
-    m.lathe(0, 0, 0, [(0.27, 0), (0.27, 0.07), (0.17, 0.1), (0.17, 0.52), (0.24, 0.55), (0.24, 0.62), (0.2, 0.66), (0.17, 0.78), (0.08, 0.86), (0.07, 0.94)],
-            [DRED, DRED, RED, RED, YELLOW, YELLOW, RED, RED, YELLOW], 10)
-    for ry in (90, -90, 0):
-        with m.at(0, 0.4, 0, ry=ry):
-            with m.at(rx=90):
-                m.cyl(0, 0.14, 0, 0.09 if ry else 0.12, 0.13, RED, 8, hide="b")
-                m.cyl(0, 0.26, 0, 0.12 if ry else 0.15, 0.08, YELLOW, 8, hide="b")
+        m.lathe(0, 0, 0, [(0.27, 0), (0.27, 0.07), (0.17, 0.1), (0.17, 0.52), (0.24, 0.55), (0.24, 0.62), (0.2, 0.66), (0.17, 0.78), (0.08, 0.86), (0.07, 0.94)],
+                [DRED, DRED, RED, RED, YELLOW, YELLOW, RED, RED, YELLOW], 10)
+        for ry in (90, -90, 0):
+            with m.at(0, 0.4, 0, ry=ry):
+                with m.at(rx=90):
+                    m.cyl(0, 0.14, 0, 0.09 if ry else 0.12, 0.13, RED, 8, hide="b")
+                    m.cyl(0, 0.26, 0, 0.12 if ry else 0.15, 0.08, YELLOW, 8, hide="b")
 
 
 def bench(m: Model) -> None:
@@ -170,22 +166,18 @@ def lamp(m: Model) -> None:
 
 def trash(m: Model) -> None:
     with m.at(s=1.12):  # a touch over life size so it reads from 27 m
-        _trash(m)
-
-
-def _trash(m: Model) -> None:
-    m.lathe(0, 0, 0, [(0.27, 0), (0.3, 0.3), (0.34, 0.34), (0.32, 0.38), (0.34, 0.64), (0.37, 0.68), (0.35, 0.73), (0.36, 0.86)],
-            [STEEL, CHROME, STEEL, STEEL, CHROME, STEEL, STEEL], 12)
-    m.disc(0, 0.865, 0, 0.32, INK, 12, facing=(0, 1, 0), phase=0.5)
-    for sx in (-1, 1):
-        m.tube([(sx * 0.33, 0.62, -0.12), (sx * 0.43, 0.6, -0.1), (sx * 0.43, 0.6, 0.1), (sx * 0.33, 0.62, 0.12)], 0.025, DARK, 5)
-    with m.at(0.12, 0.93, -0.02, rz=-20, rx=-8):
-        m.lathe(0, 0, 0, [(0.4, 0), (0.4, 0.06), (0.28, 0.13), (0, 0.17)], [STEEL, CHROME, CHROME], 12)
-        m.tube([(-0.09, 0.14, 0), (-0.08, 0.23, 0), (0.08, 0.23, 0), (0.09, 0.14, 0)], 0.028, DARK, 5)
-    with m.at(-0.22, 0.8, 0.14, rz=24, rx=14):
-        m.box(0, 0, 0, 0.2, 0.32, 0.03, PAPER)
-        m.box(0, 0.06, 0.018, 0.14, 0.12, 0.01, MAGENTA, hide="k")
-    m.lathe(-0.24, 0.76, -0.12, [(0.05, 0), (0.09, 0.24)], RED, 7)
+        m.lathe(0, 0, 0, [(0.27, 0), (0.3, 0.3), (0.34, 0.34), (0.32, 0.38), (0.34, 0.64), (0.37, 0.68), (0.35, 0.73), (0.36, 0.86)],
+                [STEEL, CHROME, STEEL, STEEL, CHROME, STEEL, STEEL], 12)
+        m.disc(0, 0.865, 0, 0.32, INK, 12, facing=(0, 1, 0), phase=0.5)
+        for sx in (-1, 1):
+            m.tube([(sx * 0.33, 0.62, -0.12), (sx * 0.43, 0.6, -0.1), (sx * 0.43, 0.6, 0.1), (sx * 0.33, 0.62, 0.12)], 0.025, DARK, 5)
+        with m.at(0.12, 0.93, -0.02, rz=-20, rx=-8):
+            m.lathe(0, 0, 0, [(0.4, 0), (0.4, 0.06), (0.28, 0.13), (0, 0.17)], [STEEL, CHROME, CHROME], 12)
+            m.tube([(-0.09, 0.14, 0), (-0.08, 0.23, 0), (0.08, 0.23, 0), (0.09, 0.14, 0)], 0.028, DARK, 5)
+        with m.at(-0.22, 0.8, 0.14, rz=24, rx=14):
+            m.box(0, 0, 0, 0.2, 0.32, 0.03, PAPER)
+            m.box(0, 0.06, 0.018, 0.14, 0.12, 0.01, MAGENTA, hide="k")
+        m.lathe(-0.24, 0.76, -0.12, [(0.05, 0), (0.09, 0.24)], RED, 7)
 
 
 def mailbox(m: Model) -> None:
@@ -555,10 +547,8 @@ def disc(m: Model) -> None:
                 pts = [(sx * (x * 0.92 + 0.025), y + 0.004) for x, y in inner]
                 m.prism(pts, sz * 0.018, sz * 0.03, CREAM, hide="k")
                 for r, c, e in ((0.062, INK, 0.034), (0.046, CYAN, 0.038), (0.02, WHITE, 0.042)):
-                    pp: list[V3] = [(sx * 0.225 + r * math.cos(k * math.pi / 5), 0.095 + r * math.sin(k * math.pi / 5), sz * e) for k in range(10)]
-                    m.quad(pp, (0, 0, sz), c)
-                q: list[V3] = [(sx * 0.2 + 0.035 * math.cos(k * math.pi / 3), -0.15 + 0.035 * math.sin(k * math.pi / 3), sz * 0.034) for k in range(6)]
-                m.quad(q, (0, 0, sz), "#b4542b")
+                    m.disc(sx * 0.225, 0.095, sz * e, r, c, 10, facing=(0, 0, sz), phase=0.5)
+                m.disc(sx * 0.2, -0.15, sz * 0.034, 0.035, "#b4542b", 6, facing=(0, 0, sz), phase=0.5)
         m.tube([(0, -0.2, 0), (0, -0.08, 0), (0, 0.06, 0), (0, 0.17, 0), (0, 0.21, 0)], [0.02, 0.05, 0.055, 0.045, 0.02], DGOLD, 6)
         for sx in (-1, 1):
             m.tube([(sx * 0.02, 0.18, 0), (sx * 0.07, 0.27, 0), (sx * 0.14, 0.31, 0)], [0.012, 0.018, 0.006], DGOLD, 4)
@@ -588,23 +578,19 @@ def shield(m: Model) -> None:
 
 def inkbomb(m: Model) -> None:
     with m.at(0, -0.055, 0):
-        _flask(m)
-
-
-def _flask(m: Model) -> None:
-    m.lathe(0, -0.03, 0, [(0.1, -0.25), (0.2, -0.2), (0.26, -0.07), (0.26, 0.07), (0.2, 0.19), (0.1, 0.24), (0.09, 0.3)],
-            ["#221d3d", "#2b2550", "#2b2550", "#2b2550", "#5bc7ea", "#9fe3f5"], 12)
-    m.lathe(0, 0.27, 0, [(0.12, -0.02), (0.12, 0.03)], "#9fe3f5", 10)
-    m.lathe(0, 0.29, 0, [(0.075, 0), (0.09, 0.09), (0.06, 0.1)], WOOD, 8)
-    for a, y, r in ((-38, 0.05, 0.06), (-20, 0.12, 0.03)):  # glass shine
-        with m.at(ry=a):
-            with m.at(0, y, 0.262 if y < 0.1 else 0.235, rx=-10 if y < 0.1 else -40):
-                m.disc(0, 0, 0, r, WHITE, 8)
-    with m.at(0, 0, 0, ry=22):  # drop label tilted up the shoulder of the bottle
-        with m.at(0, 0.02, 0.235, rx=-8):
-            m.disc(0, -0.01, 0.024, 0.115, PAPER, 10)
-            m.quad([(x, y, 0.034) for x, y in ((0, 0.085), (0.022, 0.035), (0.05, -0.012), (0.05, -0.045), (0.025, -0.07), (-0.025, -0.07), (-0.05, -0.045), (-0.05, -0.012), (-0.022, 0.035))],
-                   (0, 0, 1), MAGENTA)
+        m.lathe(0, -0.03, 0, [(0.1, -0.25), (0.2, -0.2), (0.26, -0.07), (0.26, 0.07), (0.2, 0.19), (0.1, 0.24), (0.09, 0.3)],
+                ["#221d3d", "#2b2550", "#2b2550", "#2b2550", "#5bc7ea", "#9fe3f5"], 12)
+        m.lathe(0, 0.27, 0, [(0.12, -0.02), (0.12, 0.03)], "#9fe3f5", 10)
+        m.lathe(0, 0.29, 0, [(0.075, 0), (0.09, 0.09), (0.06, 0.1)], WOOD, 8)
+        for a, y, r in ((-38, 0.05, 0.06), (-20, 0.12, 0.03)):  # glass shine
+            with m.at(ry=a):
+                with m.at(0, y, 0.262 if y < 0.1 else 0.235, rx=-10 if y < 0.1 else -40):
+                    m.disc(0, 0, 0, r, WHITE, 8)
+        with m.at(0, 0, 0, ry=22):  # drop label tilted up the shoulder of the bottle
+            with m.at(0, 0.02, 0.235, rx=-8):
+                m.disc(0, -0.01, 0.024, 0.115, PAPER, 10)
+                m.quad([(x, y, 0.034) for x, y in ((0, 0.085), (0.022, 0.035), (0.05, -0.012), (0.05, -0.045), (0.025, -0.07), (-0.025, -0.07), (-0.05, -0.045), (-0.05, -0.012), (-0.022, 0.035))],
+                       (0, 0, 1), MAGENTA)
 
 
 def star_prop(m: Model) -> None:

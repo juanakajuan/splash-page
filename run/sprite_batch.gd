@@ -8,11 +8,9 @@ const SHADER := preload("res://shaders/sprite.gdshader")
 
 var _data := PackedFloat32Array()
 var _count := 0
-var _capacity := 0
 
 
 func setup(atlas: Texture2D, cell: int, rows: int, capacity: int, bias: float = 1.2, columns: int = 8) -> void:
-	_capacity = capacity
 	_data.resize(capacity * STRIDE)
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2.ONE
@@ -46,7 +44,7 @@ func begin() -> void:
 
 
 func push(pos: Vector3, size: float, frame: int, row: int, flip: float, flash: float, tint: Color, squash: float = 1.0) -> void:
-	if _count >= _capacity:
+	if _count >= multimesh.instance_count:
 		return
 	var i := _count * STRIDE
 	_count += 1

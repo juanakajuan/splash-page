@@ -60,13 +60,13 @@ def sweep(key: str, dur: float, pts: list[tuple[float, float]], q: float = 1.2) 
     w = np.hanning(1025)[:1024]
     for i in range(0, n + 1024, 512):
         f = float(np.exp(np.interp(i / n, [p for p, _ in pts], np.log([v for _, v in pts]))))
-        seg = eqp(raw[i : i + 1024] if i + 1024 <= len(raw) else np.zeros(1024), band("bp", f, q), band("lp", f * 3))
+        seg = eqp(raw[i : i + 1024], band("bp", f, q), band("lp", f * 3))
         out[i : i + 1024] += seg * w
     out = out[512 : n + 512]
     return np.asarray(out / (np.abs(out).max() + 1e-9))
 
 
-def crackle(key: str, dur: float, rate: float, lo: float, hi: float, env: F | None = None) -> F:
+def crackle(key: str, dur: float, rate: float, lo: float, hi: float, env: F) -> F:
     """Paper, rubble and sparks: random tiny resonant grains."""
     r = rng("crackle", key)
     n = int(dur * SR)
@@ -77,9 +77,7 @@ def crackle(key: str, dur: float, rate: float, lo: float, hi: float, env: F | No
         t = np.arange(int(r.uniform(0.002, 0.012) * SR)) / SR
         g = r.exponential(0.35) * np.sin(2 * np.pi * f * t + r.uniform(0, 6)) * np.exp(-t / r.uniform(0.0006, 0.003)) * np.clip(t / 0.0003, 0, 1)
         out[p : p + len(t)] += g
-    out = out[:n]
-    if env is not None:
-        out = out * env
+    out = out[:n] * env
     return np.asarray(out / (np.abs(out).max() + 1e-9))
 
 

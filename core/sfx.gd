@@ -85,7 +85,6 @@ func music(track: StringName) -> void:
 		return
 	_track = track
 	_music.stream = _run_mix if track == RUN else _loop(track)
-	_music.volume_db = 0.0
 	_music.play()
 
 

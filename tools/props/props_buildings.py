@@ -222,7 +222,6 @@ def building_b(m: Model) -> None:
                     x = -ln / 2 + 0.4 + cell * i
                     tall = 0.55 if i in (0, n) else 0.25
                     m.box(x, base - 0.5, 0.17, cell * 0.24 + 0.1, y1 - base + 0.5 + tall, 0.34, pier, hide="kb")
-        nw, nd = tiers[t + 1][:2] if t < 2 else (0.0, 0.0)
         if t < 2:
             m.quad([(-w / 2, y1, -d / 2), (w / 2, y1, -d / 2), (w / 2, y1, d / 2), (-w / 2, y1, d / 2)], (0, 1, 0), "#7cc4bd")
             for sz in (-1, 1):
@@ -248,10 +247,9 @@ def building_b(m: Model) -> None:
         for sx in (-1, 1):
             m.box(sx * 3.05, 0, 0.55, 0.5, 5.4, 0.9, pier, hide="kb")
             m.lathe(sx * 3.05, 5.4, 0.55, [(0.4, 0), (0, 0.8)], gold, 4, hide="b")
-            for x in (4.4,):
-                m.rect(sx * x, 0.9, 0.06, 1.7, 2.9, gold)
-                m.rect(sx * x, 1.1, 0.1, 1.35, 2.5, GLASS)
-                m.quad([(sx * x - 0.4, 1.2, 0.14), (sx * x, 1.2, 0.14), (sx * x + 0.45, 3.5, 0.14), (sx * x + 0.05, 3.5, 0.14)], (0, 0, 1), GLINT)
+            m.rect(sx * 4.4, 0.9, 0.06, 1.7, 2.9, gold)
+            m.rect(sx * 4.4, 1.1, 0.1, 1.35, 2.5, GLASS)
+            m.quad([(sx * 4.4 - 0.4, 1.2, 0.14), (sx * 4.4, 1.2, 0.14), (sx * 4.4 + 0.45, 3.5, 0.14), (sx * 4.4 + 0.05, 3.5, 0.14)], (0, 0, 1), GLINT)
         m.box(0, 0, 0.08, W + 0.2, 0.7, 0.3, teal, hide="kb")
     # crown
     y = 24.6
@@ -307,10 +305,9 @@ def building_c(m: Model) -> None:
             if j < 3:  # stair to the next landing
                 xa, xb = (x0 + 0.5, x1 - 0.7) if j % 2 == 0 else (x1 - 0.5, x0 + 0.7)
                 ny = (7.6, 10.6, 13.4)[j]
+                tread = 0.28 if xb > xa else -0.28
                 for zz in (0.45, 1.05):
-                    m.solid([(xa, y + 0.1, zz), (xa + (0.28 if xb > xa else -0.28), y + 0.1, zz), (xb, ny + 0.1, zz), (xb - (0.28 if xb > xa else -0.28), ny + 0.1, zz),
-                             (xa, y + 0.1, zz + 0.08), (xa + (0.28 if xb > xa else -0.28), y + 0.1, zz + 0.08), (xb, ny + 0.1, zz + 0.08), (xb - (0.28 if xb > xa else -0.28), ny + 0.1, zz + 0.08)],
-                            [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], iron)
+                    m.prism([(xa, y + 0.1), (xa + tread, y + 0.1), (xb, ny + 0.1), (xb - tread, ny + 0.1)], zz, zz + 0.08, iron)
                 for k in range(1, 7):
                     f = k / 7
                     m.box(xa + (xb - xa) * f, y + 0.1 + (ny - y) * f, 0.79, 0.3, 0.07, 0.6, "#5a68a0", hide="b")
@@ -653,11 +650,9 @@ def building_f(m: Model) -> None:
         for i in range(11):
             a = math.radians(-92 + 184 * i / 10)
             arc.append(((gr + 0.62) * math.cos(a), (gr + 0.62) * math.sin(a)))
-        for i in range(10):
+        for i in range(11):
             a = math.radians(-92 + 184 * (10 - i) / 10)
             arc.append(((gr + 0.28) * math.cos(a), (gr + 0.28) * math.sin(a)))
-        a = math.radians(-92)
-        arc.append(((gr + 0.28) * math.cos(a), (gr + 0.28) * math.sin(a)))
         m.prism(arc, -0.22, 0.22, gold)
     hatch(m, -4.4, H, -3.3, stone, navy, RED)
     ac(m, 4.4, H, -3.3, 0.9)

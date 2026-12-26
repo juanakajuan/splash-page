@@ -30,7 +30,6 @@ var _sweep_time := 0.0
 var _sweep_angle := 0.0
 var _sweep_turn := 1.0
 var _sweep_arms := 1
-var _tick := 0.0
 
 
 func _init(run: Run, f: Foe) -> void:
@@ -91,7 +90,7 @@ func _check_stage() -> void:
 			_run.panel.resize(0.84, 2.0)
 		else:
 			_run.hud.caption("\"No colour. No heroes. NO SEQUELS!\"", true)
-			_run.drain_colour()
+			_run.crisis.set_mono(true)
 			_run.panel.resize(0.88, 2.0)
 	_run.pickups.drop(Pickups.Kind.HOTDOG, _run.panel.random_point(4.0))
 
@@ -100,10 +99,9 @@ func _start(dir: Vector2) -> void:
 	var pattern: Array = PATTERNS[foe.def.id]
 	var move: Move = pattern[_step % pattern.size()]
 	_step += 1
-	var hero := _run.hero.pos
 	match move:
 		Move.SLAM:
-			_leap_to(hero, 0.95)
+			_leap_to(_run.hero.pos, 0.95)
 			_encore = stage == 2 and foe.def.id == &"primate"
 		Move.NOVA:
 			_nova()
@@ -229,7 +227,6 @@ func _begin_sweep(dir: Vector2) -> void:
 	_run.after(0.8, func() -> void:
 		if foe.alive:
 			_sweep_time = 3.0
-			_tick = 0.0
 			Sfx.play(&"laser", 0.0, 0.6))
 
 
@@ -263,8 +260,7 @@ func _call_help() -> void:
 func _cut() -> void:
 	var hero := _run.hero.pos
 	var middle := _run.panel.centre()
-	var angle := randf() * TAU
-	var along := Vector2.from_angle(angle)
+	var along := Vector2.from_angle(randf() * TAU)
 	var point := hero.lerp(middle, 0.55)
 	var side := along.orthogonal()
 	if (hero - point).dot(side) < 0.0:

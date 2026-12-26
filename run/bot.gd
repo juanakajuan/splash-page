@@ -38,7 +38,7 @@ func steer() -> void:
 	want += _dodge(hero.pos)
 	var goal := hero.pos
 	var pull := 1.0
-	if _run.panel.is_announced() or _run.panel.is_tight:
+	if _run.panel.announced or _run.panel.is_tight:
 		var edge := _run.panel.distance_to_target(hero.pos)
 		goal = _run.panel.target_centre()
 		pull = 6.0 if edge > -2.0 else 0.7
@@ -86,7 +86,7 @@ func _aim() -> void:
 ## Steps out of telegraphed circles, lanes and sweeping beams, as a player watching the screen would.
 func _dodge(at: Vector2) -> Vector2:
 	var out := Vector2.ZERO
-	for m: Fx.Mark in _run.fx.marks():
+	for m: Fx.Mark in _run.fx.marks:
 		var rel := at - Vector2(m.pos.x, m.pos.z)
 		if m.mode == Fx.Mode.DANGER and m.size.x > 3.0:
 			var reach := m.size.x * 0.5 + 0.9

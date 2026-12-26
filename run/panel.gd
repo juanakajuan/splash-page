@@ -13,11 +13,11 @@ var rot := Vector2.ZERO
 var cutting := false
 var cut := Vector4.ZERO
 var is_tight := false
+var announced := false
 
 var _shape := Defs.Shape.STATIC
 var _next_a := NOWHERE
 var _next_rot := 0.0
-var _announced := false
 var _drift := Vector2.ZERO
 var _full := Vector2.ZERO
 var _age := 0.0
@@ -46,20 +46,12 @@ func centre() -> Vector2:
 
 
 func target_centre() -> Vector2:
-	return Vector2(_next_a.x, _next_a.y) if _announced else centre()
-
-
-func target_half() -> Vector2:
-	return Vector2(_next_a.z, _next_a.w) if _announced else Vector2(rect_a.z, rect_a.w)
-
-
-func is_announced() -> bool:
-	return _announced
+	return Vector2(_next_a.x, _next_a.y) if announced else centre()
 
 
 ## Distance from the panel that is coming next, or the current one if none is.
 func distance_to_target(p: Vector2) -> float:
-	return _box(p, _next_a, _next_rot) if _announced else distance_to_edge(p)
+	return _box(p, _next_a, _next_rot) if announced else distance_to_edge(p)
 
 
 func random_point(margin: float) -> Vector2:
@@ -79,8 +71,7 @@ func announce(shape: Defs.Shape, half: Vector2, hero: Vector2, life: float) -> v
 			break
 	_next_a = Vector4(clampf(spot.x, -LIMIT, LIMIT), clampf(spot.y, -LIMIT, LIMIT), half.x, half.y)
 	_next_rot = randf_range(-0.3, 0.3) if shape == Defs.Shape.TILT else 0.0
-	_announced = true
-	push()
+	announced = true
 
 
 ## Collapse from the whole city down to the announced panel.
@@ -90,13 +81,13 @@ func close_in(time: float) -> void:
 	_hop = 0.0
 	_full = Vector2(_next_a.z, _next_a.w)
 	_drift = Vector2.from_angle(randf() * TAU) * 1.7
-	_announced = false
+	announced = false
 	_animate(_next_a, _next_rot, time, Tween.EASE_IN)
 
 
 func open_city(time: float) -> void:
 	is_tight = false
-	_announced = false
+	announced = false
 	cutting = false
 	rect_b = NOWHERE
 	_animate(CITY, 0.0, time, Tween.EASE_OUT)
@@ -174,9 +165,8 @@ func push() -> void:
 	RenderingServer.global_shader_parameter_set(&"panel_cut", cut)
 	RenderingServer.global_shader_parameter_set(&"panel_cut_on", 1.0 if cutting else 0.0)
 	RenderingServer.global_shader_parameter_set(&"panel_next_a", _next_a)
-	RenderingServer.global_shader_parameter_set(&"panel_next_b", NOWHERE)
 	RenderingServer.global_shader_parameter_set(&"panel_next_rot", Vector2(_next_rot, 0.0))
-	RenderingServer.global_shader_parameter_set(&"panel_next_on", 1.0 if _announced else 0.0)
+	RenderingServer.global_shader_parameter_set(&"panel_next_on", 1.0 if announced else 0.0)
 
 
 static func _box(p: Vector2, r: Vector4, angle: float) -> float:

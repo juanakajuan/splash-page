@@ -2,7 +2,6 @@
 from rig import *
 from ink import *
 from faces import *
-from heroes_a import goon, head_goon
 
 # ================================================================= Ninja
 @mat("nj_head", "green", shade=-.1, vis=False)
@@ -45,7 +44,7 @@ def ninja(clip, t, view, hi=False, pose=None):
         out.append(ribbon(trail(nk + (0, -.08, .02), (.12 * (i * 2 - 1), -1, .12 + .10 * i), .92 - .22 * i, .13, t, ph=.22 * i, droop=.18), [(0, .050), (.5, .085), (1, .10)], .02, "nj_scarf", side=(.35, 0, 1), group=f"scarf{i}"))
     for k in (-1, 1):
         Q = r.arm_path(k)
-        out.append(limb(Q, [(0, .055), (.15, .070), (.5, .052), (1, .046)], "c:green", f"arm{k}", 0, .72, nu=18)); out.append(limb(Q, .056, "c:purple", f"cuff{k}", .62, 1, nu=16, cap0=.3)); out += fist(r.hand(k), .066, "c:green", f"fist{k}", k=k, detail=True)
+        out.append(limb(Q, [(0, .055), (.15, .070), (.5, .052), (1, .046)], "c:green", f"arm{k}", 0, .72, nu=18)); out.append(limb(Q, .056, "c:purple", f"cuff{k}", .62, 1, nu=16, cap0=.3)); out += fist(r.hand(k), .066, "c:green", f"fist{k}", k=k)
         Q = r.leg_path(k)
         out.append(limb(Q, [(0, .098), (.35, .092), (.6, .078), (1, .05)], "c:green", f"leg{k}", 0, .78, nu=20)); out.append(limb(Q, [(.6, .070), (1, .056)], "c:purple", f"wrap{k}", .62, 1, nu=16, cap0=.3))
         out += boot(r.footM[k], "c:ink", L=.24, W=.060, ah=.07, H=.055, group=f"foot{k}")
@@ -61,8 +60,7 @@ def _(P):
     pn = np.where(f, np.maximum(ax - .185, np.abs(z - .02) - .135), 1); P.fill(pn < 0, "orange"); P.ink(np.abs(pn) < P.lw * .6)
     g = np.where(f, ell(x, z, -.085, .03, .066), 1); P.fill(g < 0, "cream"); P.ink(np.abs(g) < P.lw * .6); P.ink(f & stroke(x, z, [(-.085, .03), (-.05, .07)], P.lw * 1.1, smooth=False, taper=(1, 1)))
     for i in range(3): P.ink(f & (np.abs(z - .075 + i * .048) < P.lw * .7) & (x > .02) & (x < .15))
-    for sx in (-1, 1):
-        for sz in (-1, 1): P.ink((np.hypot(ax - .265, np.abs(z) - .215) < P.lw * 1.3) & (np.abs(y) > .17))
+    P.ink((np.hypot(ax - .265, np.abs(z) - .215) < P.lw * 1.3) & (np.abs(y) > .17))
 
 @mat("rb_head", "steel", light=.93)
 def _(P):
@@ -124,12 +122,11 @@ def _(P):
 def jetgoon(clip, t, view, hi=False, pose=None):
     P = pose or Pose(t=t)
     s = sin(t)
+    far = 1 if view == "back" else -1
     if not pose:
         P.root = (.03 * sin(t), 0, .80 + .06 * sin(t)); P.lean = 20 + 3 * cos(t); P.head = (-16, 24, 4 * cos(t)); P.chest_roll = 4 * cos(t)
-        far = 1 if view == "back" else -1
         P.arm = {far: (62 + 5 * s, 26, 34, 0), -far: (-30 + 6 * cos(t), 40, 50, 0)}
         P.foot = {1: (-.24 - .05 * s, .13 + .03 * cos(t) + P.root[2] , -48), -1: (-.02 - .05 * cos(t), .02 + .05 * s + P.root[2], -38)}
-    far = 1 if view == "back" else -1
     r = Rig(P, hip=.74, hw=.11, torso=.58, sw=.28, up=.26, fore=.25, ah=.08, neck=.24)
     out = []
     tor = loft([(-.10, .14, .12, .14), (.02, .165, .14, .15), (.15, .175, .145, .14), (.35, .235, .165, .15), (.48, .245, .15, .15), (.56, .14, .10, .11), (.62, .08, .08, .08)], "jg_suit", nu=44, sub=5, group="torso"); blend_xf(tor, r.pelvis, r.chest0, 0, .2); out.append(tor)
@@ -145,7 +142,7 @@ def jetgoon(clip, t, view, hi=False, pose=None):
         out.append(tube(Q, [(0, .7 * w), (.28, w), (.65, .55 * w), (1, .01)], "jetflame", nu=16, group=f"fl{k}"))
         Qa = r.arm_path(k)
         out.append(limb(Qa, [(0, .085), (.12, .105), (.5, .080), (1, .070)], "c:purple", f"arm{k}", 0, .72, nu=20)); out.append(limb(Qa, [(.58, .095), (.7, .090), (1, .070)], "c:orange", f"cuff{k}", .6, 1, nu=18, cap0=.2))
-        hm = r.hand(k); out += fist(hm, .088, "c:orange", f"fist{k}", k=k, detail=True)
+        hm = r.hand(k); out += fist(hm, .088, "c:orange", f"fist{k}", k=k)
         if k == far:
             G = frame(at(hm, (0, 0, .08)), hm[:3, 2] + np.array([0, .1, .1])) @ T(0, .06, 0)
             out += [tube([(0, 0, -.06), (0, 0, .16)], [(0, .065), (1, .075)], "c:steel", nu=16, group="gun", cap0=.8, cap1=.1).xf(G), tube([(0, 0, .16), (0, 0, .19)], .098, "c:green", nu=18, group="gunr", cap0=.05, cap1=.05).xf(G), tube([(0, 0, .19), (0, 0, .30)], [(0, .040), (1, .030)], "c:steel", nu=12, group="gunb").xf(G), ball((0, 0, .32), .044, "f:lime", group="guntip", nu=12, nv=8).xf(G)]
@@ -171,8 +168,7 @@ def _(P):
 def slime(clip, t, view, hi=False, pose=None):
     a = t % 1; hop = max(0, math.sin(TAU * (a - .15))) if .15 < a < .65 else 0
     keys = np.array([[0, .78], [.10, .70], [.2, 1.12], [.4, 1.12], [.55, 1.10], [.66, .74], [.78, .94], [.90, 1.02], [1, .78]])
-    from scipy.interpolate import CubicSpline as CS
-    sq = float(CS(*keys.T, bc_type="periodic")(a)); w = 1 / math.sqrt(sq); z0 = .26 * hop
+    sq = float(CubicSpline(*keys.T, bc_type="periodic")(a)); w = 1 / math.sqrt(sq); z0 = .26 * hop
     wob = .05 * sin(2 * t)
     body = loft([(.0, .40, .40, .40), (.05, .44, .43, .43), (.13, .41, .39, .40), (.30, .36, .34, .36), (.48, .32, .30, .32), (.64, .24, .22, .25, .02, -.03), (.76, .12, .11, .13, .03, -.07), (.84, .045, .045, .05, .03, -.12)], "sl_body", nu=60, sub=6, group="body")
     v = body.V; th = np.arctan2(v[:, 1], v[:, 0]); k = np.clip(1 - v[:, 2] / .16, 0, 1); body.V[:, :2] *= (1 + .10 * k * np.cos(th * 6 + .6) * (1 - hop))[:, None]
@@ -255,7 +251,7 @@ def brute(clip, t, view, hi=False, pose=None):
     for k in (-1, 1):
         Q = r.arm_path(k)
         out.append(limb(Q, [(0, .20), (.10, .265), (.27, .225), (.40, .185), (.48, .155), (.62, .215), (.74, .205), (1, .125)], "c:purple", f"arm{k}", 0, 1, nu=30)); out.append(limb(Q, [(.80, .205), (.86, .195), (1, .155)], "c:orange", f"band{k}", .80, .98, nu=28, cap0=.15, cap1=.15))
-        H2 = r.hand(k); out += fist(H2, .235, "c:purple", f"fist{k}", k=k, detail=True)
+        H2 = r.hand(k); out += fist(H2, .235, "c:purple", f"fist{k}", k=k)
         Ql = r.leg_path(k); out.append(limb(Ql, [(0, .215), (.2, .21), (.45, .155), (.52, .14), (.65, .16), (1, .11)], "c:purple", f"leg{k}", 0, .8, nu=26)); out.append(limb(Ql, [(0, .235), (.2, .228), (.26, .222)], "c:orange", "torso", 0, .24, nu=26, cap1=.05))
         out.append(limb(Ql, [(.60, .188), (.68, .182), (1, .125)], "c:orange", f"boot{k}", .60, 1, nu=24, cap0=.15)); out += boot(r.footM[k], "c:orange", L=.44, W=.135, ah=.13, H=.13, group=f"foot{k}")
     return out
@@ -299,7 +295,6 @@ def blank(clip, t, view, hi=False, pose=None):
         for c, rr, nm in ((r.sh[k], .080, "js"), (r.el[k], .058, "je"), (r.kn[k], .074, "jk"), (r.hipj[k], .085, "jh")): out.append(ball(c, rr, "bk_joint", group=f"{nm}{k}", nu=18, nv=11))
         out += open_hand(r.hand(k), .072, "c:sketch", f"hand{k}", k=k); out += boot(r.footM[k], "c:sketch", L=.29, W=.070, ah=.08, H=.07, group=f"foot{k}")
     # construction lines that overshoot the figure
-    w = lambda s: g.normal(0, s, 3)
     def pen(pts, rr=.011, n=16): out.append(tube(spline_path(np.array(pts) + g.normal(0, .010, (len(pts), 3)), n), rr, "f:pblue", nu=6, group="pen"))
     top = at(H, (0, 0, .30)); pen([top, at(H, (.01, 0, .17))]); pen([at(r.chest0, (-.40, 0, .555)), at(r.chest0, (-.25, 0, .565))]); pen([at(r.chest0, (.25, 0, .565)), at(r.chest0, (.40, 0, .55))])
     a = np.linspace(0, TAU * .94, 26); e = .05 * (j % 2)

@@ -181,8 +181,7 @@ vec3 street(vec2 p, float w) {
 	}
 	if (id == vec2(0.0)) {
 		float r = length(p);
-		vec3 round_plaza = r < 14.6 ? plaza(p, r, w) : vec3(0.0);
-		if (r < 13.6) { return round_plaza; }
+		if (r < 13.6) { return plaza(p, r, w); }
 		vec3 col = verge(lawn(p, w), gravel(p, w), min(abs(p.x), abs(p.y)) - 2.2, w);
 		col = mix(col, WALK * 1.15, fill(r - 14.2, w));
 		col = mix(col, INK, 0.85 * band(r - 14.2, 0.05, w));
@@ -239,7 +238,7 @@ void fragment() {
 	float line = 1.0 - smoothstep(0.34 - w, 0.34 + w, abs(sd));
 	float marker = 0.0;
 	if (panel_next_on > 0.5) {
-		float m = max(march(p, panel_next_a, panel_next_rot.x), march(p, panel_next_b, panel_next_rot.y));
+		float m = march(p, panel_next_a, panel_next_rot.x);
 		marker = clamp(m, 0.0, 1.0);
 		col = mix(col, vec3(1.0, 0.63, 0.03), marker);
 	}

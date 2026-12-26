@@ -2,13 +2,13 @@
 import math
 import numpy as np
 from scipy import ndimage as nd
+from geo import spline_path
 
 def hexc(h):
-    h = h.lstrip("#"); return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
 
 INK = hexc("14121f")
-_S = np.array([0.62, 0.50, 0.70])
-#        name: base | (base, shade) | (base, shade, light)
+#        name: (base, shade) | (base, shade, light)
 PALETTE = {
     "white": ("ffffff", "b9c6ea"), "paper": ("f4ead2", "c3b5b8"), "cream": ("fbeecb", "d3b498"),
     "red": ("e5322d", "a81c3e", "ff6a4d"), "deepred": ("a81c33", "6c1236"),
@@ -36,8 +36,7 @@ PALETTE = {
 IDX = {k: i for i, k in enumerate(PALETTE)}
 _rows = []
 for v in PALETTE.values():
-    v = (v,) if isinstance(v, str) else v
-    b = hexc(v[0]); s = hexc(v[1]) if len(v) > 1 else b * _S; l = hexc(v[2]) if len(v) > 2 else b
+    b = hexc(v[0]); s = hexc(v[1]); l = hexc(v[2]) if len(v) > 2 else b
     _rows.append([s, b, l])
 TONES = np.array(_rows)
 
@@ -59,14 +58,9 @@ def poly(x, y, pts):
         ins ^= ((ay > y) != (by > y)) & (x < ex * (y - ay) / (ey if abs(ey) > 1e-12 else 1e-12) + ax)
     return np.where(ins, -1, 1) * np.sqrt(d)
 
-def curve(pts, n=24):
-    from geo import spline_path
-    P = np.array([(a, b, 0) for a, b in pts], float)
-    return spline_path(P, n)[:, :2]
-
 def stroke(x, y, pts, w, smooth=True, taper=(0.15, 0.15)):
     """Brush stroke of full width w along pts, tapering to the given fraction at each end."""
-    P = curve(pts) if smooth and len(pts) > 2 else np.asarray(pts, float)
+    P = spline_path(np.array([(a, b, 0) for a, b in pts], float), 24)[:, :2] if smooth and len(pts) > 2 else np.asarray(pts, float)
     L = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; L = L / L[-1]
     best = np.full(x.shape, 1e9)
     for i in range(len(P) - 1):
@@ -89,7 +83,7 @@ class Paint:
         self.x, self.y, self.z = C[:, 0], C[:, 1], C[:, 2]
         self.back, self.lw = back, lw
         self.col = np.zeros(len(C), int); self.line = np.zeros(len(C), bool)
-        self.flat = np.zeros(len(C), bool); self.pale = np.zeros(len(C), bool)
+        self.flat = np.zeros(len(C), bool)
         self.fill(np.ones(len(C), bool), name)
 
     def fill(self, m, name, flat=False):
@@ -97,11 +91,6 @@ class Paint:
 
     def ink(self, m):
         self.line |= m
-
-    def shape(self, d, name, w=1.0, flat=False):
-        """Filled shape from a signed distance with an ink rim of w line widths."""
-        self.fill(d < 0, name, flat)
-        if w: self.ink(np.abs(d) < self.lw * w / 2)
 
 
 MATS = {}
@@ -119,7 +108,7 @@ def lookup(name):
     raise KeyError(name)
 
 
-def cel(ps, parts, lw_units, w_out=3.0, w_in=1.7, w_thin=1.1, sticker=0.0, S=4, jump=0.07, dot=None, ink=INK, rough=None, spot=0.0, hatch=None, res=1, at=(0, 0)):
+def cel(ps, parts, lw_units, w_out=3.0, w_in=1.7, w_thin=1.1, sticker=0.0, S=4, jump=0.07, dot=None, ink=INK, rough=None, hatch=None, res=1, at=(0, 0)):
     """Returns premultiplied RGBA at supersampled size. Widths are in output pixels; S is supersampling. res scales the clean-up filters and the pencil texture.
     at is where the top left pixel sits in the whole picture, so patterns line up when only part of it was rendered."""
     pid = ps["pid"]; h, w = pid.shape; on = pid > 0
@@ -148,7 +137,6 @@ def cel(ps, parts, lw_units, w_out=3.0, w_in=1.7, w_thin=1.1, sticker=0.0, S=4, 
         if dot is not None and th > -5:                    # Ben-Day transition between the lit and shadow bands
             yy, xx = np.divmod(ii, w); xx, yy = xx + at[0], yy + at[1]; band = np.clip((n - th) / dot[1], 0, 1)
             tn = np.where(v & (n >= th) & (band < 1) & dots(xx / S, yy / S, dot[0], 0.62 * (1 - band)), 0, tn)
-        if spot > 0 and th > -5: P.line = P.line | (n < th - spot); line.ravel()[ii] = P.line
         tone.ravel()[ii] = tn
     tone[(tone == 2) & (nd.uniform_filter((tone == 2).astype(np.float32), 5 * S * res) < 0.4)] = 1      # no highlight slivers
     tone[flat] = 1

@@ -9,11 +9,9 @@ enum Stat {
 enum Brain { CHASE, DASH, SHOOT, FLY, HOP, FUSE, BLANK, BOSS }
 enum Shape { STATIC, SLIDE, TILT, SPLIT, SHRINK, ARENA }
 
-const STAT_COUNT := 15
 const MAX_LEVEL := 5
 const POWER_SLOTS := 5
 const GEAR_SLOTS := 5
-const PAGES := 8
 const PAPER := Color("f4ead2")
 const INK := Color("14121f")
 const CYAN := Color("19b5e0")

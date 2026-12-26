@@ -89,13 +89,9 @@ func _drive() -> void:
 			return
 	# Give the dummy mixer time to release active streams before Godot exits.
 	for node: Node in tree.root.find_children("*", "AudioStreamPlayer", true, false):
-		var player := node as AudioStreamPlayer
-		if player:
-			player.stop()
+		(node as AudioStreamPlayer).stop()
 	for node: Node in tree.root.find_children("*", "AudioStreamPlayer3D", true, false):
-		var player3d := node as AudioStreamPlayer3D
-		if player3d:
-			player3d.stop()
+		(node as AudioStreamPlayer3D).stop()
 	_flush_saves()
 	if not _save_error.is_empty():
 		_fail(_save_error)
@@ -169,7 +165,7 @@ func _expect_lit(text: String) -> void:
 	var lit: Array[String] = []
 	for node: Node in tree.root.find_children("*", "Button", true, false):
 		var button := node as Button
-		if button and button.is_visible_in_tree() and not button.disabled:
+		if button.is_visible_in_tree() and not button.disabled:
 			var card := button as CoverCard
 			var is_lit := card._lit() if card else (button.is_hovered() or button.has_focus(true))
 			if is_lit:
@@ -219,7 +215,7 @@ func _tooltips() -> void:
 	var kit_icon: Control = null
 	for node: Node in tree.root.find_children("*", "TextureRect", true, false):
 		var ctrl := node as Control
-		if ctrl and ctrl.is_visible_in_tree() and ctrl.has_meta(&"_tip"):
+		if ctrl.is_visible_in_tree() and ctrl.has_meta(&"_tip"):
 			kit_icon = ctrl
 			break
 	if kit_icon == null:
@@ -335,7 +331,7 @@ func _arena() -> void:
 func _button(text: String) -> Button:
 	for node: Node in tree.root.find_children("*", "Button", true, false):
 		var button := node as Button
-		if button and button.is_visible_in_tree() and not button.disabled:
+		if button.is_visible_in_tree() and not button.disabled:
 			var card := button as CoverCard
 			if button.text == text or (card and card.title == text):
 				return button
@@ -346,7 +342,7 @@ func _button(text: String) -> Button:
 func _setting(text: String) -> Stepper:
 	for node: Node in tree.root.find_children("*", "Label", true, false):
 		var label := node as Label
-		if label and label.is_visible_in_tree() and label.text == text:
+		if label.is_visible_in_tree() and label.text == text:
 			return label.get_parent().get_child(label.get_index() + 1) as Stepper
 	return null
 
@@ -356,7 +352,7 @@ func _visible(text: String) -> bool:
 		return true
 	for node: Node in tree.root.find_children("*", "Label", true, false):
 		var label := node as Label
-		if label and label.is_visible_in_tree() and label.text == text:
+		if label.is_visible_in_tree() and label.text == text:
 			return true
 	return false
 

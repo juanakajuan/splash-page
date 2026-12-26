@@ -142,7 +142,6 @@ w.color = (0, 0, 0)
 sc.render.engine = "BLENDER_EEVEE"
 RX, RY = (600, 560) if tiles else (1800, 1100)
 sc.render.resolution_x, sc.render.resolution_y = RX, RY
-sc.eevee.taa_render_samples = 16
 sc.render.image_settings.file_format = "OPEN_EXR"
 sc.render.image_settings.color_depth = "32"
 sc.view_settings.view_transform = "Raw"

@@ -127,8 +127,7 @@ def main() -> None:
     addOpenTypeFeaturesFromString(font, "feature kern {\n" + "\n".join(rules) + "\n} kern;", tables=["GPOS"])
     after, _ = measure(save(font))
     font["head"].unitsPerEm = round(1000 / SCALE)
-    if "DSIG" in font:
-        del font["DSIG"]
+    del font["DSIG"]
     names = font["name"]
     for record in list(names.names):
         if record.nameID in (1, 3, 4, 16):

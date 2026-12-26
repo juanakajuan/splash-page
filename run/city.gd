@@ -49,8 +49,6 @@ func build() -> void:
 func paint(root: Node) -> void:
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var m := node as MeshInstance3D
-		if m.mesh == null:
-			continue
 		for i: int in m.mesh.get_surface_count():
 			var source := m.mesh.surface_get_material(i)
 			var bright := source != null and source.resource_name.contains("glow")
@@ -154,8 +152,6 @@ func _place_random(rng: RandomNumberGenerator, at: Vector2, names: Array[String]
 
 func _place(id: String, at: Vector2, turn: float) -> void:
 	var scene := load("res://assets/props/%s.glb" % id) as PackedScene
-	if scene == null:
-		return
 	var n := scene.instantiate() as Node3D
 	n.position = Vector3(at.x, 0, at.y)
 	n.rotation.y = turn

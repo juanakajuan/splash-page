@@ -118,10 +118,6 @@ def load_stamp(tree: Path = ROOT) -> dict:
 
 
 def save_stamp(meta_fp: str, asset_opts: dict[str, str]) -> None:
-    (ROOT / ".godot").mkdir(parents=True, exist_ok=True)
-    gdignore = ROOT / ".godot/.gdignore"
-    if not gdignore.exists():
-        gdignore.write_text("\n")
     (ROOT / STAMP).write_text(json.dumps({"meta_fp": meta_fp, "asset_opts": asset_opts}))
 
 

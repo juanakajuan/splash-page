@@ -13,18 +13,14 @@ func setup(run: Run) -> void:
 	_canvas.run = run
 
 
-func tick(_delta: float) -> void:
-	pass
-
-
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"pause") and _screen == null and _run:
+	if event.is_action_pressed(&"pause") and _screen == null:
 		_run.pause_game()
 		get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Settings.now.pause_unfocused and _run and _screen == null and not _run.bot and not OS.has_feature("editor"):
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and Settings.now.pause_unfocused and _screen == null and not _run.bot and not OS.has_feature("editor"):
 		_run.pause_game()
 
 
@@ -82,10 +78,6 @@ func _close() -> void:
 	_canvas.tips_enabled = true
 
 
-func _focus(b: Control) -> void:
-	b.grab_focus.call_deferred(MenuMouse.active)
-
-
 func _deal(cards: Array[Button]) -> void:
 	for i: int in cards.size():
 		var c := cards[i]
@@ -120,25 +112,22 @@ func _offer_card(o: Draft.Offer) -> CoverCard:
 	if o.kind == Draft.Kind.POWER or o.kind == Draft.Kind.GEAR:
 		c.pips = Defs.MAX_LEVEL
 		c.pips_full = o.level
-	if o.kind == Draft.Kind.POWER:
-		var def := Defs.powers[o.id]
-		var has_pair := _run.hero.gear.has(def.pair)
-		c.footnote = "Evolves with " + Defs.gear[def.pair].title
-		c.footnote_icon = Defs.icon(def.pair)
-		c.badge = Defs.icon(def.pair) if has_pair else null
+		var partner: StringName
+		var has_pair: bool
+		if o.kind == Draft.Kind.POWER:
+			partner = Defs.powers[o.id].pair
+			has_pair = _run.hero.gear.has(partner)
+			c.footnote = "Evolves with " + Defs.gear[partner].title
+		else:
+			var power := Defs.power_for_gear(o.id)
+			partner = power.id
+			has_pair = _run.hero.powers.has(partner)
+			c.footnote = "Evolves " + power.title
+		c.footnote_icon = Defs.icon(partner)
+		c.badge = Defs.icon(partner) if has_pair else null
 		c.footer_tip = Tooltips.for_pair_footer(o, has_pair)
 		if c.badge != null:
 			c.badge_tip = Tooltips.for_pair_badge(o)
-	elif o.kind == Draft.Kind.GEAR:
-		var power := Defs.power_for_gear(o.id)
-		if power != null:
-			var has_pair := _run.hero.powers.has(power.id)
-			c.footnote = "Evolves " + power.title
-			c.footnote_icon = Defs.icon(power.id)
-			c.badge = Defs.icon(power.id) if has_pair else null
-			c.footer_tip = Tooltips.for_pair_footer(o, has_pair)
-			if c.badge != null:
-				c.badge_tip = Tooltips.for_pair_badge(o)
 	return c
 
 
@@ -262,7 +251,7 @@ func show_pause(resume: Callable, quit: Callable) -> void:
 		card.add_child(list)
 		panels.add_child(card)
 	Look.centred(root, panels)
-	_focus(b)
+	b.grab_focus.call_deferred(MenuMouse.active)
 	var back := EscapeListener.new()
 	back.action = go
 	root.add_child(back)
@@ -285,7 +274,7 @@ func show_results(pay: int, news: Array[String]) -> void:
 	p.custom_minimum_size.x = 640
 	var v := Look.column(9)
 	v.add_child(Look.label("ISSUE SAVED!" if _run.won else "CANCELLED!", 88, Defs.RED))
-	v.add_child(Look.label("The Editor is out of a job." if _run.won else "%s made it to page %d of %d." % [hero.def.title, _run.page, Defs.PAGES], 26, Defs.INK, false))
+	v.add_child(Look.label("The Editor is out of a job." if _run.won else "%s made it to page %d of %d." % [hero.def.title, _run.page, Defs.pages.size()], 26, Defs.INK, false))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 26)
@@ -298,9 +287,7 @@ func show_results(pay: int, news: Array[String]) -> void:
 		"Damage", str(int(_run.damage_dealt)), "Plates", "%d of 4" % hero.plates.size(),
 	]
 	for i: int in facts.size():
-		var l := Look.label(facts[i], 26, Defs.INK if i % 2 == 0 else Defs.BLUE, i % 2 == 1)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		grid.add_child(l)
+		grid.add_child(Look.label(facts[i], 26, Defs.INK if i % 2 == 0 else Defs.BLUE, i % 2 == 1, 0, HORIZONTAL_ALIGNMENT_LEFT))
 	v.add_child(grid)
 	var kit := Look.row(6)
 	for id: StringName in hero.powers:
@@ -309,9 +296,7 @@ func show_results(pay: int, news: Array[String]) -> void:
 		kit.add_child(pic)
 	for id: StringName in hero.gear:
 		var pic := Look.picture(id, 48)
-		var power := Defs.power_for_gear(id)
-		var has_pair := power != null and hero.powers.has(power.id)
-		Tooltips.attach(pic, Tooltips.for_gear(id, hero.gear[id], has_pair))
+		Tooltips.attach(pic, Tooltips.for_gear(id, hero))
 		kit.add_child(pic)
 	v.add_child(kit)
 	v.add_child(Look.royalties("+%d ROYALTIES" % pay, 46, Defs.ORANGE.darkened(0.12)))

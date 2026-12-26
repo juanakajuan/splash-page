@@ -169,15 +169,12 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	# Escape backs out, except for Pause, which it is the usual key for.
 	var escape := event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE
-	if event is InputEventJoypadButton or (escape and _waiting != &"pause"):
-		_rebuild()
-	elif Settings.rebind(_waiting, event):
+	if event is InputEventJoypadButton or (escape and _waiting != &"pause") or Settings.rebind(_waiting, event):
 		_rebuild()
 
 
 func _row(text: String, control: Control, width: float = CONTROL_WIDTH) -> void:
-	var l := Look.label(text, 24, Defs.INK, false)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var l := Look.label(text, 24, Defs.INK, false, 0, HORIZONTAL_ALIGNMENT_LEFT)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows.add_child(l)
 	control.custom_minimum_size = Vector2(width, 44)
@@ -201,9 +198,8 @@ func _slider(text: String, value: float, changed: Callable, low: float = 0.0, hi
 	s.step = 0.05
 	s.value = value
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var amount := Look.label("%d%%" % roundi(value * 100.0), 24, Defs.INK)
+	var amount := Look.label("%d%%" % roundi(value * 100.0), 24, Defs.INK, true, 0, HORIZONTAL_ALIGNMENT_RIGHT)
 	amount.custom_minimum_size.x = 64
-	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	s.value_changed.connect(func(x: float) -> void:
 		amount.text = "%d%%" % roundi(x * 100.0)
 		changed.call(x))

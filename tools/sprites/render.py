@@ -43,13 +43,12 @@ class Stage:
         nt.links.new(pi.outputs["Fac"], co.inputs[0]); nt.links.new(ge.outputs["Backfacing"], co.inputs[1]); aov("aux", co.outputs[0])
         return m
 
-    def camera(self, M, ortho=None, fov=None, shift=(0, 0), light=LIGHT_CAM):
+    def camera(self, M, ortho=None, fov=None, light=LIGHT_CAM):
         """M: 4x4 camera-to-world, looking along -Z, up +Y."""
         self.cam.matrix_world = Matrix(M.tolist()); d = self.cam.data
         d.clip_start = 0.01; d.clip_end = 500
         if ortho: d.type = "ORTHO"; d.ortho_scale = ortho
         else: d.type = "PERSP"; d.sensor_fit = "HORIZONTAL"; d.angle = fov
-        d.shift_x, d.shift_y = shift
         self.M = M; self.light = np.asarray(light, float) / np.linalg.norm(light)
         L = M[:3, :3] @ self.light
         z = L; x = np.cross([0, 1, 0.01], z); x /= np.linalg.norm(x); y = np.cross(z, x)

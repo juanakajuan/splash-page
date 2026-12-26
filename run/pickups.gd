@@ -146,9 +146,8 @@ func tick(delta: float) -> void:
 		items[keep] = item
 		keep += 1
 		if item.kind == Kind.SCRAP:
-			if n < SCRAP_CAP:
-				_write_scrap(n, item)
-				n += 1
+			_write_scrap(n, item)
+			n += 1
 		else:
 			item.phase += delta
 			var fall := maxf(1.0 - pow(item.age / MAIL_FALL, 2.0), 0.0) * MAIL_HEIGHT if item.kind == Kind.MAIL else 0.0

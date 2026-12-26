@@ -108,14 +108,12 @@ def eqp(x: F, *bands: Band, pad: float = 0.05) -> F:
 def convolve_circ(x: F, ir: F) -> F:
     """Stereo or mono x (.., N) with ir (2, M); returns (2, N), circular."""
     n = x.shape[-1]
-    if ir.shape[-1] > n:
-        ir = ir[:, :n]
     return np.asarray(sfft.irfft(sfft.rfft(x, axis=-1) * sfft.rfft(ir, n, axis=-1), n, axis=-1))
 
 
 @functools.lru_cache(maxsize=None)
-def room_ir(t60: float = 1.1, predelay: float = 0.012, bright: float = 0.6, seed: int = 1) -> F:
-    r = rng("room", seed)
+def room_ir(t60: float = 1.1, predelay: float = 0.012, bright: float = 0.6) -> F:
+    r = rng("room", 1)
     n = int((t60 * 1.3 + predelay) * SR)
     t = np.arange(n) / SR
     out = np.zeros((2, n))
@@ -254,14 +252,12 @@ def _ks(exc: F, per: F, damp: float, rho: float, rel_at: int, rel_rho: float, n:
 
 def pluck(m: float, dur: float, vel: float, r: np.random.Generator, bright: float = 0.6, t60: float = 3.0,
           pos: float = 0.18, damp: float = 0.12, slide: float = 0.0, slide_t: float = 0.09, tail: float = 0.25,
-          bend: float = 0.0, vib: float = 0.0) -> F:
-    """Karplus-Strong string. slide: semitones it starts from. bend: semitones reached late in the note."""
+          vib: float = 0.0) -> F:
+    """Karplus-Strong string. slide: semitones it starts from."""
     f0 = hz(m)
     n = int((dur + tail) * SR)
     t = np.arange(n) / SR
     cents = slide * np.clip(1 - t / slide_t, 0, 1) ** 1.5 + 0.10 * vel * np.exp(-t / 0.03)
-    if bend:
-        cents = cents + bend * np.clip((t - 0.06) / 0.12, 0, 1)
     if vib:
         cents = cents + vib * np.sin(2 * np.pi * 5.6 * t) * np.clip((t - 0.18) / 0.2, 0, 1)
     per = SR / (f0 * 2 ** (cents / 12))
@@ -410,7 +406,7 @@ def organ(m: float, dur: float, vel: float, r: np.random.Generator, bars: str = 
     return np.asarray(x * 0.13 * (0.6 + 0.4 * vel))
 
 
-def leslie(x: F, rate_hz: float, depth: float = 1.0) -> F:
+def leslie(x: F, rate_hz: float) -> F:
     """Mono in, stereo out: rotary doppler plus tremolo. Rate is snapped so the loop holds whole turns."""
     n = len(x)
     cyc = max(1, round(rate_hz * n / SR))
@@ -420,12 +416,12 @@ def leslie(x: F, rate_hz: float, depth: float = 1.0) -> F:
     idx = np.arange(n, dtype=np.float64)
     out = np.zeros((2, n))
     for ch, off in enumerate((0.0, 1.9)):
-        for sig, dd, ad, p in ((hi, 14.0, 0.34, ph + off), (lo, 5.0, 0.16, ph * 1.0 + off + 0.7)):
-            pos = idx - (30 + depth * dd * (1 + np.sin(p)))
+        for sig, dd, ad, p in ((hi, 14.0, 0.34, ph + off), (lo, 5.0, 0.16, ph + off + 0.7)):
+            pos = idx - (30 + dd * (1 + np.sin(p)))
             i0 = np.floor(pos).astype(np.int64)
             fr = pos - i0
             v = sig[i0 % n] * (1 - fr) + sig[(i0 + 1) % n] * fr
-            out[ch] += v * (1 - depth * ad * (0.5 + 0.5 * np.cos(p)))
+            out[ch] += v * (1 - ad * (0.5 + 0.5 * np.cos(p)))
     return out
 
 
@@ -549,12 +545,12 @@ def drum(name: str, v: int = 2, rr: int = 0) -> F:
     elif name in ("hat", "hatp", "hato"):
         d, tau = {"hat": (0.09, 0.022), "hatp": (0.07, 0.016), "hato": (0.42, 0.14)}[name]
         t = tt(d)
-        x = metal(40 + rr % 4, d, 2600, 15000, 170, 0.5, 0.25)[: len(t)] * 0.55
+        x = metal(40 + rr % 4, d, 2600, 15000, 170, 0.5, 0.25) * 0.55
         x = x + 0.30 * _noise(r, len(t), band("hp", 6200))
         x = eqp(x, band("hp", 4200), band("pk", 3600, 1, -4)) * np.exp(-t / tau) * np.clip(t / 0.0006, 0, 1)
     elif name in ("ride", "ridebell"):
         t = tt(1.7)
-        x = metal(60, 1.7, 420, 13000, 260, 1.5, 0.12)[: len(t)] * 0.42 * (0.35 + 0.65 * np.exp(-t / 0.10))
+        x = metal(60, 1.7, 420, 13000, 260, 1.5, 0.12) * 0.42 * (0.35 + 0.65 * np.exp(-t / 0.10))
         for q, a in ((2870, 0.26), (3910, 0.16), (5240, 0.07)):
             x = x + a * np.sin(2 * np.pi * q * j * t) * np.exp(-t / 0.05)
         if name == "ridebell":
@@ -563,7 +559,7 @@ def drum(name: str, v: int = 2, rr: int = 0) -> F:
         x = eqp(x, band("hp", 500), band("pk", 3300, 0.8, -3))
     elif name == "crash":
         t = tt(2.6)
-        x = metal(80 + rr % 3, 2.6, 300, 14500, 420, 2.2, 0.08)[: len(t)]
+        x = metal(80 + rr % 3, 2.6, 300, 14500, 420, 2.2, 0.08)
         x = x * (0.35 + 0.65 * np.exp(-t / 0.28)) * (1 - 0.6 * np.exp(-t / 0.006)) + 0.35 * _noise(r, len(t), band("hp", 2500)) * np.exp(-t / 0.09)
         x = eqp(x, band("hp", 280), band("pk", 3400, 0.8, -3))
     elif name in ("tomh", "tomm", "toml"):
@@ -573,28 +569,23 @@ def drum(name: str, v: int = 2, rr: int = 0) -> F:
         x = np.sin(ph) * np.exp(-t / 0.15) + 0.35 * np.sin(1.59 * ph) * np.exp(-t / 0.07) + 0.18 * np.sin(2.3 * ph) * np.exp(-t / 0.04)
         x += 0.22 * vel * _noise(r, len(t), band("bp", 1400, 0.6)) * np.exp(-t / 0.012)
         x = np.tanh(1.25 * x)
-    elif name in ("bongoh", "bongol", "congah", "congal", "bslap"):
-        f = {"bongoh": 494, "bongol": 330, "congah": 247, "congal": 165, "bslap": 500}[name]
+    elif name in ("bongoh", "bongol", "congal"):
+        f = {"bongoh": 494, "bongol": 330, "congal": 165}[name]
         t = tt(0.34)
         dec = 0.07 if name[0] == "c" else 0.036
         ph = 2 * np.pi * (f * j * t + 0.35 * vel * (1 - np.exp(-t / 0.012)))
         x = np.sin(ph) * np.exp(-t / dec) + 0.4 * np.sin(1.59 * ph + 1) * np.exp(-t / (dec * 0.45)) + 0.22 * np.sin(2.14 * ph) * np.exp(-t / (dec * 0.3))
-        x += (0.8 if name == "bslap" else 0.22) * vel * _noise(r, len(t), band("bp", 1700, 0.8)) * np.exp(-t / 0.007)
-        if name == "bslap":
-            x *= np.exp(-t / 0.035)
+        x += 0.22 * vel * _noise(r, len(t), band("bp", 1700, 0.8)) * np.exp(-t / 0.007)
     elif name == "shaker":
         t = tt(0.12)
         x = _noise(r, len(t), band("hp", 5200), band("lp", 11500)) * np.exp(-((t - 0.026) ** 2) / (2 * 0.013**2))
     elif name == "tamb":
         t = tt(0.22)
-        x = metal(90 + rr % 3, 0.22, 4200, 13500, 60, 0.35, 0.0)[: len(t)] * (np.exp(-t / 0.045) + 0.5 * np.exp(-((t - 0.02) ** 2) / 5e-5))
+        x = metal(90 + rr % 3, 0.22, 4200, 13500, 60, 0.35, 0.0) * (np.exp(-t / 0.045) + 0.5 * np.exp(-((t - 0.02) ** 2) / 5e-5))
     elif name == "snap":
         t = tt(0.16)
         x = _noise(r, len(t), band("bp", 1750 * j, 2.6)) * np.exp(-t / 0.011) * 2.2 + _noise(r, len(t), band("bp", 2700, 1.5)) * np.exp(-t / 0.004)
         x += 0.5 * np.roll(x, int(0.006 * SR)) * np.clip(t / 0.007, 0, 1)
-    elif name == "cowbell":
-        t = tt(0.28)
-        x = (np.sin(2 * np.pi * 562 * t) + 0.8 * np.sin(2 * np.pi * 845 * t) + 0.3 * np.sin(2 * np.pi * 1690 * t)) * np.exp(-t / 0.05)
     elif name.startswith("timp"):
         f = hz(float(name[4:]))
         t = tt(1.5)
@@ -612,15 +603,14 @@ def drum(name: str, v: int = 2, rr: int = 0) -> F:
 # ---------------------------------------------------------------- files
 
 def write_wav(path: Path, x: F) -> None:
-    x = np.atleast_2d(x)
     path.parent.mkdir(parents=True, exist_ok=True)
     d = rng("dither", path.name).triangular(-1, 0, 1, x.shape) / 32768
     data = np.clip(np.round((x + d) * 32767), -32768, 32767).astype("<i2")
     with wave.open(str(path), "wb") as f:
-        f.setnchannels(x.shape[0])
+        f.setnchannels(1)
         f.setsampwidth(2)
         f.setframerate(SR)
-        f.writeframes(data.T.tobytes())
+        f.writeframes(data.tobytes())
 
 
 def write_ogg(path: Path, x: F, quality: int = 6) -> None:

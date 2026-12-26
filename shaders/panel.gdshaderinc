@@ -5,7 +5,6 @@ global uniform vec2 panel_rot;
 global uniform vec4 panel_cut;
 global uniform float panel_cut_on;
 global uniform vec4 panel_next_a;
-global uniform vec4 panel_next_b;
 global uniform vec2 panel_next_rot;
 global uniform float panel_next_on;
 

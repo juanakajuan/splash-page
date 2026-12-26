@@ -21,7 +21,7 @@ func _ready() -> void:
 	_main.add_child(Look.button("Settings", show_settings, 420))
 	_main.add_child(Look.button("Quit", get_tree().quit, 420))
 	if Save.best_page > 0:
-		var best := "Best: page %d of %d, %d villains" % [Save.best_page, Defs.PAGES, Save.best_kills]
+		var best := "Best: page %d of %d, %d villains" % [Save.best_page, Defs.pages.size(), Save.best_kills]
 		_main.add_child(Look.label(best + (", %d %s saved" % [Save.wins, "issue" if Save.wins == 1 else "issues"] if Save.wins > 0 else ""), 20, Defs.PAPER, false, 6))
 	if opens_shop:
 		opens_shop = false
@@ -75,7 +75,6 @@ func show_heroes(focus_id: StringName = Save.hero_id) -> void:
 		var open: bool = Save.unlocked.get(id, false)
 		var c := CoverCard.new()
 		c.custom_minimum_size = Vector2(340, 590)
-		c.art_part = 0.6
 		c.masthead = "FEATURING" if open else "COMING SOON"
 		c.title = def.title if open else "???"
 		c.blurb = def.tagline + "\n" + def.trait_text if open else "To unlock: " + def.unlock_text
@@ -256,12 +255,10 @@ func _tip(icon: StringName, heading: String, text: String) -> HBoxContainer:
 	var r := Look.row(16)
 	r.add_child(Look.picture(icon, 96))
 	var words := Look.column(0)
-	var head := Look.label(heading.to_upper(), 32, Defs.BLUE)
-	var body := Look.label(text, 22, Defs.INK, false)
-	for l: Label in [head, body] as Array[Label]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		words.add_child(l)
+	words.add_child(Look.label(heading.to_upper(), 32, Defs.BLUE, true, 0, HORIZONTAL_ALIGNMENT_LEFT))
+	var body := Look.label(text, 22, Defs.INK, false, 0, HORIZONTAL_ALIGNMENT_LEFT)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size.x = 430
+	words.add_child(body)
 	r.add_child(words)
 	return r

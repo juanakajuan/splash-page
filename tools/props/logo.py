@@ -10,7 +10,7 @@ import numpy as np
 from contract import BRAND_DIR
 from ink2d import Canvas, Path, Pt, ell, poly, rr, smooth, sticker
 from palette import *
-from words import Style, envelope, layout, path_of
+from words import Style, envelope, extrude, layout, path_of
 
 LOGO, ICON = (1600, 980), (512, 512)
 
@@ -61,14 +61,7 @@ def letters(c: Canvas, st: Style, pen: float) -> None:
     """Extruded, inked and two-toned lettering; every weight follows from the pen width."""
     word = layout(st)
     paths = [path_of(cs) for cs in word]
-    dx, dy = st.shift
-    steps = 24
-    for grow, col in ((pen * 2.5, INK), (pen * 0.3, st.shadow)):
-        for i in range(steps, -1, -1):
-            with c.at(dx * i / steps, dy * i / steps):
-                for p in paths:
-                    c.fill(p, col)
-                    c.line(p, col, grow)
+    extrude(c, paths, st, 24, pen * 2.5, pen * 0.3)
     for p in paths:
         c.line(p, None, pen * 2.2)
     for cs, p in zip(word, paths, strict=True):
@@ -100,9 +93,9 @@ def logo() -> Canvas:
     ink_splash(c, splat(800, 610, 625, 262, 18, 4), 11)
     with c.at(280, 80, -3):
         page(c, 1030, 770, 455, (515, 260), 160, 12)
-    letters(c, Style("SPLASH", YELLOW, "#ff9a1e", "#8f1838", "", "", envelope(lambda u: 0.10 * np.sin(math.pi * u) - 0.05 * u, lambda u: 1 - 0.17 * np.sin(math.pi * u) - 0.05 * u, 0.02),
+    letters(c, Style("SPLASH", YELLOW, "#ff9a1e", "#8f1838", envelope(lambda u: 0.10 * np.sin(math.pi * u) - 0.05 * u, lambda u: 1 - 0.17 * np.sin(math.pi * u) - 0.05 * u, 0.02),
                      box=(75, 125, 1500, 560), letters=[(4, 0, 1), (2, 0, 1), (0, 0, 1), (0, 0, 1), (-2, 0, 1), (-4, 0, 1)], shift=(20, 24)), 15)
-    letters(c, Style("PAGE", "#ff4a3d", "#c4202f", DBLUE, "", "", envelope(lambda u: 0.14 - 0.14 * np.sin(math.pi * u) - 0.04 * u, lambda u: 1 - 0.04 * u, 0.02),
+    letters(c, Style("PAGE", "#ff4a3d", "#c4202f", DBLUE, envelope(lambda u: 0.14 - 0.14 * np.sin(math.pi * u) - 0.04 * u, lambda u: 1 - 0.04 * u, 0.02),
                      box=(425, 535, 1115, 815), shift=(16, 19)), 14)
     return c
 
@@ -112,11 +105,10 @@ def icon() -> Canvas:
     ink_splash(c, splat(256, 290, 205, 172, 14, 5)[:1], 9)
     with c.at(80, 58, -5):
         page(c, 340, 400, 318, (170, 165), 92, 10)
-    letters(c, Style("S", YELLOW, "#ff9a1e", "#8f1838", "", "", envelope(lambda u: 0 * u, lambda u: 0 * u + 1, 0.05), box=(112, 40, 384, 452), letters=[(4, 0, 1)], shift=(15, 18)), 12)
+    letters(c, Style("S", YELLOW, "#ff9a1e", "#8f1838", envelope(lambda u: 0 * u, lambda u: 0 * u + 1, 0.05), box=(112, 40, 384, 452), letters=[(4, 0, 1)], shift=(15, 18)), 12)
     return c
 
 
 if __name__ == "__main__":
-    BRAND_DIR.mkdir(exist_ok=True)
     sticker(logo(), 0, 9).save(BRAND_DIR / "logo.png")
     sticker(icon(), 0, 7).save(BRAND_DIR / "icon.png")

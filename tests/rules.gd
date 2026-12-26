@@ -275,6 +275,5 @@ func _press(code: Key) -> void:
 	for down: bool in [true, false] as Array[bool]:
 		var e := InputEventKey.new()
 		e.keycode = code
-		e.physical_keycode = code
 		e.pressed = down
 		Input.parse_input_event(e)
