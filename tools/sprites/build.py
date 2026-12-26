@@ -69,6 +69,15 @@ def pack(name):
             at[y:y + cell, x:x + cell] = px
     return at
 
+def _render_threads(args):
+    for a in args:
+        if a.startswith("threads="):
+            return max(1, int(a.split("=", 1)[1]))
+    env = os.environ.get("SPLASH_THREADS")
+    if env:
+        return max(1, int(env))
+    return max(2, os.cpu_count() or 4)
+
 def _tmp_prefix():
     base = "/dev/shm" if os.path.isdir("/dev/shm") and os.access("/dev/shm", os.W_OK) else tempfile.gettempdir()
     return os.path.join(base, "splash-sprites-exr", str(os.getpid()))
@@ -83,7 +92,7 @@ if __name__ == "__main__":
     stage = None
     if not only_pack:
         import render
-        stage = render.Stage(_tmp_prefix(), threads=int(os.environ.get("SPLASH_THREADS") or os.cpu_count() or 4))
+        stage = render.Stage(_tmp_prefix(), threads=_render_threads(args))
     # Overlap NumPy/SciPy inking with the next Cycles render inside each worker.
     with ThreadPoolExecutor(max_workers=2) as ink_pool:
         for a in names:
