@@ -78,6 +78,7 @@ func _ready() -> void:
 		l.font = font
 		l.font_size = 72
 		l.outline_size = 26
+		l.outline_modulate = Defs.INK
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true
 		l.render_priority = 4
@@ -175,7 +176,6 @@ func number(foe: Foe, amount: float, crit: bool) -> void:
 	var l := _numbers[i]
 	l.text = str(maxi(roundi(_number_sum[i]), 1)) + ("!" if crit else "")
 	l.modulate = Defs.YELLOW if crit else Color.WHITE
-	l.outline_modulate = Defs.RED if crit else Defs.INK
 	l.pixel_size = 0.0066 if crit else 0.0054
 	l.visible = true
 

@@ -9,6 +9,9 @@ const SIDE := 72
 const HALF := SIDE * CELL * 0.5
 const CAP := 320
 const TOSS_TIME := 0.7
+const FLASH_TIME := 0.09
+## A villain under constant fire blinks this many seconds apart, instead of staying white.
+const FLASH_REST := 0.35
 const VIEW := Vector2(24.0, 17.0)
 
 var foes: Array[Foe] = []
@@ -159,7 +162,8 @@ func hurt(f: Foe, amount: float, source: StringName, knock: Vector2 = Vector2.ZE
 	_run.record.dealt(f, final, source)
 	f.hp -= final
 	_run.damage_dealt += final
-	f.flash = 0.09
+	if f.flash < -FLASH_REST:
+		f.flash = FLASH_TIME
 	if f.brain == null:
 		f.knock += knock * (0.3 if f.elite or f.def.radius > 1.0 else 1.0)
 	_run.fx.number(f, final, crit)

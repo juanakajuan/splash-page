@@ -9,7 +9,13 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest, repeat_disable;
 // Half the width of an outline, in pixels of a 900 line screen.
 uniform float thickness = 1.15;
+// The city is a backdrop: less colour, lifted shadows and lighter lines than the characters, who are printed at full strength.
+uniform float city_colour = 0.55;
+uniform float city_lift = 0.22;
+uniform float city_line = 0.5;
 
+// Cool and mid-light, so paper beyond the panel still reads as brighter.
+const vec3 BACKDROP = vec3(0.42, 0.44, 0.50);
 const vec2 SIDES[4] = {vec2(1.0, 0.0), vec2(0.0, 1.0), vec2(0.7071, 0.7071), vec2(0.7071, -0.7071)};
 
 void vertex() {
@@ -72,7 +78,10 @@ void fragment() {
 	float hero = step(0.12, nc.a) * step(nc.a, 0.4);
 	float grey = step(plates.x + plates.y + plates.z + plates.w, -0.5) * (1.0 - hero);
 	col = mix(col, vec3(dot(col, vec3(0.35, 0.5, 0.15))) * vec3(1.02, 1.0, 0.94), grey);
-	col = mix(col, mix(INK, PENCIL, outside), edge * mix(1.0, 0.75, outside));
+	float city = (1.0 - outside) * (printed ? 0.0 : 1.0);
+	vec3 pale = mix(vec3(dot(col, vec3(0.35, 0.5, 0.15))), col, city_colour);
+	col = mix(col, mix(pale, BACKDROP, city_lift), city);
+	col = mix(col, mix(INK, PENCIL, outside), edge * mix(city_line, 0.75, outside));
 	ALBEDO = col;
 	ALPHA = 1.0;
 }
