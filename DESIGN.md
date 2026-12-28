@@ -40,8 +40,8 @@ star-spangled shield, green-skinned bruiser, red/blue web suit, and so on).
 Readability rule: heroes are red, gold, cyan and white and carry an extra white sticker outline outside the ink line.
 Villains are purple, acid green and orange, with no white outline.
 In a crowd the eye should find, in order: the hero and their aim, villains and their warnings, then everything else.
-The city is a backdrop: `post.gdshader` prints it with less colour, lifted shadows and lighter lines than the characters, even
-with all four plates. A villain under constant fire blinks instead of staying white. Red belongs to warnings.
+The city keeps its full colour: make room by fading effects, never by dulling the world.
+A villain under constant fire blinks instead of staying white. Red belongs to warnings.
 Magenta edged in white and ink is the aim: the crosshair, and an arrow by the hero with dots out to it, drawn over
 everything. Whatever is not a warning stays faint: the hero's shots, shields, beams, swooshes, shock rings and bursts are
 see-through (`Fx.SHOW_ALPHA`, `power.gdshader`) and ink splats barely show. Scraps are small and stack when they fall close
