@@ -234,7 +234,7 @@ static func _powers() -> Dictionary[StringName, PowerDef]:
 			[_s(9, 5.2, 2, 3.0, 3.4, 3.0, 0), _s(12, 5.0, 3, 3.1, 3.6, 3.1, 0), _s(15, 4.7, 3, 3.4, 4.0, 3.3, 0),
 			_s(18, 4.5, 4, 3.6, 4.2, 3.4, 0), _s(24, 4.2, 5, 3.8, 4.4, 3.6, 0), _s(34, 1.0, 7, 4.4, 1.05, 3.9, 0)],
 			["Adds a third shield.", "Wider orbit, lasts longer.", "Adds a fourth shield.", "Adds a fifth shield."]),
-		_power(&"stomp", "Ground Pound", "The street jumps, just ahead of you.", &"healing",
+		_power(&"stomp", "Ground Pound", "The street jumps, all around you.", &"healing",
 			&"tectonic", "Tectonic Slam", "Aftershocks roll outwards and stun.",
 			[_s(20, 3.1, 1, 4.6, 0, 0, 0), _s(27, 3.0, 1, 5.2, 0, 0, 0), _s(34, 2.7, 1, 5.7, 0, 0, 0),
 			_s(42, 2.5, 2, 6.2, 0, 0, 0), _s(54, 2.2, 2, 7.0, 0, 0, 0), _s(76, 2.0, 3, 9.0, 0, 0, 0)],

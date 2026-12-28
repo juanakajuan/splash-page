@@ -37,14 +37,14 @@ const BOLT_REACH := 13.0
 const BOLT_SPREAD := 0.35
 const BOMB_REACH := 11.0
 const DISC_CURVE := 1.9
-## How far ahead a ground pound lands, as a part of its own radius. Under 1, so it always covers the hero.
-const STOMP_LEAN := 0.6
 
 var _run: Run
 var _wait: Dictionary[StringName, float] = {}
 var _puddles: Array[Puddle] = []
 var _sweeps: Array[Sweep] = []
 var _kids: Array[Kid] = []
+## Ground Pound rings still spreading. They move with the hero.
+var _pounds: Array[Fx.Mark] = []
 var _ring := 0.0
 var _ring_spin := 0.0
 var _shields: PropBatch
@@ -94,6 +94,7 @@ func tick(delta: float) -> void:
 	_tick_puddles(delta)
 	_tick_sweeps(delta)
 	_tick_ring(delta)
+	_tick_pounds()
 
 
 ## Returns false if there was nothing to hit, so the power stays ready.
@@ -238,18 +239,23 @@ func throw_disc(angle: float, pace: float, damage: float, radius: float, life: f
 
 func _stomp(s: Defs.PowerStats) -> bool:
 	var reach := s.area * _area()
-	if _run.swarm.nearest(_run.hero.pos, reach * 1.3, false) == null:
+	if _run.swarm.nearest(_run.hero.pos, reach, false) == null:
 		return false
 	for i: int in s.count:
 		_run.after(i * 0.34, func() -> void:
-			var at := _run.hero.pos + _run.hero.aim.limit_length(reach * STOMP_LEAN)
-			quake(at, reach * (1.0 + i * 0.28), s.damage * _might() * (1.0 - i * 0.2), 0.8 if _evolved(&"stomp") else 0.0))
+			_pounds.append_array(quake(_run.hero.pos, reach * (1.0 + i * 0.28), s.damage * _might() * (1.0 - i * 0.2), 0.8 if _evolved(&"stomp") else 0.0)))
 	return true
 
 
-func quake(at: Vector2, reach: float, damage: float, stun: float, ultimate: bool = false) -> void:
-	_run.fx.ring(at, reach, Defs.ORANGE, 0.42)
-	_run.fx.ring(at, reach * 0.66, Defs.PAPER, 0.34)
+func _tick_pounds() -> void:
+	_pounds = _pounds.filter(func(m: Fx.Mark) -> bool: return m.age < m.life)
+	for m: Fx.Mark in _pounds:
+		m.pos = Vector3(_run.hero.pos.x, m.pos.y, _run.hero.pos.y)
+
+
+## Returns its rings, for a caller that wants to move them.
+func quake(at: Vector2, reach: float, damage: float, stun: float, ultimate: bool = false) -> Array[Fx.Mark]:
+	var rings: Array[Fx.Mark] = [_run.fx.ring(at, reach, Defs.ORANGE, 0.42), _run.fx.ring(at, reach * 0.66, Defs.PAPER, 0.34)]
 	_run.rig.shake(0.22)
 	Sfx.play(&"stomp", -5.0, 1.0, 120)
 	if randf() < 0.12:
@@ -258,6 +264,7 @@ func quake(at: Vector2, reach: float, damage: float, stun: float, ultimate: bool
 		_run.swarm.hurt(f, damage, (f.pos - at).normalized() * 13.0, true, ultimate)
 		if stun > 0.0 and f.brain == null:
 			f.stun = maxf(f.stun, stun)
+	return rings
 
 
 func _inkbomb(s: Defs.PowerStats) -> bool:

@@ -18,8 +18,8 @@ On page eight The Editor steps into the panel himself.
 
 Controls: move, aim, leap (dash), and an ultimate that charges with kills and rescues.
 The hero always faces the cursor, never the way they walk. Powers fire on their own timers but go where the hero aims,
-and miss if nobody is there. Every hero starts with an aimed power. Orbit Shields and Sidekicks need no aim: they cover
-your back.
+and miss if nobody is there. Every hero but Gran Granite starts with an aimed power. Orbit Shields, Ground Pound
+and Sidekicks need no aim: they cover your back.
 
 ## Look
 

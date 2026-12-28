@@ -20,7 +20,7 @@ Run `builds/splash-page.x86_64`, or open the project in Godot and press F5.
 | Fullscreen | F11 | |
 
 Keyboard and mouse controls can be changed under Settings, along with display, audio and gameplay options.
-Powers fire by themselves, but where you aim. Only Orbit Shields and Sidekicks look after themselves. A level 5 power evolves the next time you open a comic stash, if you carry its matching gear.
+Powers fire by themselves, but where you aim. Only Orbit Shields, Ground Pound and Sidekicks look after themselves. A level 5 power evolves the next time you open a comic stash, if you carry its matching gear.
 
 ## Special drops
 
