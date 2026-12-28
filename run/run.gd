@@ -234,6 +234,7 @@ func _begin_page(number: int) -> void:
 	var def := Defs.pages[page - 1]
 	_page_time = 0.0
 	pickups.vacuum = false
+	pickups.flash_cell_due = true
 	var n := float(page - 1)
 	swarm.hp_scale = (1.0 + 0.45 * n + 0.17 * n * n) * printing_hp * note.foe_hp
 	swarm.damage_scale = 1.0 + 0.15 * n

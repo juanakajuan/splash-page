@@ -168,7 +168,6 @@ func hurt(f: Foe, amount: float, knock: Vector2 = Vector2.ZERO, quiet: bool = fa
 func _die(f: Foe, knock: Vector2) -> void:
 	f.alive = false
 	kills += 1
-	_run.hero.charge(0.0042 if f.brain == null else 0.3)
 	var colour := f.def.colour
 	_run.fx.splat(f.pos, 2.0 * f.radius / 0.5 * randf_range(0.8, 1.2), colour if f.def.id != &"blank" else Defs.INK)
 	_run.fx.debris(Vector3(f.pos.x, 0.9, f.pos.y), colour, 5 if f.brain == null else 60, 4.0 if f.brain == null else 9.0)
@@ -196,6 +195,7 @@ func _die(f: Foe, knock: Vector2) -> void:
 			kid.speed *= 1.35
 			kid.knock = knock.rotated(randf_range(-1, 1)) * 0.6
 	if f.brain:
+		_run.hero.charge(Hero.REWARD_CHARGE)
 		for i: int in 14:
 			_run.pickups.drop(Pickups.Kind.COIN, f.pos + Vector2.from_angle(randf() * TAU) * randf_range(1.0, 4.0))
 		f.brain.finish()

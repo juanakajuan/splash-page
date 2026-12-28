@@ -15,6 +15,15 @@ const LEAP_DAMAGE := 14.0
 const GUTTER_GRACE := 0.7
 const GUTTER_DAMAGE := 9.0
 const PICKUP := 2.6
+## Ultimate charge from one KO, and the fastest that KOs can add up each second. Big crowds hit that limit, so an
+## ultimate stays rare however strong the build gets.
+const KO_CHARGE := 0.0042
+const KO_CHARGE_RATE := 1.0 / 90.0
+## The most charge a sudden pile of KOs can add at once.
+const KO_CHARGE_BURST := 0.04
+## Ultimate charge for a rescue, a beaten boss or a Flash Cell.
+const REWARD_CHARGE := 0.2
+const LIVE_WIRE_CHARGE := 0.005
 ## Closer than this, the aim is on top of the hero and points nowhere.
 const AIM_MIN := 0.35
 ## The atlas has a row for every 15 degrees, turning from facing the camera towards screen right. Along each row,
@@ -44,6 +53,7 @@ var gear: Dictionary[StringName, int] = {}
 var plates: Dictionary[StringName, bool] = {}
 var pins: Dictionary[Pickups.Kind, int] = {}
 var _wind_kills := 0
+var _ko_room := KO_CHARGE_BURST
 var revives := 0
 var stats := PackedFloat32Array()
 var steer := Vector2.ZERO
@@ -179,12 +189,17 @@ func pin_description(kind: Pickups.Kind) -> String:
 		Pickups.Kind.SECOND_WIND:
 			return "Second Wind  -  Heal %d HP every 20 KOs" % (2 * count)
 		Pickups.Kind.LIVE_WIRE:
-			return "Live Wire  -  +%d%% ultimate per leap" % (4 * count)
+			return "Live Wire  -  +%.1f%% ultimate per leap" % (LIVE_WIRE_CHARGE * 100.0 * count)
 	return ""
 
 
 func on_kill() -> void:
-	if not alive or not pins.has(Pickups.Kind.SECOND_WIND):
+	if not alive:
+		return
+	var gain := minf(KO_CHARGE, _ko_room)
+	_ko_room -= gain
+	charge(gain)
+	if not pins.has(Pickups.Kind.SECOND_WIND):
 		return
 	_wind_kills += 1
 	if _wind_kills >= 20:
@@ -205,7 +220,7 @@ func leap() -> void:
 	if leap_wait > 0.0 or _leap > 0.0:
 		return
 	if pins.has(Pickups.Kind.LIVE_WIRE):
-		charge(0.04 * pins[Pickups.Kind.LIVE_WIRE])
+		charge(LIVE_WIRE_CHARGE * pins[Pickups.Kind.LIVE_WIRE])
 	_leap = LEAP_TIME
 	leap_wait = LEAP_COOLDOWN / (1.0 + stats[Defs.Stat.HASTE] * 0.5)
 	_leap_dir = steer.normalized() if steer.length_squared() > 0.05 else facing
@@ -222,6 +237,7 @@ func tick(delta: float) -> void:
 	_flash -= delta
 	shielded -= delta
 	leap_wait -= delta
+	_ko_room = minf(_ko_room + KO_CHARGE_RATE * delta, KO_CHARGE_BURST)
 	heal(stats[Defs.Stat.REGEN] * delta)
 	var velocity := Vector2.ZERO
 	if _leap > 0.0:
