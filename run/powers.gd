@@ -37,8 +37,6 @@ const BOLT_REACH := 13.0
 const BOLT_SPREAD := 0.35
 const BOMB_REACH := 11.0
 const DISC_CURVE := 1.9
-## How far ahead a ground pound lands, as a part of its own radius. Under 1, so it always covers the hero.
-const STOMP_LEAN := 0.6
 
 var _run: Run
 var _wait: Dictionary[StringName, float] = {}
@@ -238,12 +236,11 @@ func throw_disc(angle: float, pace: float, damage: float, radius: float, life: f
 
 func _stomp(s: Defs.PowerStats) -> bool:
 	var reach := s.area * _area()
-	if _run.swarm.nearest(_run.hero.pos, reach * 1.3, false) == null:
+	if _run.swarm.nearest(_run.hero.pos, reach, false) == null:
 		return false
 	for i: int in s.count:
 		_run.after(i * 0.34, func() -> void:
-			var at := _run.hero.pos + _run.hero.aim.limit_length(reach * STOMP_LEAN)
-			quake(at, reach * (1.0 + i * 0.28), s.damage * _might() * (1.0 - i * 0.2), 0.8 if _evolved(&"stomp") else 0.0))
+			quake(_run.hero.pos, reach * (1.0 + i * 0.28), s.damage * _might() * (1.0 - i * 0.2), 0.8 if _evolved(&"stomp") else 0.0))
 	return true
 
 
