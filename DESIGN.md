@@ -40,6 +40,8 @@ star-spangled shield, green-skinned bruiser, red/blue web suit, and so on).
 Readability rule: heroes are red, gold, cyan and white and carry an extra white sticker outline outside the ink line.
 Villains are purple, acid green and orange, with no white outline.
 In a crowd the eye should find, in order: the hero and their aim, villains and their warnings, then everything else.
+Later pages get harder through stronger villains, not bigger crowds: `PageDef.quota` stays at 60 or below, and
+`PageDef.strength` sets how many ordinary villains each one stands for in health, damage and drops.
 The city keeps its full colour: make room by fading effects, never by dulling the world.
 A villain under constant fire blinks instead of staying white. Red belongs to warnings.
 Magenta edged in white and ink is the aim: the crosshair, and an arrow by the hero with dots out to it, drawn over

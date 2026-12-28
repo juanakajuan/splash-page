@@ -243,8 +243,8 @@ func _brawl(hero: StringName) -> void:
 	_run.set_process(false)
 	_clear_banners()
 	var ids: Array[StringName] = [&"goon", &"ninja", &"robot", &"jetgoon", &"slime", &"fuse", &"goon", &"brute"]
-	for i: int in 110:
-		_run.swarm.spawn(ids[i % ids.size()], _run.hero.pos + Vector2.from_angle(i * 2.4) * (6.0 + i * 0.11), i == 50)
+	for i: int in 60:
+		_run.swarm.spawn(ids[i % ids.size()], _run.hero.pos + Vector2.from_angle(i * 2.4) * (6.0 + i * 0.2), i == 50)
 	# Debris moves in real time, so the frames have to keep pace with the 1/60 steps.
 	Settings.now.fps_limit = 60
 

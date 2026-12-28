@@ -23,6 +23,8 @@ var hp := 1.0
 var max_hp := 1.0
 var speed := 1.0
 var damage := 1.0
+## How many ordinary villains this one stands for. See PageDef.strength.
+var strength := 1.0
 var radius := 0.5
 var size := 1.0
 var height := 0.0

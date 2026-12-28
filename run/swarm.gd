@@ -9,6 +9,10 @@ const SIDE := 72
 const HALF := SIDE * CELL * 0.5
 const CAP := 320
 const TOSS_TIME := 0.7
+## Powers that hit a whole crowd find fewer villains to hit, so health grows a little more slowly than strength.
+const STRENGTH_HP := 0.8
+## Damage grows more slowly than strength: the hero can only be hit so often, however many villains there are.
+const STRENGTH_DAMAGE := 0.6
 const FLASH_TIME := 0.09
 ## A villain under constant fire blinks this many seconds apart, instead of staying white.
 const FLASH_REST := 0.35
@@ -17,6 +21,8 @@ const VIEW := Vector2(24.0, 17.0)
 var foes: Array[Foe] = []
 var kills := 0
 var hp_scale := 1.0
+## See PageDef.strength. Elites and bosses are strong already, and there are no fewer of them.
+var strength := 1.0
 var damage_scale := 1.0
 var speed_scale := 1.0
 var bosses: Array[Foe] = []
@@ -51,10 +57,11 @@ func spawn(id: StringName, at: Vector2, elite: bool = false) -> Foe:
 	var f := Foe.new()
 	f.def = Defs.foes[id]
 	f.pos = at
-	f.max_hp = f.def.hp * hp_scale * (11.0 if elite else 1.0)
+	f.strength = 1.0 if elite or f.def.brain == Defs.Brain.BOSS else strength
+	f.max_hp = f.def.hp * hp_scale * pow(f.strength, STRENGTH_HP) * (11.0 if elite else 1.0)
 	f.hp = f.max_hp
 	f.speed = f.def.speed * randf_range(0.88, 1.12) * (0.92 if elite else 1.0)
-	f.damage = f.def.damage * damage_scale * (1.4 if elite else 1.0)
+	f.damage = f.def.damage * damage_scale * pow(f.strength, STRENGTH_DAMAGE) * (1.4 if elite else 1.0)
 	f.size = 1.65 if elite else randf_range(0.95, 1.06)
 	f.radius = f.def.radius * f.size
 	f.elite = elite
@@ -183,13 +190,13 @@ func _die(f: Foe, knock: Vector2) -> void:
 	if randf() < 0.05 or f.elite:
 		var words: Array[StringName] = [&"pow", &"bam", &"wham", &"biff", &"krak", &"crunch"]
 		_run.fx.word(words[randi() % words.size()], f.ground(), 1.3 if f.elite else 0.8, f.elite)
-	_run.pickups.drop_scrap(f.pos, f.def.xp * (8 if f.elite else 1))
-	if randf() < 0.045 or f.elite:
+	_run.pickups.drop_scrap(f.pos, f.def.xp * f.strength * (8 if f.elite else 1))
+	if randf() < 0.045 * f.strength or f.elite:
 		_run.pickups.drop(Pickups.Kind.COIN, f.pos)
-	elif randf() < 0.006:
+	elif randf() < 0.006 * f.strength:
 		_run.pickups.drop(Pickups.Kind.HOTDOG, f.pos)
-	_run.hero.on_kill()
-	_run.pickups.drop_special(f.pos, f.elite, kills)
+	_run.hero.on_kill(f.strength)
+	_run.pickups.drop_special(f.pos, f.elite, kills, f.strength)
 	for i: int in f.boxes:
 		_run.pickups.drop(Pickups.Kind.BOX, f.pos + Vector2.from_angle(i * 2.4) * (i * 1.6))
 	if f.def.brain == Defs.Brain.HOP and not f.small:

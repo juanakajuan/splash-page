@@ -28,15 +28,15 @@ Look for pink rings. Your 12th KO and every elite drop a **pin**. Walk close to 
 Pins stack for the rest of the issue without taking a gear slot. Pause to review their effects.
 
 - **Aftershock** adds 0.8 metres to your landing radius and 12 base damage per pin.
-- **Second Wind** heals 2 HP per pin every 20 KOs.
+- **Second Wind** heals 2 HP per pin every 8 KOs.
 - **Live Wire** charges your ultimate by 0.5% per pin when you leap.
 
-Other KOs have a 0.8% chance to drop an instant boost. **Collector's Edition** pulls in all loose comic scraps.
+Other KOs have a 0.8% chance to drop an instant boost, up to 2.4% on later pages, where each villain is worth more. **Collector's Edition** pulls in all loose comic scraps.
 **Flash Cell** adds 20% ultimate charge, and drops at most once per page.
 
 ## Ultimate charge
 
-Each KO adds 0.42%, but KOs together never add more than about 1.1% per second. Rescues and bosses add 20% each.
+Each KO adds 0.42%, up to 1.26% on later pages, but KOs together never add more than about 1.1% per second. Rescues and bosses add 20% each.
 Fan Club and the Night Moth's trait raise all of these.
 
 ## Project layout

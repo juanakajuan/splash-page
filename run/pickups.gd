@@ -103,12 +103,12 @@ func drop(kind: Kind, at: Vector2) -> void:
 	item.node = s
 
 
-func drop_special(at: Vector2, elite: bool, kills: int) -> void:
+func drop_special(at: Vector2, elite: bool, kills: int, strength: float = 1.0) -> void:
 	if elite or kills == FIRST_PIN_KILL:
 		# Leave the elite's stash visible beside the pin.
 		var offset := Vector2(-2.3 if at.x > 0.0 else 2.3, 0.0) if elite else Vector2.ZERO
 		drop(PINS[randi() % PINS.size()], at + offset)
-	elif randf() < SPECIAL_CHANCE:
+	elif randf() < SPECIAL_CHANCE * strength:
 		if randf() < 0.5:
 			drop(Kind.COLLECTORS_EDITION, at)
 		elif flash_cell_due:

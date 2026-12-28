@@ -23,6 +23,8 @@ const KO_CHARGE_RATE := 1.0 / 90.0
 const KO_CHARGE_BURST := 0.04
 ## Ultimate charge for a rescue, a beaten boss or a Flash Cell.
 const REWARD_CHARGE := 0.2
+## KOs between Second Wind heals.
+const WIND_KILLS := 8
 const LIVE_WIRE_CHARGE := 0.005
 ## Closer than this, the aim is on top of the hero and points nowhere.
 const AIM_MIN := 0.35
@@ -204,22 +206,22 @@ func pin_description(kind: Pickups.Kind) -> String:
 		Pickups.Kind.AFTERSHOCK:
 			return "Aftershock  -  Wider landings, +%d damage" % (12 * count)
 		Pickups.Kind.SECOND_WIND:
-			return "Second Wind  -  Heal %d HP every 20 KOs" % (2 * count)
+			return "Second Wind  -  Heal %d HP every %d KOs" % [2 * count, WIND_KILLS]
 		Pickups.Kind.LIVE_WIRE:
 			return "Live Wire  -  +%.1f%% ultimate per leap" % (LIVE_WIRE_CHARGE * 100.0 * count)
 	return ""
 
 
-func on_kill() -> void:
+func on_kill(strength: float = 1.0) -> void:
 	if not alive:
 		return
-	var gain := minf(KO_CHARGE, _ko_room)
+	var gain := minf(KO_CHARGE * strength, _ko_room)
 	_ko_room -= gain
 	charge(gain)
 	if not pins.has(Pickups.Kind.SECOND_WIND):
 		return
 	_wind_kills += 1
-	if _wind_kills >= 20:
+	if _wind_kills >= WIND_KILLS:
 		_wind_kills = 0
 		heal(2.0 * pins[Pickups.Kind.SECOND_WIND], &"second_wind")
 		_run.fx.ring(pos, 1.6, Defs.GREEN)

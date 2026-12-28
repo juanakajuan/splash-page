@@ -244,6 +244,7 @@ func _begin_page(number: int) -> void:
 	pickups.flash_cell_due = true
 	var n := float(page - 1)
 	swarm.hp_scale = (1.0 + 0.45 * n + 0.17 * n * n) * printing_hp * note.foe_hp
+	swarm.strength = def.strength
 	swarm.damage_scale = 1.0 + 0.15 * n
 	swarm.speed_scale = (1.0 + 0.03 * n) * note.foe_speed
 	hero.recalc()
