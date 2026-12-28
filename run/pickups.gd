@@ -197,7 +197,8 @@ func _collect(item: Item) -> void:
 			Sfx.play(&"ink", -13.0, 0.85 + _pitch, 35, 0.0)
 			if item.value >= COVER_VALUE and _krak_wait <= 0.0:
 				_krak_wait = KRAK_WAIT
-				_run.fx.word(&"krak", Vector3(item.pos.x, 1.4, item.pos.y), 0.7, true)
+				# High enough to clear the hero, who is always standing right here.
+				_run.fx.word(&"krak", Vector3(item.pos.x, 3.6, item.pos.y), 0.5, true)
 		Kind.COIN:
 			_run.add_coins(1)
 			Sfx.play(&"coin", -9.0, 1.0, 50)
