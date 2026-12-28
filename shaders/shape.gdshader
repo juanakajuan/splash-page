@@ -68,7 +68,7 @@ void fragment() {
 		float trail = smoothstep(at * 0.45, at - thick, r) * step(r, at - thick * 0.5);
 		c = vec4(tint.rgb, tint.a * fade * 0.9 * dots(p, 0.42, trail * 0.62 * (1.0 - t)));
 		vec4 band = outlined(abs(r - at + thick * 0.5 + wob) - thick * 0.5, 0.07, mix(tint.rgb, vec3(1.0), 0.6 * step(at - thick * 0.38, r)), tint.a * fade);
-		c = mix(c, vec4(band.rgb, 1.0), band.a);
+		c = mix(c, vec4(band.rgb, tint.a), band.a / max(tint.a, 0.001));
 	} else if (mode == 1) { // punch swoosh, opens towards +x, param = half angle
 		float at = R * (0.40 + 0.60 * (1.0 - pow(1.0 - t, 3.0)));
 		float taper = clamp(1.0 - abs(ang) / d.z, 0.0, 1.0);
@@ -121,8 +121,8 @@ void fragment() {
 		float fork = abs(p.y - (kink * 0.35 - fine * 1.0) * pin);
 		float half_w = size.y * 0.10 * (1.0 - t);
 		float gone = 1.0 - smoothstep(0.7, 1.0, t);
-		vec4 thin = outlined(fork - half_w * 0.34 - 0.03, 0.035, tint.rgb, gone);
-		c = outlined(bolt - half_w - 0.06, 0.055, bolt < half_w * 0.55 ? vec3(1.0) : tint.rgb, gone);
+		vec4 thin = outlined(fork - half_w * 0.34 - 0.03, 0.035, tint.rgb, gone * tint.a);
+		c = outlined(bolt - half_w - 0.06, 0.055, bolt < half_w * 0.55 ? vec3(1.0) : tint.rgb, gone * tint.a);
 		c = mix(thin, c, max(c.a, step(thin.a, 0.001)));
 	} else if (mode == 7) { // ink splat that soaks in
 		float spread = R * min(t * 14.0, 1.0);
@@ -155,16 +155,11 @@ void fragment() {
 		vec2 q = (UV - 0.5) * 2.0;
 		float w = fwidth(length(q));
 		c = vec4(INK, 0.42 * (1.0 - smoothstep(1.0 - w, 1.0, length(q))));
-	} else if (mode == 14) { // chevron showing where the hero is aiming, points towards +x
-		vec2 q = vec2(p.x - size.x * 0.32, abs(p.y));
-		float dist = abs(q.x + q.y * 0.9) * 0.743 - 0.13;
-		dist = max(dist, q.y - size.y * 0.42);
-		c = outlined(dist, 0.06, tint.rgb, tint.a);
 	} else { // pow star burst
 		float spikes = 0.62 + 0.38 * abs(fract(ang / 6.28318 * 9.0 + d.w) - 0.5) * 2.0;
 		float edge = R * spikes * (1.0 - pow(1.0 - t, 4.0)) * (1.0 - smoothstep(0.6, 1.0, t));
 		vec3 paint = r < edge * 0.42 ? vec3(1.0, 0.97, 0.85) : (r < edge * 0.70 ? mix(tint.rgb, vec3(1.0, 0.85, 0.35), 0.65) : tint.rgb);
-		c = outlined(r - edge, 0.075, paint, step(0.05, edge));
+		c = outlined(r - edge, 0.075, paint, step(0.05, edge) * tint.a);
 	}
 	ALBEDO = c.rgb;
 	ALPHA = c.a;

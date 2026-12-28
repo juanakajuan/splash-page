@@ -1,13 +1,12 @@
 """python3 cursors.py   draws the mouse cursors: assets/brand/cursor_aim.png and cursor_glove.png. Needs rsvg-convert."""
 from __future__ import annotations
 
-import math
 import subprocess
 from pathlib import Path
 
 GRID, PIXELS = 64, 256
 OUT = Path(__file__).resolve().parents[2] / "assets/brand"
-INK, PAPER, YELLOW, RED, DARK_RED, ORANGE = "#14121f", "#f4ead2", "#ffd12e", "#e5322d", "#a81e2c", "#f0802a"
+INK, MAGENTA, YELLOW, RED, ORANGE = "#14121f", "#e8317a", "#ffd12e", "#e5322d", "#f0802a"
 
 HAND = ("M14 5 C10 3 6 6 8 11 L19 33 C14 30 9 31 9 35 C9 38 13 40 16 43 C20 48 24 51 29 52 L46 43 C48 37 47 30 44 25 "
         "C42 20 37 20 36 23 C34 19 29 19 28.5 23 C27 20 24 20 23 22 Z")
@@ -29,22 +28,13 @@ def circle(r: float) -> str:
     return f"M{32 - r} 32a{r} {r} 0 1 0 {2 * r} 0a{r} {r} 0 1 0 {-2 * r} 0Z"
 
 
-def tick(turn: float) -> str:
-    corners = [(32 + r * math.cos(turn + a), 32 + r * math.sin(turn + a)) for r, a in ((29.5, -0.13), (29.5, 0.13), (17, 0.0))]
-    return "M" + " L".join(f"{x:.2f} {y:.2f}" for x, y in corners) + "Z"
-
-
 def aim() -> str:
-    """A halftone bullseye, open round the middle so the villain under it can be seen."""
-    ring = circle(23) + circle(13)
-    ticks = " ".join(tick(i * math.pi / 2) for i in range(4))
-    return "".join([
-        '<defs><pattern id="dots" width="3.6" height="3.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
-        f'<circle cx="1.8" cy="1.8" r="1.1" fill="{DARK_RED}"/></pattern></defs>',
-        shadow(2, 2.5, ring), path(ring, RED, INK, 5), path(ring, RED), path(circle(23) + circle(18.4), PAPER),
-        path(circle(18.4) + circle(13), "url(#dots)"), path(ticks, YELLOW, INK, 3.6), path(ticks, YELLOW),
-        path(circle(4.4), INK), path(circle(2.5), YELLOW),
-    ])
+    """A magenta crosshair, the one colour the hero's powers and the villains leave alone. Hollow, so the villain under it
+    can be seen, and edged in white then ink, so it shows up on anything."""
+    lines = "M32 7.5 V17 M32 47 V56.5 M7.5 32 H17 M47 32 H56.5"
+    layers = [(INK, 12), ("#ffffff", 8.6), (MAGENTA, 4.6)]
+    return "".join(path(circle(19), "none", ink, w) + path(lines, "none", ink, w) for ink, w in layers) + "".join(
+        path(circle(r), ink) for ink, r in ((INK, 6), ("#ffffff", 4.4), (MAGENTA, 2.8)))
 
 
 def glove() -> str:

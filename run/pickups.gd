@@ -16,7 +16,7 @@ const PANEL_VALUE := 3.0
 const COVER_VALUE := 8.0
 const KRAK_WAIT := 2.5
 ## A scrap that lands this close to another joins it, so a big fight leaves a few good finds instead of a carpet.
-const STACK_REACH := 1.8
+const STACK_REACH := 2.6
 ## Fan mail falls, then rests, so the player sees it before it flies to the hero.
 const MAIL_HOLD := 1.2
 const MAIL_FALL := 0.3
@@ -165,7 +165,7 @@ func tick(delta: float) -> void:
 			var size := 2.6 if big else 1.1
 			_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(item.pos.x, 0.035, item.pos.y), 0.0, Vector2(size, size * 0.6) * 0.7, Color.BLACK, 0.0)
 			if big:
-				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Defs.MAGENTA if special else Defs.YELLOW, 0.0)
+				_run.fx.draw_shape(Fx.Mode.AURA, Vector3(item.pos.x, 0.05, item.pos.y), 0.0, Vector2(3.4, 3.4) * (1.0 + sin(item.phase * 5.0) * 0.08), Color(Defs.MAGENTA if special else Defs.YELLOW, 0.45), 0.0)
 	items.resize(keep)
 	_scrap_count = n
 	_drops.multimesh.buffer = _data
@@ -176,13 +176,13 @@ func _write_scrap(index: int, item: Item) -> void:
 	var i := index * STRIDE
 	# Cells of scraps.png: four scraps, two panels, two covers.
 	var cell := int(item.phase * 3.99)
-	var size := 0.75
+	var size := 0.5
 	if item.value >= COVER_VALUE:
 		cell = 6 + int(item.phase * 1.99)
-		size = 1.15
+		size = 0.85
 	elif item.value >= PANEL_VALUE:
 		cell = 4 + int(item.phase * 1.99)
-		size = 0.88
+		size = 0.62
 	_data[i] = size
 	_data[i + 3] = item.pos.x
 	_data[i + 5] = size

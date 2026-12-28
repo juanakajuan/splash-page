@@ -174,7 +174,7 @@ func _die(f: Foe, knock: Vector2) -> void:
 	kills += 1
 	var colour := f.def.colour
 	_run.fx.splat(f.pos, 2.0 * f.radius / 0.5 * randf_range(0.8, 1.2), colour if f.def.id != &"blank" else Defs.INK)
-	_run.fx.debris(Vector3(f.pos.x, 0.9, f.pos.y), colour, 3 if f.brain == null else 60, 4.0 if f.brain == null else 9.0)
+	_run.fx.debris(Vector3(f.pos.x, 0.9, f.pos.y), colour, 1 if f.brain == null else 30, 4.0 if f.brain == null else 9.0)
 	Sfx.play(&"kill", -7.0, 1.0, 45, 0.15)
 	if randf() < 0.05 or f.elite:
 		var words: Array[StringName] = [&"pow", &"bam", &"wham", &"biff", &"krak", &"crunch"]
@@ -423,7 +423,7 @@ func _draw() -> void:
 		if f.stun > 0.0:
 			tint = Color(1.0, 0.95, 0.55)
 		# Softer for a hit than for a lit fuse, so a crowd under fire keeps its colours.
-		var flash := 0.0 if f.flash <= 0.03 else 0.6 if _is_lit(f) else 0.35
+		var flash := 0.0 if f.flash <= 0.03 else 0.6 if _is_lit(f) else 0.2
 		var squash := 1.0 + clampf(f.flash, 0.0, 0.1) * 1.6
 		_batches[f.def.id].push(f.ground(), f.size, int(f.phase) % 8, f.row, f.flip, flash, tint, squash)
 		var wide := f.radius * 1.7 * (1.0 if f.def.brain != Defs.Brain.FLY else 0.7)

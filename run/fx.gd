@@ -2,19 +2,21 @@ class_name Fx
 extends Node3D
 ## Every flat effect, sound-effect word, damage number and debris particle.
 
-enum Mode { RING, ARC, PUDDLE, DANGER, LANE, BEAM, ZAP, SPLAT, ORB, AURA, CUT, STREAK, POW, SHADOW, AIM }
+enum Mode { RING, ARC, PUDDLE, DANGER, LANE, BEAM, ZAP, SPLAT, ORB, AURA, CUT, STREAK, POW, SHADOW }
 
 const CAP := 900
 const SPLATS := 160
 ## Splats share the villains' colours, so they stay faint enough for a villain to stand out on top of one.
-const SPLAT_ALPHA := 0.34
-const SPLAT_LIFE := 4.0
-## The hero's own beams and swooshes let the villains behind them show through.
-const HERO_ALPHA := 0.55
-const NUMBER_LIFE := 0.6
+const SPLAT_ALPHA := 0.16
+const SPLAT_LIFE := 2.5
+## Whatever is not a warning lets the villains behind it show through: the hero's attacks, shock rings and bursts.
+const SHOW_ALPHA := 0.3
+const NUMBER_LIFE := 0.5
+## The most damage numbers on screen. Hits beyond that go without.
+const NUMBERS := 12
 ## Hits on one villain within this long of the first share a number.
-const NUMBER_GATHER := 0.3
-const WORD_WAIT := 1.6
+const NUMBER_GATHER := 0.4
+const WORD_WAIT := 3.5
 const STRIDE := 20
 const WORDS: Array[StringName] = [&"pow", &"bam", &"zap", &"krak", &"wham", &"thoom", &"biff", &"splat", &"fwoosh", &"crunch", &"kaboom", &"rescued"]
 
@@ -71,7 +73,7 @@ func _ready() -> void:
 	for id: StringName in WORDS:
 		_textures[id] = load("res://assets/words/%s.png" % id) as Texture2D
 	var font := preload("res://assets/fonts/Bangers-Regular.ttf")
-	for i: int in 90:
+	for i: int in NUMBERS:
 		var l := Label3D.new()
 		l.font = font
 		l.font_size = 72
@@ -115,11 +117,11 @@ func mark(mode: Mode, pos: Vector2, size: Vector2, colour: Color, life: float, a
 
 
 func ring(pos: Vector2, radius: float, colour: Color, life: float = 0.35) -> Mark:
-	return mark(Mode.RING, pos, Vector2(radius, radius) * 2.0, colour, life)
+	return mark(Mode.RING, pos, Vector2(radius, radius) * 2.0, Color(colour, SHOW_ALPHA), life)
 
 
 func pow_burst(pos: Vector2, radius: float, colour: Color, life: float = 0.28) -> void:
-	mark(Mode.POW, pos, Vector2(radius, radius) * 2.0, colour, life, 0.0, 0.0, 0.8)
+	mark(Mode.POW, pos, Vector2(radius, radius) * 2.0, Color(colour, SHOW_ALPHA), life, 0.0, 0.0, 0.8)
 
 
 ## A strip from a to b: beams, lightning, lanes, streaks, cut lines.
@@ -156,6 +158,8 @@ func number(foe: Foe, amount: float, crit: bool) -> void:
 		return
 	var i := _number_foe.find(foe)
 	if i < 0 or _number_age[i] >= NUMBER_GATHER:
+		if _number_age[_number_next] < NUMBER_LIFE:
+			return
 		if i >= 0:
 			_number_foe[i] = null
 		i = _number_next
@@ -172,7 +176,7 @@ func number(foe: Foe, amount: float, crit: bool) -> void:
 	l.text = str(maxi(roundi(_number_sum[i]), 1)) + ("!" if crit else "")
 	l.modulate = Defs.YELLOW if crit else Color.WHITE
 	l.outline_modulate = Defs.RED if crit else Defs.INK
-	l.pixel_size = 0.0092 if crit else 0.0074
+	l.pixel_size = 0.0066 if crit else 0.0054
 	l.visible = true
 
 

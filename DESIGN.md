@@ -39,9 +39,12 @@ star-spangled shield, green-skinned bruiser, red/blue web suit, and so on).
 
 Readability rule: heroes are red, gold, cyan and white and carry an extra white sticker outline outside the ink line.
 Villains are purple, acid green and orange, with no white outline.
-In a crowd the eye should find, in order: the hero, villains and their warnings, then everything else. So ink splats are faint and
-short-lived, the hero's beams and swooshes are see-through, villains and shots cast no long shadow, scraps that fall close
-together stack into one, and quick hits on one villain share a damage number. Warnings and enemy fire stay fully opaque.
+In a crowd the eye should find, in order: the hero and their aim, villains and their warnings, then everything else.
+Magenta edged in white and ink is the aim: the crosshair, and an arrow by the hero with dots out to it, drawn over
+everything. Whatever is not a warning stays faint: the hero's shots, shields, beams, swooshes, shock rings and bursts are
+see-through (`Fx.SHOW_ALPHA`, `power.gdshader`) and ink splats barely show. Scraps are small and stack when they fall close
+together, and at most 12 small damage numbers show at once. Villains and shots cast no long shadow. Warnings and enemy fire
+stay fully opaque. `tests/gallery.sh <folder> 1600 900 clutter_moth` measures how much of the picture effects cover.
 
 World scale: 1 unit = 1 m. The camera looks down at about 50 degrees; roughly 40 m of street is visible across a 1600 px screen.
 
@@ -95,7 +98,7 @@ Leave the left 40 percent calmer for the title and menu. No text in the image.
 RGBA, transparent, white sticker outline. Built by `tools/props/logo.py`.
 - `logo` (1600x980): SPLASH in yellow bursting out of a comic panel, PAGE in red on the paper below it, a turning page
   corner and a magenta ink splash behind.
-- `cursor_aim`, `cursor_glove` (256x256): the mouse cursor during play (a halftone bullseye) and in every menu (a hero's
+- `cursor_aim`, `cursor_glove` (256x256): the mouse cursor during play (a hollow magenta crosshair) and in every menu (a hero's
   glove). `ui/mouse_cursor.gd` sizes them to the window, times the player's own setting for each. Built by `tools/props/cursors.py`.
 - `icon` (512x512): the same page with only the S. App and window icon.
 

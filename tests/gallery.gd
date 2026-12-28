@@ -195,6 +195,10 @@ func _pages() -> void:
 		await _snap("crowd")
 	if _wanted("melee"):
 		await _melee()
+	if _only.has("clutter_halftone"):
+		await _clutter(&"halftone", Defs.MAX_LEVEL)
+	if _only.has("clutter_moth"):
+		await _clutter(&"moth", Defs.MAX_LEVEL + 1)
 	if _wanted("lineup"):
 		await _lineup()
 	if _any(["pins", "pins_pause"]):
@@ -224,9 +228,17 @@ func _pages() -> void:
 			await _snap(id)
 
 
-## The busiest a page gets, for judging what can be told apart. Every frame is drawn, so debris moves as it does in play.
+## The busiest a page gets, for judging what can be told apart.
 func _melee() -> void:
-	await _start(&"halftone", 6, 4)
+	await _brawl(&"halftone")
+	for i: int in 210:
+		await _brawl_frame()
+	Settings.now.fps_limit = 0
+	await _snap("melee")
+
+
+func _brawl(hero: StringName) -> void:
+	await _start(hero, 6, 4)
 	_run.bot = Stander.new(_run)
 	_run.set_process(false)
 	_clear_banners()
@@ -235,13 +247,48 @@ func _melee() -> void:
 		_run.swarm.spawn(ids[i % ids.size()], _run.hero.pos + Vector2.from_angle(i * 2.4) * (6.0 + i * 0.11), i == 50)
 	# Debris moves in real time, so the frames have to keep pace with the 1/60 steps.
 	Settings.now.fps_limit = 60
-	for i: int in 210:
-		_run.hero.hp = _run.hero.max_hp()
-		_run._process(1.0 / 60.0)
-		get_tree().paused = false
-		await get_tree().process_frame
+
+
+## Every frame is drawn, so debris moves as it does in play.
+func _brawl_frame() -> void:
+	_run.hero.hp = _run.hero.max_hp()
+	_run._process(1.0 / 60.0)
+	get_tree().paused = false
+	await get_tree().process_frame
+
+
+## Prints how much of the picture effects, shots and drops change, averaged over a brawl: the same frames with and
+## without them. Run it before and after a change to the effects:  tests/gallery.sh <folder> 1600 900 clutter_moth
+func _clutter(hero: StringName, level: int) -> void:
+	seed(11)
+	await _brawl(hero)
+	for id: StringName in _run.hero.powers:
+		_run.hero.powers[id] = level
+	_run.hud.visible = false
+	var layers: Array[Node3D] = [_run.fx, _run.shots, _run.powers, _run.pickups]
+	var total := 0.0
+	var samples := 0
+	for i: int in 300:
+		await _brawl_frame()
+		if i < 60 or i % 12 != 0:
+			continue
+		var pictures: Array[Image] = []
+		for shown: bool in [true, false] as Array[bool]:
+			for layer: Node3D in layers:
+				layer.visible = shown
+			await RenderingServer.frame_post_draw
+			var image := get_viewport().get_texture().get_image()
+			image.convert(Image.FORMAT_RGB8)
+			pictures.append(image)
+		for layer: Node3D in layers:
+			layer.visible = true
+		var change: float = pictures[0].compute_image_metrics(pictures[1], false)["mean"]
+		total += change / 255.0
+		samples += 1
 	Settings.now.fps_limit = 0
-	await _snap("melee")
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/clutter_%s.png" % [_out, hero])
+	print("GALLERY clutter_%s level %d: %.2f%% OK" % [hero, level, total / samples * 100.0])
 
 
 ## Every villain and prop-sized pickup standing still around the hero, for close inspection.

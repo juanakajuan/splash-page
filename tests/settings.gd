@@ -30,7 +30,7 @@ func _ready() -> void:
 	now.master_volume = 0.3
 	now.crosshair_size = 1.5
 	now.cursor_size = 0.6
-	_check("crosshair and cursor size apply apart", MouseCursor.pixels_for(true, 900) == 72 and MouseCursor.pixels_for(false, 900) == 22)
+	_check("crosshair and cursor size apply apart", MouseCursor.pixels_for(true, 900) == 84 and MouseCursor.pixels_for(false, 900) == 22)
 	Settings.store()
 	Settings.now = Settings.Values.new()
 	Settings._set_codes(&"leap", Settings._default_keys[&"leap"])
