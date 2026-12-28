@@ -131,7 +131,7 @@ static func apply(run: Run, offer: Offer) -> void:
 		Kind.GEAR:
 			run.hero.gear[offer.id] = offer.level
 		Kind.HEAL:
-			run.hero.heal(30.0)
+			run.hero.heal(30.0, &"hotdog")
 		Kind.COINS:
 			run.add_coins(15)
 	run.hero.recalc()

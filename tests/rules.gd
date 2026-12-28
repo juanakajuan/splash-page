@@ -188,7 +188,7 @@ func _ult_moth() -> void:
 	_run.swarm.tick(0.02)
 	_check(_run.hero.hp == _run.hero.max_hp(), "A lured villain should not hurt a hero who brushes past")
 	_run.hero.stats[Defs.Stat.CRIT] = 0.0
-	_check(_loss(goon, func() -> void: _run.swarm.hurt(goon, 100.0)) >= 179.0, "Hits on a lured villain should be critical")
+	_check(_loss(goon, func() -> void: _run.swarm.hurt(goon, 100.0, &"test")) >= 179.0, "Hits on a lured villain should be critical")
 	_perform(7.2, _stand)
 	_run.swarm.tick(0.02)
 	_check(not goon.lured, "Villains should lose interest once the lamp goes out")
@@ -216,11 +216,11 @@ func _ultimate() -> void:
 	_check(punch > 0.0 and punch < power * 3.0 * 0.4 * 2.21 and boss.toss == null, "Bosses should shrug off most of an ultimate and stay put")
 	_check(_run.hero.shielded == 3.0, "An ultimate should not shorten a longer shield")
 	_run.hero.stats[Defs.Stat.CRIT] = 0.0
-	_check(_loss(boss, func() -> void: _run.swarm.hurt(boss, 100.0)) > 89.0, "Ordinary hits should land in full during an ultimate")
+	_check(_loss(boss, func() -> void: _run.swarm.hurt(boss, 100.0, &"test")) > 89.0, "Ordinary hits should land in full during an ultimate")
 	var goon := _run.swarm.spawn(&"brute", _run.hero.pos + Vector2(2, 0))
 	goon.stun = 2.5
 	_run.swarm._index()
-	_run.powers.quake(_run.hero.pos, 5.0, 1.0, 0.8)
+	_run.powers.quake(_run.hero.pos, 5.0, 1.0, &"stomp", 0.8)
 	_check(goon.stun == 2.5, "A short stun should not cut a long one short")
 
 
@@ -238,7 +238,7 @@ func _powers() -> void:
 	var first := _run.swarm.spawn(&"brute", hero.pos + Vector2(3, 0))
 	var second := _run.swarm.spawn(&"brute", hero.pos + Vector2(3, 6))
 	_run.swarm._index()
-	var star := _run.shots.fire(Shots.Kind.STAR, hero.pos, Vector2(23, 0), 1.0, 0.4, 1.32, 4)
+	var star := _run.shots.fire(Shots.Kind.STAR, &"test", hero.pos, Vector2(23, 0), 1.0, 0.4, 1.32, 4)
 	star.homing = true
 	for i: int in 80:
 		_run.shots.tick(0.016)
@@ -275,7 +275,7 @@ func _death() -> void:
 func _late_win() -> void:
 	var editor := _boss(&"editor", Vector2(6, 0))
 	_run._give_up()
-	_run.swarm.hurt(editor, 1.0e9)
+	_run.swarm.hurt(editor, 1.0e9, &"test")
 	_check(not _run.won, "A dead hero should not win")
 
 
@@ -283,7 +283,7 @@ func _ending() -> void:
 	var guest := _boss(&"tyrant", Vector2(-9, 0))
 	var editor := _boss(&"editor", Vector2(4, 0))
 	_run.hero.gain_xp(500.0)
-	_run.swarm.hurt(editor, 1.0e9)
+	_run.swarm.hurt(editor, 1.0e9, &"test")
 	_play(3.0)
 	_check(_run.won and not guest.alive, "Beating The Editor should end the issue")
 	_check(_run.swarm.bosses.is_empty(), "No boss bar should outlive the issue")
@@ -294,7 +294,7 @@ func _page_turn() -> void:
 	_run.page = 5
 	var tyrant := _boss(&"tyrant", Vector2(9, 0))
 	tyrant.brain._call_help()
-	_run.swarm.hurt(tyrant, 1.0e9)
+	_run.swarm.hurt(tyrant, 1.0e9, &"test")
 	_run.pickups.items.clear()
 	_run.panel.rect_a = Vector4(_run.hero.pos.x + 30.0, _run.hero.pos.y, 5, 5)
 	_run.hero.hp = 5.0

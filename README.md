@@ -49,6 +49,21 @@ Fan Club and the Night Moth's trait raise all of these.
 - `ui/`: title, cards, heads-up display, results.
 - `tools/`: scripts that generate the sprites, props, icons and audio.
 
+## Run logs
+
+Every run you play is logged to `runs/` in the save folder (`~/.local/share/godot/app_userdata/Splash Page` on Linux).
+Each run is one file of JSON lines, about 40 KB: hits taken, damage dealt by each power, picks, bosses, ultimates and
+how it ended. Nothing leaves your computer. `run/run_log.gd` writes them.
+
+```sh
+# Sums up the last 20 runs. See --help for picking runs by hero or commit
+tools/runs.py
+
+# Bots only write logs when told where, which keeps them apart from yours
+godot --headless --audio-driver Dummy --path . --fixed-fps 20 res://run/run.tscn -- --bot --hero=moth --runs=/tmp/bots
+tools/runs.py --folder /tmp/bots
+```
+
 ## Checks
 
 ```sh

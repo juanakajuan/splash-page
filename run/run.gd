@@ -42,6 +42,7 @@ var printing_damage := 1.0
 var won := false
 var pointers: Array[Pointer] = []
 var bot: Bot
+var record: RunLog
 
 var _pad := false
 var _later: Array[Later] = []
@@ -87,11 +88,13 @@ func _ready() -> void:
 	Sfx.music(Sfx.RUN)
 	if OS.get_cmdline_user_args().has("--bot"):
 		bot = Bot.new(self)
+	record = RunLog.new(self)
 	MouseCursor.aiming = true
 	_begin_page(1)
 
 
 func _exit_tree() -> void:
+	record.finish(&"quit")
 	MouseCursor.aiming = false
 
 
@@ -122,6 +125,8 @@ func _process(real_delta: float) -> void:
 	shots.tick(delta)
 	pickups.tick(delta)
 	crisis.tick(delta)
+	if phase != Phase.OVER:
+		record.tick(delta)
 	fx.finish(delta)
 	rig.tick(delta, hero.pos, hero.steer, _nearest_boss(), phase == Phase.SPLASH)
 	_point()
@@ -162,6 +167,7 @@ func open_box(fan_mail: bool) -> void:
 		rolls += 2
 	_modals.append(func() -> void:
 		var offers := Draft.box(hero, rolls)
+		record.offered(&"box", offers)
 		for o: Draft.Offer in offers:
 			Draft.apply(self, o)
 		if bot:
@@ -214,6 +220,7 @@ func unleash() -> void:
 	if hero.ult < 1.0 or _modal_open or phase == Phase.OVER:
 		return
 	hero.ult = 0.0
+	record.event(&"ult", {"foes": swarm.foes.size()})
 	if bot:
 		ultimates.unleash()
 		return
@@ -246,6 +253,7 @@ func _begin_page(number: int) -> void:
 	Sfx.set_tension(false)
 	hud.page_title(page, def.title)
 	crisis.open_page((1 if page == 1 else 2) + note.civilians, def.plate or crisis.plate_id != &"")
+	record.open_page()
 	_elites_due.clear()
 	for i: int in (1 if page >= 2 else 0) + note.elites:
 		_elites_due.append(8.0 + i * 6.0)
@@ -309,7 +317,8 @@ func _close_panel() -> void:
 
 func _enter_boss(id: StringName, strength: float) -> void:
 	var at := panel.centre() + Vector2(0, -minf(panel.rect_a.w, 12.0) * 0.6) if panel.is_tight else hero.pos + Vector2(0, -14)
-	swarm.spawn_boss(id, at, strength)
+	var boss := swarm.spawn_boss(id, at, strength)
+	record.event(&"boss_enter", {"id": id, "boss_hp": roundi(boss.max_hp), "hp": roundi(hero.hp)})
 	fx.ring(at, 9.0, Defs.RED, 0.7)
 	rig.shake(1.0)
 	Sfx.play(&"boss_intro")
@@ -351,7 +360,7 @@ func _turn_page() -> void:
 	shots.clear_orbs()
 	swarm.clear()
 	pickups.vacuum = true
-	hero.heal(hero.max_hp() * 0.12)
+	hero.heal(hero.max_hp() * 0.12, &"page_turn")
 	Sfx.play(&"page_turn")
 	fx.ring(hero.pos, 30.0, Color.WHITE, 0.6)
 	_enter(Phase.TURNING, 1.5)
@@ -366,6 +375,7 @@ func _offer_note() -> void:
 	var picks: Array[Defs.NoteDef] = [Defs.notes[pool[0]], Defs.notes[pool[1]]]
 	var choose := func(d: Defs.NoteDef) -> void:
 		_close_modal()
+		record.event(&"note", {"offers": [picks[0].id, picks[1].id], "picked": d.id})
 		note = d
 		_begin_page(page + 1)
 	_modals.append(func() -> void:
@@ -381,7 +391,9 @@ func _on_level() -> void:
 	_modals.append(func() -> void:
 		var offers := Draft.options(hero, 3)
 		if bot:
-			Draft.apply(self, bot.choose(offers))
+			var choice := bot.choose(offers)
+			record.offered(&"draft", offers, choice)
+			Draft.apply(self, choice)
 			_close_modal()
 		else:
 			_show_draft(offers))
@@ -389,9 +401,11 @@ func _on_level() -> void:
 
 func _show_draft(offers: Array[Draft.Offer]) -> void:
 	var pick := func(o: Draft.Offer) -> void:
+		record.offered(&"draft", offers, o)
 		Draft.apply(self, o)
 		_close_modal()
 	var again := func() -> void:
+		record.offered(&"reroll", offers)
 		_rerolls -= 1
 		_show_draft(Draft.options(hero, 3))
 	hud.show_draft(offers, _rerolls, pick, again)
@@ -402,12 +416,14 @@ func _on_boss_down(def: Defs.FoeDef) -> void:
 	Sfx.play(&"ult", -4.0, 0.8)
 	fx.word(&"kaboom", Vector3(hero.pos.x, 1.0, hero.pos.y - 5.0), 2.4, true)
 	shots.clear_orbs()
+	record.event(&"boss_down", {"id": def.id, "hp": roundi(hero.hp)})
 	if bot:
 		bot.boss_event("beat " + def.id)
 	if def.id == &"primate":
 		_unlock(&"granite")
 	if def.id == &"editor" and hero.alive:
 		won = true
+		record.finish(&"won")
 		# This runs from inside the swarm's own loop, so empty it on the next frame.
 		after(0.0, swarm.clear)
 		pickups.vacuum = true
@@ -421,6 +437,7 @@ func _on_boss_down(def: Defs.FoeDef) -> void:
 
 
 func _on_death() -> void:
+	record.finish(&"died")
 	phase = Phase.OVER
 	fx.debris(Vector3(hero.pos.x, 1.0, hero.pos.y), Defs.PAPER, 60, 6.0)
 	fx.ring(hero.pos, 8.0, Defs.RED, 0.8)
@@ -432,6 +449,7 @@ func _on_death() -> void:
 
 
 func _give_up() -> void:
+	record.finish(&"gave_up")
 	_close_modal()
 	hero.hp = 0.0
 	hero.alive = false

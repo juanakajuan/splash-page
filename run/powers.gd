@@ -130,7 +130,7 @@ func _punch(s: Defs.PowerStats) -> bool:
 	if _evolved(&"punch"):
 		for i: int in total * 2:
 			var d := Vector2.from_angle(_fan(i, total * 2, 0.2))
-			var shot := _run.shots.fire(Shots.Kind.FIST, _run.hero.pos + d, d * s.speed, s.damage * _might(), 1.0 * _area(), 1.0, 99)
+			var shot := _run.shots.fire(Shots.Kind.FIST, &"punch", _run.hero.pos + d, d * s.speed, s.damage * _might(), 1.0 * _area(), 1.0, 99)
 			shot.knock = 22.0
 	return true
 
@@ -148,7 +148,7 @@ func _swing(angle: float, reach: float, s: Defs.PowerStats) -> void:
 	for f: Foe in _run.swarm.in_circle(at, reach):
 		var to := f.pos - at
 		if absf(d.angle_to(to)) < 1.15 or to.length() < f.radius + 0.6:
-			_run.swarm.hurt(f, s.damage * _might(), d * 15.0)
+			_run.swarm.hurt(f, s.damage * _might(), &"punch", d * 15.0)
 
 
 func _laser(s: Defs.PowerStats) -> bool:
@@ -178,7 +178,7 @@ func _shoot_beam(angle: float, s: Defs.PowerStats) -> void:
 	_run.fx.strip(Fx.Mode.BEAM, from, to, width * 1.5, Color(Defs.RED, Fx.HERO_ALPHA), 0.26, 1.3)
 	Sfx.play(&"laser", -9.0, 1.0, 60, 0.08)
 	for f: Foe in _run.swarm.in_strip(from, to, width):
-		_run.swarm.hurt(f, s.damage * _might(), Vector2.from_angle(angle) * 3.0)
+		_run.swarm.hurt(f, s.damage * _might(), &"laser", Vector2.from_angle(angle) * 3.0)
 
 
 func _bolt(s: Defs.PowerStats) -> bool:
@@ -207,7 +207,7 @@ func chain(from: Vector2, first: Foe, jumps: int, reach: float, damage: float, t
 		taken[foe] = true
 		_run.fx.strip(Fx.Mode.ZAP, at, foe.pos, 1.5, Defs.CYAN, 0.24, 1.2)
 		at = foe.pos
-		_run.swarm.hurt(foe, damage, Vector2.ZERO)
+		_run.swarm.hurt(foe, damage, &"bolt")
 		foe.stun = maxf(foe.stun, 0.12) if foe.brain == null else 0.0
 		var next: Foe = null
 		var best := INF
@@ -232,7 +232,7 @@ func _disc(s: Defs.PowerStats) -> bool:
 func throw_disc(angle: float, pace: float, damage: float, radius: float, life: float) -> void:
 	# Start off to one side, so the curve carries the disc through the line it was thrown along.
 	var start := angle - DISC_CURVE * life * Shots.DISC_OUT * 0.5
-	var shot := _run.shots.fire(Shots.Kind.DISC, _run.hero.pos, Vector2.from_angle(start) * pace, damage, radius, life, 9999)
+	var shot := _run.shots.fire(Shots.Kind.DISC, &"disc", _run.hero.pos, Vector2.from_angle(start) * pace, damage, radius, life, 9999)
 	shot.curve = DISC_CURVE
 	shot.knock = 3.0
 
@@ -243,7 +243,7 @@ func _stomp(s: Defs.PowerStats) -> bool:
 		return false
 	for i: int in s.count:
 		_run.after(i * 0.34, func() -> void:
-			_pounds.append_array(quake(_run.hero.pos, reach * (1.0 + i * 0.28), s.damage * _might() * (1.0 - i * 0.2), 0.8 if _evolved(&"stomp") else 0.0)))
+			_pounds.append_array(quake(_run.hero.pos, reach * (1.0 + i * 0.28), s.damage * _might() * (1.0 - i * 0.2), &"stomp", 0.8 if _evolved(&"stomp") else 0.0)))
 	return true
 
 
@@ -254,14 +254,14 @@ func _tick_pounds() -> void:
 
 
 ## Returns its rings, for a caller that wants to move them.
-func quake(at: Vector2, reach: float, damage: float, stun: float, ultimate: bool = false) -> Array[Fx.Mark]:
+func quake(at: Vector2, reach: float, damage: float, source: StringName, stun: float) -> Array[Fx.Mark]:
 	var rings: Array[Fx.Mark] = [_run.fx.ring(at, reach, Defs.ORANGE, 0.42), _run.fx.ring(at, reach * 0.66, Defs.PAPER, 0.34)]
 	_run.rig.shake(0.22)
 	Sfx.play(&"stomp", -5.0, 1.0, 120)
 	if randf() < 0.12:
 		_run.fx.word(&"thoom", Vector3(at.x, 0.5, at.y), 0.8)
 	for f: Foe in _run.swarm.in_circle(at, reach):
-		_run.swarm.hurt(f, damage, (f.pos - at).normalized() * 13.0, true, ultimate)
+		_run.swarm.hurt(f, damage, source, (f.pos - at).normalized() * 13.0, true)
 		if stun > 0.0 and f.brain == null:
 			f.stun = maxf(f.stun, stun)
 	return rings
@@ -301,7 +301,7 @@ func _tick_puddles(delta: float) -> void:
 		if p.tick <= 0.0:
 			p.tick = 0.4
 			for f: Foe in _run.swarm.in_circle(p.pos, p.radius):
-				_run.swarm.hurt(f, p.damage, (p.pos - f.pos).limit_length(1.0) * (6.0 if p.pull else 0.0), true)
+				_run.swarm.hurt(f, p.damage, &"inkbomb", (p.pos - f.pos).limit_length(1.0) * (6.0 if p.pull else 0.0), true)
 				if f.brain == null:
 					f.slow = 0.5
 		_puddles[keep] = p
@@ -324,7 +324,7 @@ func _tick_sweeps(delta: float) -> void:
 		if w.tick <= 0.0:
 			w.tick = 0.1
 			for f: Foe in _run.swarm.in_strip(from, from + d * w.reach, w.width):
-				_run.swarm.hurt(f, w.damage, d * 2.0)
+				_run.swarm.hurt(f, w.damage, &"laser", d * 2.0)
 		_sweeps[keep] = w
 		keep += 1
 	_sweeps.resize(keep)
@@ -346,7 +346,7 @@ func _tick_ring(delta: float) -> void:
 			for f: Foe in _run.swarm.in_circle(at, 0.75 * _area()):
 				if f.shield_wait <= 0.0:
 					f.shield_wait = 0.35
-					_run.swarm.hurt(f, s.damage * _might(), Vector2.from_angle(a) * 12.0)
+					_run.swarm.hurt(f, s.damage * _might(), &"shield", Vector2.from_angle(a) * 12.0)
 	_shields.finish()
 
 
@@ -377,7 +377,7 @@ func _tick_kids(delta: float) -> void:
 				var aim := (foe.pos - k.pos).angle()
 				var extra := int(_run.hero.stat(Defs.Stat.AMOUNT) + 0.01)
 				for n: int in 1 + extra:
-					var shot := _run.shots.fire(Shots.Kind.STAR, k.pos, Vector2.from_angle(aim + (n - extra * 0.5) * 0.24) * s.speed, s.damage * _might(), s.area * 0.42 * _area(), s.duration * 0.6, s.pierce)
+					var shot := _run.shots.fire(Shots.Kind.STAR, &"sidekick", k.pos, Vector2.from_angle(aim + (n - extra * 0.5) * 0.24) * s.speed, s.damage * _might(), s.area * 0.42 * _area(), s.duration * 0.6, s.pierce)
 					shot.homing = _evolved(&"sidekick")
 					shot.burst = 1.9 * _area() if _evolved(&"sidekick") else 0.0
 					shot.knock = 5.0

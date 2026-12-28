@@ -19,3 +19,11 @@ Subagents leave this to the agent that started them, unless told otherwise.
 
 Never run `godot --import` directly. In a new worktree it compresses every texture again: about 300 CPU-seconds and
 5.6 GB of memory. `tools/import.py` borrows matching results from other worktrees first, which takes about 4 CPU-seconds.
+
+## Check balance against real runs
+
+The player's own runs are logged. Before you suggest or make a balance change, run `tools/runs.py` and use what it shows.
+Compare runs with the same build, printing and shop ranks: `defs.gd` may have changed between commits. Say how many runs
+back each conclusion, since a few runs show little. Bot runs cover gaps, but a bot does not play like a person.
+
+Damage needs a `source` name to be counted, so give every new attack its own.

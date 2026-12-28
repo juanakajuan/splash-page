@@ -23,7 +23,8 @@ class Shot:
 	var spin := 0.0
 	var curve := 0.0
 	var homing := false
-	var ultimate := false
+	## Who gets the credit in the run log: a power's id, or a villain's attack.
+	var source: StringName
 	## Sends villains flying instead of hurting them on the spot. The damage waits for the landing.
 	var toss := false
 	var colour := Color.WHITE
@@ -49,9 +50,10 @@ func setup(run: Run) -> void:
 		add_child(_batches[k])
 
 
-func fire(kind: Kind, at: Vector2, vel: Vector2, damage: float, radius: float, life: float, pierce: int) -> Shot:
+func fire(kind: Kind, source: StringName, at: Vector2, vel: Vector2, damage: float, radius: float, life: float, pierce: int) -> Shot:
 	var s := Shot.new()
 	s.kind = kind
+	s.source = source
 	s.pos = at
 	s.vel = vel
 	s.damage = damage
@@ -63,13 +65,13 @@ func fire(kind: Kind, at: Vector2, vel: Vector2, damage: float, radius: float, l
 	return s
 
 
-func orb(at: Vector2, vel: Vector2, damage: float, radius: float, colour: Color) -> void:
-	var s := fire(Kind.ORB, at, vel, damage, radius, 7.0, 0)
+func orb(at: Vector2, vel: Vector2, damage: float, radius: float, colour: Color, source: StringName) -> void:
+	var s := fire(Kind.ORB, source, at, vel, damage, radius, 7.0, 0)
 	s.colour = colour
 
 
 func lob(from: Vector2, to: Vector2, time: float, landed: Callable) -> void:
-	var s := fire(Kind.BOTTLE, from, Vector2.ZERO, 0.0, 0.3, time, 0)
+	var s := fire(Kind.BOTTLE, &"inkbomb", from, Vector2.ZERO, 0.0, 0.3, time, 0)
 	s.from = from
 	s.target = to
 	s.landed = landed
@@ -112,7 +114,7 @@ func _step(s: Shot, delta: float) -> bool:
 			if not _run.panel.is_inked(s.pos) and _run.panel.distance_to_edge(s.pos) > 2.0:
 				return false
 			if s.pos.distance_to(_run.hero.pos) < s.radius + 0.38:
-				_run.hero.hurt(s.damage)
+				_run.hero.hurt(s.damage, s.source)
 				return _run.hero.is_leaping()
 			_run.fx.draw_shape(Fx.Mode.ORB, Vector3(s.pos.x, 0.95, s.pos.y), 0.0, Vector2(s.radius, s.radius) * 2.7, s.colour, 0.0, 0.0, s.spin)
 			return true
@@ -153,12 +155,12 @@ func _step(s: Shot, delta: float) -> bool:
 		if s.toss:
 			_run.swarm.toss(f, s.vel.rotated(randf_range(-0.35, 0.35)) * 0.8, s.damage)
 			continue
-		_run.swarm.hurt(f, s.damage, s.vel.normalized() * s.knock, false, s.ultimate)
+		_run.swarm.hurt(f, s.damage, s.source, s.vel.normalized() * s.knock)
 		if s.burst > 0.0:
 			_run.fx.pow_burst(s.pos, s.burst, Defs.YELLOW, 0.22)
 			for near: Foe in _run.swarm.in_circle(s.pos, s.burst):
 				if not s.hits.has(near):
-					_run.swarm.hurt(near, s.damage * 0.5, Vector2.ZERO, true)
+					_run.swarm.hurt(near, s.damage * 0.5, s.source, Vector2.ZERO, true)
 		s.pierce -= 1
 		if s.pierce < 0:
 			return false

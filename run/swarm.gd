@@ -148,14 +148,15 @@ func in_strip(a: Vector2, b: Vector2, width: float) -> Array[Foe]:
 	return out
 
 
-## Bosses shrug off most of an ultimate.
-func hurt(f: Foe, amount: float, knock: Vector2 = Vector2.ZERO, quiet: bool = false, ultimate: bool = false) -> void:
+## Bosses shrug off most of an ultimate. `source` is a power's id, or another name for the run log.
+func hurt(f: Foe, amount: float, source: StringName, knock: Vector2 = Vector2.ZERO, quiet: bool = false) -> void:
 	if not f.alive:
 		return
-	if f.brain and ultimate:
+	if f.brain and source == Ultimates.SOURCE:
 		amount *= 0.4
 	var crit := f.lured or randf() < _run.hero.stat(Defs.Stat.CRIT)
 	var final := amount * randf_range(0.9, 1.1) * (2.0 if crit else 1.0)
+	_run.record.dealt(f, final, source)
 	f.hp -= final
 	_run.damage_dealt += final
 	f.flash = 0.09
@@ -268,7 +269,7 @@ func tick(delta: float) -> void:
 			f.row = 1 if v.y < -0.5 * absf(v.x) - 0.3 else 0
 		f.phase += delta * (4.5 + f.speed * 2.0) * (0.0 if f.stun > 0.0 else 1.0)
 		if dist < f.radius + Hero.RADIUS and f.height < 1.4 and f.def.brain != Defs.Brain.FUSE and not f.lured:
-			_run.hero.hurt(f.damage)
+			_run.hero.hurt(f.damage, f.def.id)
 		if dist > 46.0 and f.brain == null and not f.elite:
 			f.pos = edge_point()
 	_draw()
@@ -281,7 +282,7 @@ func _is_lit(f: Foe) -> bool:
 ## Throws a villain across the street. Bosses and lit fuses stay put and take the damage at once.
 func toss(f: Foe, vel: Vector2, damage: float, time: float = TOSS_TIME) -> void:
 	if f.brain or _is_lit(f):
-		hurt(f, damage, Vector2.ZERO, true, true)
+		hurt(f, damage, Ultimates.SOURCE, Vector2.ZERO, true)
 	elif f.alive and f.toss == null:
 		f.lured = false
 		f.toss = Foe.Toss.new(vel * (0.6 if f.elite else 1.0), damage, time)
@@ -297,7 +298,7 @@ func _fly(f: Foe, delta: float) -> void:
 	f.pos = _run.city.resolve(to, f.radius * 0.7).clamp(Vector2(-68, -68), Vector2(68, 68))
 	for o: Foe in in_circle(f.pos, f.radius):
 		if o != f and o.toss == null:
-			hurt(o, t.damage * 0.4, Vector2.ZERO, true, true)
+			hurt(o, t.damage * 0.4, Ultimates.SOURCE, Vector2.ZERO, true)
 			if o.brain == null:
 				toss(o, t.vel.rotated(randf_range(-0.6, 0.6)) * 0.8, t.damage * 0.6, t.left)
 	if t.left > 0.0 and f.pos.is_equal_approx(to):
@@ -306,7 +307,7 @@ func _fly(f: Foe, delta: float) -> void:
 	f.height = 0.0
 	f.stun = maxf(f.stun, 1.0)
 	_run.fx.pow_burst(f.pos, 1.4, Defs.YELLOW, 0.25)
-	hurt(f, t.damage, t.vel * 0.3, false, true)
+	hurt(f, t.damage, Ultimates.SOURCE, t.vel * 0.3)
 
 
 func _think(f: Foe, delta: float, dir: Vector2, dist: float) -> Vector2:
@@ -327,7 +328,7 @@ func _think(f: Foe, delta: float, dir: Vector2, dist: float) -> Vector2:
 			if f.wait <= 0.0 and dist < 15.0 and _run.panel.is_inked(f.pos):
 				f.wait = randf_range(2.8, 4.2)
 				f.action = 0.35
-				_run.shots.orb(f.pos + dir * 0.9, dir * 6.5, f.damage, 0.34, Defs.ORANGE)
+				_run.shots.orb(f.pos + dir * 0.9, dir * 6.5, f.damage, 0.34, Defs.ORANGE, &"robot_shot")
 				Sfx.play(&"boss_shot", -14.0, 1.4, 120)
 			f.action -= delta
 			if f.action > 0.0 or (dist < 8.0 and dist > 6.0):
@@ -366,9 +367,9 @@ func explode(at: Vector2, reach: float, hero_damage: float, foe_damage: float) -
 	_run.rig.shake(0.3)
 	Sfx.play(&"explosion", -5.0, 1.0, 80)
 	if _run.hero.pos.distance_to(at) < reach + Hero.RADIUS:
-		_run.hero.hurt(hero_damage)
+		_run.hero.hurt(hero_damage, &"fuse")
 	for f: Foe in in_circle(at, reach):
-		hurt(f, foe_damage, (f.pos - at).normalized() * 14.0, true)
+		hurt(f, foe_damage, &"fuse", (f.pos - at).normalized() * 14.0, true)
 
 
 func _separate(f: Foe, index: int) -> void:
