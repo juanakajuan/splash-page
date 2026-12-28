@@ -39,6 +39,9 @@ star-spangled shield, green-skinned bruiser, red/blue web suit, and so on).
 
 Readability rule: heroes are red, gold, cyan and white and carry an extra white sticker outline outside the ink line.
 Villains are purple, acid green and orange, with no white outline.
+In a crowd the eye should find, in order: the hero, villains and their warnings, then everything else. So ink splats are faint and
+short-lived, the hero's beams and swooshes are see-through, villains and shots cast no long shadow, scraps that fall close
+together stack into one, and quick hits on one villain share a damage number. Warnings and enemy fire stay fully opaque.
 
 World scale: 1 unit = 1 m. The camera looks down at about 50 degrees; roughly 40 m of street is visible across a 1600 px screen.
 

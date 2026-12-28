@@ -4,6 +4,18 @@ extends Node
 
 const FAST_SCALE := 10.0
 
+
+## Holds its ground and aims at whoever is closest, so the fight stays in the middle of the picture.
+class Stander:
+	extends Bot
+
+	func steer() -> void:
+		_run.hero.steer = Vector2.ZERO
+		var foe := _run.swarm.nearest(_run.hero.pos, 30.0)
+		if foe:
+			_run.hero.look(foe.pos - _run.hero.pos)
+
+
 var _out := ""
 var _only: PackedStringArray = []
 var _run: Run
@@ -181,6 +193,8 @@ func _pages() -> void:
 		await _start(&"moth", 6, 4)
 		await _play(18.0)
 		await _snap("crowd")
+	if _wanted("melee"):
+		await _melee()
 	if _wanted("lineup"):
 		await _lineup()
 	if _any(["pins", "pins_pause"]):
@@ -208,6 +222,26 @@ func _pages() -> void:
 			_run._enter_boss(id, 1.0)
 			await _play(5.0)
 			await _snap(id)
+
+
+## The busiest a page gets, for judging what can be told apart. Every frame is drawn, so debris moves as it does in play.
+func _melee() -> void:
+	await _start(&"halftone", 6, 4)
+	_run.bot = Stander.new(_run)
+	_run.set_process(false)
+	_clear_banners()
+	var ids: Array[StringName] = [&"goon", &"ninja", &"robot", &"jetgoon", &"slime", &"fuse", &"goon", &"brute"]
+	for i: int in 110:
+		_run.swarm.spawn(ids[i % ids.size()], _run.hero.pos + Vector2.from_angle(i * 2.4) * (6.0 + i * 0.11), i == 50)
+	# Debris moves in real time, so the frames have to keep pace with the 1/60 steps.
+	Settings.now.fps_limit = 60
+	for i: int in 210:
+		_run.hero.hp = _run.hero.max_hp()
+		_run._process(1.0 / 60.0)
+		get_tree().paused = false
+		await get_tree().process_frame
+	Settings.now.fps_limit = 0
+	await _snap("melee")
 
 
 ## Every villain and prop-sized pickup standing still around the hero, for close inspection.

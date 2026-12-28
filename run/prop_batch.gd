@@ -18,6 +18,7 @@ static func create(id: String, capacity: int) -> PropBatch:
 	mat.shader = preload("res://shaders/toon.gdshader")
 	mat.set_shader_parameter(&"glow", 0.6)
 	b.material_override = mat
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return b
 
 

@@ -14,7 +14,9 @@ const STRIDE := 16
 ## XP value at which a scrap becomes a whole panel, then a foil cover.
 const PANEL_VALUE := 3.0
 const COVER_VALUE := 8.0
-const KRAK_WAIT := 0.6
+const KRAK_WAIT := 2.5
+## A scrap that lands this close to another joins it, so a big fight leaves a few good finds instead of a carpet.
+const STACK_REACH := 1.8
 ## Fan mail falls, then rests, so the player sees it before it flies to the hero.
 const MAIL_HOLD := 1.2
 const MAIL_FALL := 0.3
@@ -77,11 +79,11 @@ func setup(run: Run) -> void:
 func drop_scrap(at: Vector2, value: float) -> void:
 	if value <= 0.0:
 		return
-	if _scrap_count >= SCRAP_CAP - 1:
-		for i: Item in items:
-			if i.kind == Kind.SCRAP:
-				i.value += value
-				return
+	var full := _scrap_count >= SCRAP_CAP - 1
+	for i: Item in items:
+		if i.kind == Kind.SCRAP and (full or not i.pulled and i.pos.distance_squared_to(at) < STACK_REACH * STACK_REACH):
+			i.value += value
+			return
 	var item := _add(Kind.SCRAP, at)
 	item.value = value
 	_scrap_count += 1
@@ -168,13 +170,13 @@ func _write_scrap(index: int, item: Item) -> void:
 	var i := index * STRIDE
 	# Cells of scraps.png: four scraps, two panels, two covers.
 	var cell := int(item.phase * 3.99)
-	var size := 0.95
+	var size := 0.75
 	if item.value >= COVER_VALUE:
 		cell = 6 + int(item.phase * 1.99)
-		size = 1.7
+		size = 1.15
 	elif item.value >= PANEL_VALUE:
 		cell = 4 + int(item.phase * 1.99)
-		size = 1.25
+		size = 0.88
 	_data[i] = size
 	_data[i + 3] = item.pos.x
 	_data[i + 5] = size

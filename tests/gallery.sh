@@ -36,7 +36,7 @@ if [[ -n "$only" ]]; then
 else
 	groups=(
 		"title,heroes,ultimate,shop,help,settings,settings_audio,settings_gameplay,settings_controls"
-		"open,early,warning,tight,crowd,lineup"
+		"open,early,warning,tight,crowd,melee,lineup"
 		"pins,pins_pause,drops,drops_krak,collectors_edition"
 		"primate,tyrant,editor"
 		"draft,box,notes,pause,cut_in,results,won"
