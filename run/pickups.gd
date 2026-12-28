@@ -195,7 +195,15 @@ func _write_scrap(index: int, item: Item) -> void:
 	_data[i + 15] = item.flight
 
 
+## What the run log calls it.
+static func name_of(kind: Kind) -> String:
+	var key: String = Kind.keys()[kind]
+	return key.to_lower()
+
+
 func _collect(item: Item) -> void:
+	if item.kind != Kind.SCRAP and item.kind != Kind.COIN:
+		_run.record.event(&"pickup", {"kind": name_of(item.kind)})
 	match item.kind:
 		Kind.SCRAP:
 			_run.hero.gain_xp(item.value * _run.note.xp_multiplier)
@@ -209,7 +217,7 @@ func _collect(item: Item) -> void:
 			_run.add_coins(1)
 			Sfx.play(&"coin", -9.0, 1.0, 50)
 		Kind.HOTDOG:
-			_run.hero.heal(30.0)
+			_run.hero.heal(30.0, &"hotdog")
 			Sfx.play(&"heal", -4.0)
 			_run.fx.ring(_run.hero.pos, 2.0, Defs.GREEN)
 		Kind.BOX:

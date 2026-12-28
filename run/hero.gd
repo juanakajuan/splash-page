@@ -153,13 +153,16 @@ func charge(amount: float) -> void:
 		Sfx.play(&"ult_ready")
 
 
-func heal(amount: float) -> void:
+func heal(amount: float, source: StringName) -> void:
 	if not alive:
 		return
+	var before := hp
 	hp = minf(hp + amount, max_hp())
+	_run.record.healed(hp - before, source)
 
 
-func hurt(amount: float, pierce_armor: bool = false) -> void:
+## `source` names the attack in the run log.
+func hurt(amount: float, source: StringName, pierce_armor: bool = false) -> void:
 	if not alive or shielded > 0.0 or (_mercy > 0.0 and not pierce_armor) or _leap > 0.0 and not pierce_armor:
 		return
 	var final := amount * _run.note.taken * _run.printing_damage
@@ -172,6 +175,7 @@ func hurt(amount: float, pierce_armor: bool = false) -> void:
 		_run.hud.hurt_flash()
 	hp -= final
 	damage_taken += final
+	_run.record.event(&"hit", {"source": source, "damage": snappedf(final, 0.1), "hp": snappedf(maxf(hp, 0.0), 0.1)})
 	if hp <= 0.0:
 		if revives > 0:
 			_revive()
@@ -204,7 +208,7 @@ func on_kill() -> void:
 	_wind_kills += 1
 	if _wind_kills >= 20:
 		_wind_kills = 0
-		heal(2.0 * pins[Pickups.Kind.SECOND_WIND])
+		heal(2.0 * pins[Pickups.Kind.SECOND_WIND], &"second_wind")
 		_run.fx.ring(pos, 1.6, Defs.GREEN)
 
 
@@ -221,6 +225,7 @@ func leap() -> void:
 		return
 	if pins.has(Pickups.Kind.LIVE_WIRE):
 		charge(LIVE_WIRE_CHARGE * pins[Pickups.Kind.LIVE_WIRE])
+	_run.record.leaped()
 	_leap = LEAP_TIME
 	leap_wait = LEAP_COOLDOWN / (1.0 + stats[Defs.Stat.HASTE] * 0.5)
 	_leap_dir = steer.normalized() if steer.length_squared() > 0.05 else facing
@@ -238,7 +243,7 @@ func tick(delta: float) -> void:
 	shielded -= delta
 	leap_wait -= delta
 	_ko_room = minf(_ko_room + KO_CHARGE_RATE * delta, KO_CHARGE_BURST)
-	heal(stats[Defs.Stat.REGEN] * delta)
+	heal(stats[Defs.Stat.REGEN] * delta, &"regen")
 	var velocity := Vector2.ZERO
 	if _leap > 0.0:
 		_leap -= delta
@@ -266,7 +271,7 @@ func _land() -> void:
 	var radius := (2.8 + 0.8 * stacks) * size
 	_run.fx.ring(pos, radius, Defs.MAGENTA if stacks > 0 else Defs.PAPER, 0.3)
 	for f: Foe in _run.swarm.in_circle(pos, radius):
-		_run.swarm.hurt(f, (LEAP_DAMAGE + 12.0 * stacks) * (1.0 + stats[Defs.Stat.MIGHT]), (f.pos - pos).normalized() * 9.0)
+		_run.swarm.hurt(f, (LEAP_DAMAGE + 12.0 * stacks) * (1.0 + stats[Defs.Stat.MIGHT]), &"leap", (f.pos - pos).normalized() * 9.0)
 	pos = _run.city.resolve(pos, RADIUS)
 
 
@@ -281,20 +286,21 @@ func _erode(delta: float) -> void:
 	_erase_tick -= delta
 	if _erase_tick <= 0.0:
 		_erase_tick = 0.25
-		hurt((GUTTER_DAMAGE + _run.page * 1.4) * 0.25 * (1.0 + gutter_time * 0.25), true)
+		hurt((GUTTER_DAMAGE + _run.page * 1.4) * 0.25 * (1.0 + gutter_time * 0.25), &"gutter", true)
 		_run.fx.debris(Vector3(pos.x, 1.0, pos.y), Defs.PAPER, 3, 2.0)
 		Sfx.play(&"erase", -8.0, 1.0, 900)
 
 
 func _revive() -> void:
 	revives -= 1
+	_run.record.event(&"revive", {})
 	hp = max_hp() * 0.6
 	shielded = 3.0
 	_run.fx.ring(pos, 14.0, Defs.YELLOW, 0.7)
 	_run.fx.word(&"kaboom", Vector3(pos.x, 1.0, pos.y), 1.6, true)
 	Sfx.play(&"revive")
 	for f: Foe in _run.swarm.in_circle(pos, 14.0):
-		_run.swarm.hurt(f, 120.0, (f.pos - pos).normalized() * 20.0)
+		_run.swarm.hurt(f, 120.0, &"revive", (f.pos - pos).normalized() * 20.0)
 	_run.hud.caption("SURPRISE RETURN! Nobody stays dead in comics.")
 
 

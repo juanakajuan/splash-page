@@ -61,8 +61,8 @@ func _ready() -> void:
 		drops.tick(1.0 / 60.0)
 	_check(is_equal_approx(hero.xp, 2.0), "Both loose scraps should grant XP exactly once")
 	run.swarm.kills = Pickups.FIRST_PIN_KILL - 1
-	run.swarm.hurt(run.swarm.spawn(&"goon", far), 10000)
-	run.swarm.hurt(target, 10000)
+	run.swarm.hurt(run.swarm.spawn(&"goon", far), 10000, &"test")
+	run.swarm.hurt(target, 10000, &"test")
 	var count := 0
 	var boxes := 0
 	for item: Pickups.Item in drops.items:

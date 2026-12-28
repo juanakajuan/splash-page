@@ -155,10 +155,11 @@ func _call(delta: float, caller: Civilian) -> void:
 func _rescue(c: Civilian) -> void:
 	c.cheer = 1.6
 	rescued += 1
+	_run.record.event(&"rescue", {})
 	_run.fx.word(&"rescued", Vector3(c.pos.x, 1.6, c.pos.y), 1.2, true)
 	_run.fx.ring(c.pos, 5.0, Defs.CYAN, 0.5)
 	Sfx.play(&"rescue", -4.0)
-	_run.hero.heal(12.0)
+	_run.hero.heal(12.0, &"rescue")
 	_run.hero.charge(Hero.REWARD_CHARGE)
 	_run.add_coins(3)
 	_run.pickups.drop(Pickups.Kind.MAIL, c.pos + (_run.hero.pos - c.pos) * 0.4)
@@ -169,6 +170,7 @@ func _take_plate() -> void:
 	plate_id = &""
 	_plate.visible = false
 	_run.hero.plates[id] = true
+	_run.record.event(&"plate", {"id": id})
 	_run.hero.recalc()
 	_run.hud.caption(Defs.plates[id].caption)
 	_run.fx.ring(_run.hero.pos, 16.0, Color.WHITE, 0.8)

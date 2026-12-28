@@ -71,6 +71,11 @@ func escape(at: Vector2) -> Vector2:
 	return Vector2.ZERO
 
 
+## The name of one of this boss's attacks in the run log. Touching the boss is just its id.
+func _attack(move: String) -> StringName:
+	return StringName("%s_%s" % [foe.def.id, move])
+
+
 func finish() -> void:
 	_run.panel.clear_cut()
 
@@ -156,13 +161,13 @@ func _impact(at: Vector2, reach: float) -> void:
 	_run.rig.shake(0.9)
 	Sfx.play(&"boss_slam")
 	if _run.hero.pos.distance_to(at) < reach + Hero.RADIUS:
-		_run.hero.hurt(foe.damage)
+		_run.hero.hurt(foe.damage, _attack("slam"))
 
 
 func _ring_of_shots(amount: int, pace: float, offset: float = 0.0) -> void:
 	for i: int in amount:
 		var d := Vector2.from_angle(TAU * i / amount + offset)
-		_run.shots.orb(foe.pos + d * foe.radius, d * pace, foe.damage * 0.6, 0.38, foe.def.colour)
+		_run.shots.orb(foe.pos + d * foe.radius, d * pace, foe.damage * 0.6, 0.38, foe.def.colour, _attack("shot"))
 	Sfx.play(&"boss_shot", -3.0)
 
 
@@ -195,7 +200,7 @@ func _charge(dir: Vector2) -> void:
 				var at := from.lerp(to, i / 6.0)
 				_run.after(0.3 + i * 0.05, func() -> void:
 					for s: float in [-1.0, 1.0] as Array[float]:
-						_run.shots.orb(at, dir.orthogonal() * s * 5.0, foe.damage * 0.5, 0.32, Defs.BLUE)))
+						_run.shots.orb(at, dir.orthogonal() * s * 5.0, foe.damage * 0.5, 0.32, Defs.BLUE, _attack("shot"))))
 
 
 func _fan(dir: Vector2) -> void:
@@ -208,7 +213,7 @@ func _fan(dir: Vector2) -> void:
 			var amount := 5 + (volley % 2)
 			for i: int in amount:
 				var d := Vector2.from_angle(aim + (i - (amount - 1) * 0.5) * 0.22)
-				_run.shots.orb(foe.pos + d * foe.radius, d * 8.5, foe.damage * 0.55, 0.34, foe.def.colour)
+				_run.shots.orb(foe.pos + d * foe.radius, d * 8.5, foe.damage * 0.55, 0.34, foe.def.colour, _attack("shot"))
 			Sfx.play(&"boss_shot", -4.0))
 	if stage == 2:
 		_run.after(1.3, func() -> void:
@@ -241,7 +246,7 @@ func _beam(delta: float) -> void:
 		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.0, mid.y), d.angle(), Vector2(BEAM_REACH, 1.5), Defs.RED, 0.15)
 		var rel := _run.hero.pos - foe.pos
 		if rel.dot(d) > 0.0 and rel.dot(d) < BEAM_REACH and absf(rel.dot(d.orthogonal())) < 0.85 + Hero.RADIUS * 0.6:
-			_run.hero.hurt(foe.damage * 0.8)
+			_run.hero.hurt(foe.damage * 0.8, _attack("beam"))
 
 
 func _call_help() -> void:
@@ -307,4 +312,4 @@ func _rain() -> void:
 				_run.fx.splat(at, 4.0, Defs.RED)
 				Sfx.play(&"inkbomb_splat", -8.0, 1.0, 60)
 				if _run.hero.pos.distance_to(at) < 2.2 + Hero.RADIUS:
-					_run.hero.hurt(foe.damage * 0.7)))
+					_run.hero.hurt(foe.damage * 0.7, _attack("rain"))))

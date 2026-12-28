@@ -102,7 +102,7 @@ class LiveWire:
 		return found.keys()
 
 	func _shock(f: Foe, share: float, stun: float) -> void:
-		_run.swarm.hurt(f, _power * share, Vector2.ZERO, true, true)
+		_run.swarm.hurt(f, _power * share, SOURCE, Vector2.ZERO, true)
 		if f.brain == null:
 			f.stun = maxf(f.stun, stun)
 
@@ -155,7 +155,7 @@ class Lamplight:
 			_tick = TICK
 			Sfx.play(&"disc", -12.0, 1.2, 80, 0.1)
 			for f: Foe in _run.swarm.in_circle(at, POOL):
-				_run.swarm.hurt(f, _power * 0.17, Vector2.ZERO, true, true)
+				_run.swarm.hurt(f, _power * 0.17, SOURCE, Vector2.ZERO, true)
 
 	func end(_spent: bool) -> void:
 		_run.swarm.lamp_reach = 0.0
@@ -197,13 +197,15 @@ class Giant:
 		_side = -_side
 		var ahead := step.normalized()
 		var foot := hero.pos + ahead * 0.9 + ahead.orthogonal() * _side * 0.9
-		_run.powers.quake(foot, REACH * (1.0 + hero.stat(Defs.Stat.AREA)), _power * 0.85, 1.2, true)
+		_run.powers.quake(foot, REACH * (1.0 + hero.stat(Defs.Stat.AREA)), _power * 0.85, SOURCE, 1.2)
 		_run.fx.debris(Vector3(foot.x, 0.2, foot.y), Defs.ORANGE, 6, 3.5)
 
 	func end(_spent: bool) -> void:
 		_run.hero.size = 1.0
 
 
+## Every ultimate's damage carries this name, which is how bosses know to shrug it off.
+const SOURCE := &"ult"
 const FIST_SPEED := 27.0
 const FIST_TIME := 0.9
 const FIST_RADIUS := 3.8
@@ -265,9 +267,8 @@ func stop() -> void:
 func _haymaker(power: float) -> void:
 	var from := _run.hero.pos
 	var dir := _run.hero.facing
-	var shot := _run.shots.fire(Shots.Kind.FIST, from, dir * FIST_SPEED, power * 3.0, FIST_RADIUS, FIST_TIME, 9999)
+	var shot := _run.shots.fire(Shots.Kind.FIST, SOURCE, from, dir * FIST_SPEED, power * 3.0, FIST_RADIUS, FIST_TIME, 9999)
 	shot.toss = true
-	shot.ultimate = true
 	var inks: Array[Color] = [Defs.CYAN, Defs.MAGENTA, Defs.YELLOW]
 	for i: int in inks.size():
 		var side := dir.orthogonal() * (i - 1) * 1.7
