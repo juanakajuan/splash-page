@@ -159,7 +159,7 @@ func _rescue(c: Civilian) -> void:
 	_run.fx.ring(c.pos, 5.0, Defs.CYAN, 0.5)
 	Sfx.play(&"rescue", -4.0)
 	_run.hero.heal(12.0)
-	_run.hero.charge(0.3)
+	_run.hero.charge(Hero.REWARD_CHARGE)
 	_run.add_coins(3)
 	_run.pickups.drop(Pickups.Kind.MAIL, c.pos + (_run.hero.pos - c.pos) * 0.4)
 

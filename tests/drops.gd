@@ -35,9 +35,10 @@ func _ready() -> void:
 	_check(hero.hp == 50, "Second Wind triggered early")
 	hero.on_kill()
 	_check(hero.hp == 54, "Second Wind should heal twice the base amount")
+	hero.ult = 0.0
 	hero.leap()
 	hero.leap()
-	_check(is_equal_approx(hero.ult, 0.08), "Live Wire should only charge on successful leaps")
+	_check(is_equal_approx(hero.ult, 0.01), "Live Wire should only charge on successful leaps")
 	var target := run.swarm.spawn(&"goon", hero.pos + Vector2(4.2, 0), true)
 	run.swarm.tick(0.0)
 	var before := target.hp
@@ -50,7 +51,7 @@ func _ready() -> void:
 	drops.drop(Pickups.Kind.BOX, far)
 	drops.drop(Pickups.Kind.MAIL, far)
 	drops.tick(0.01)
-	_check(is_equal_approx(hero.ult, 0.38), "Flash Cell should charge the ultimate")
+	_check(is_equal_approx(hero.ult, 0.21), "Flash Cell should charge the ultimate")
 	for item: Pickups.Item in drops.items:
 		_check(item.pulled == (item.kind == Pickups.Kind.SCRAP), "Collector's Edition should pull only comic scraps")
 	drops.drop_scrap(far, 1.0)
@@ -71,6 +72,18 @@ func _ready() -> void:
 			boxes += 1
 	_check(count == 2, "First milestone and elite should each drop a pin")
 	_check(boxes == 2, "Elite should still drop a stash")
+	hero.ult = 0.0
+	var cells := 0
+	drops.items.clear()
+	for i: int in 1500:
+		hero.tick(0.02)
+		run.swarm.kills += 1
+		hero.on_kill()
+		drops.drop_special(far, false, run.swarm.kills)
+	for item: Pickups.Item in drops.items:
+		cells += int(item.kind == Pickups.Kind.FLASH_CELL)
+	_check(hero.ult > 0.3 and hero.ult < 0.4, "50 KOs a second for 30 seconds should charge about a third of an ultimate, not %.2f" % hero.ult)
+	_check(cells == 1, "A page should drop one Flash Cell at most, not %d" % cells)
 	run.fx.finish(0.0)
 	print("DROPS bad=", _bad)
 	get_tree().quit(_bad)

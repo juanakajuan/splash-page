@@ -46,6 +46,8 @@ class Item:
 
 var items: Array[Item] = []
 var vacuum := false
+## One Flash Cell a page. Late crowds would otherwise drop one every few seconds.
+var flash_cell_due := true
 
 var _run: Run
 var _drops: MultiMeshInstance3D
@@ -107,7 +109,11 @@ func drop_special(at: Vector2, elite: bool, kills: int) -> void:
 		var offset := Vector2(-2.3 if at.x > 0.0 else 2.3, 0.0) if elite else Vector2.ZERO
 		drop(PINS[randi() % PINS.size()], at + offset)
 	elif randf() < SPECIAL_CHANCE:
-		drop(Kind.COLLECTORS_EDITION if randf() < 0.5 else Kind.FLASH_CELL, at)
+		if randf() < 0.5:
+			drop(Kind.COLLECTORS_EDITION, at)
+		elif flash_cell_due:
+			flash_cell_due = false
+			drop(Kind.FLASH_CELL, at)
 
 
 func _add(kind: Kind, at: Vector2) -> Item:
@@ -220,8 +226,8 @@ func _collect(item: Item) -> void:
 					scrap.pulled = true
 			_announce(item.kind, "Collector's Edition!  Pulling in all comic scraps")
 		Kind.FLASH_CELL:
-			_run.hero.charge(0.3)
-			_announce(item.kind, "Flash Cell!  +30% ultimate charge")
+			_run.hero.charge(Hero.REWARD_CHARGE)
+			_announce(item.kind, "Flash Cell!  +%d%% ultimate charge" % roundi(Hero.REWARD_CHARGE * 100.0))
 	if item.node:
 		item.node.queue_free()
 

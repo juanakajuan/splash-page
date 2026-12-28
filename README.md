@@ -29,10 +29,15 @@ Pins stack for the rest of the issue without taking a gear slot. Pause to review
 
 - **Aftershock** adds 0.8 metres to your landing radius and 12 base damage per pin.
 - **Second Wind** heals 2 HP per pin every 20 KOs.
-- **Live Wire** charges your ultimate by 4% per pin when you leap.
+- **Live Wire** charges your ultimate by 0.5% per pin when you leap.
 
 Other KOs have a 0.8% chance to drop an instant boost. **Collector's Edition** pulls in all loose comic scraps.
-**Flash Cell** adds 30% ultimate charge.
+**Flash Cell** adds 20% ultimate charge, and drops at most once per page.
+
+## Ultimate charge
+
+Each KO adds 0.42%, but KOs together never add more than about 1.1% per second. Rescues and bosses add 20% each.
+Fan Club and the Night Moth's trait raise all of these.
 
 ## Project layout
 

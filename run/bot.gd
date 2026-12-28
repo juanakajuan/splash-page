@@ -8,6 +8,10 @@ var _log: Array[String] = []
 var _page := 0
 ## Off, the bot plays like somebody who never touches the mouse: it only faces where it walks.
 var _aims := true
+## The page, time and seconds of charging behind each ultimate, to check that they stay rare.
+var _ults: Array[String] = []
+var _ult_from := 0.0
+var _ult_ready := -1.0
 var _started := Time.get_ticks_msec()
 
 
@@ -67,7 +71,12 @@ func steer() -> void:
 	_aim()
 	if crowd > 9 or (hero.in_gutter and hero.gutter_time > 0.4):
 		hero.leap()
+	if hero.ult >= 1.0 and _ult_ready < 0.0:
+		_ult_ready = _run.time
 	if hero.ult >= 1.0 and (crowd > 6 or not _run.swarm.bosses.is_empty()):
+		_ults.append("p%d:t%d:%ds" % [_run.page, _run.time, _ult_ready - _ult_from])
+		_ult_from = _run.time
+		_ult_ready = -1.0
 		_run.unleash()
 
 
@@ -131,6 +140,7 @@ func report() -> void:
 		hero.def.id, Save.printing, _run.won, _run.page, _run.time, hero.level, _run.swarm.kills, _run.crisis.rescued, _run.coins,
 		(Time.get_ticks_msec() - _started) / 1000.0])
 	print("BOT powers=%s gear=%s" % [hero.powers, hero.gear])
+	print("BOT ults=%d %s" % [_ults.size(), " ".join(_ults)])
 	for line: String in _log:
 		print("BOT   " + line)
 	_run.get_tree().quit()
