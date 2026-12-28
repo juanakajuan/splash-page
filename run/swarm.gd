@@ -38,6 +38,9 @@ func setup(run: Run) -> void:
 		b.name = String(id)
 		add_child(b)
 		b.setup(load("res://assets/sprites/%s.png" % id) as Texture2D, def.cell, def.rows, CAP if def.brain != Defs.Brain.BOSS else 3)
+		# A crowd's long shadows tangle together. The round one under each villain is enough.
+		if def.brain != Defs.Brain.BOSS:
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_batches[id] = b
 
 
@@ -158,7 +161,7 @@ func hurt(f: Foe, amount: float, knock: Vector2 = Vector2.ZERO, quiet: bool = fa
 	f.flash = 0.09
 	if f.brain == null:
 		f.knock += knock * (0.3 if f.elite or f.def.radius > 1.0 else 1.0)
-	_run.fx.number(f.top(), final, crit)
+	_run.fx.number(f, final, crit)
 	if not quiet:
 		Sfx.play(&"hit", -9.0, 1.0, 40, 0.12)
 	if f.hp <= 0.0:
@@ -171,7 +174,7 @@ func _die(f: Foe, knock: Vector2) -> void:
 	_run.hero.charge(0.0042 if f.brain == null else 0.3)
 	var colour := f.def.colour
 	_run.fx.splat(f.pos, 2.0 * f.radius / 0.5 * randf_range(0.8, 1.2), colour if f.def.id != &"blank" else Defs.INK)
-	_run.fx.debris(Vector3(f.pos.x, 0.9, f.pos.y), colour, 5 if f.brain == null else 60, 4.0 if f.brain == null else 9.0)
+	_run.fx.debris(Vector3(f.pos.x, 0.9, f.pos.y), colour, 3 if f.brain == null else 60, 4.0 if f.brain == null else 9.0)
 	Sfx.play(&"kill", -7.0, 1.0, 45, 0.15)
 	if randf() < 0.05 or f.elite:
 		var words: Array[StringName] = [&"pow", &"bam", &"wham", &"biff", &"krak", &"crunch"]
@@ -418,8 +421,10 @@ func _draw() -> void:
 			tint = Color(0.62, 0.62, 0.95)
 		if f.stun > 0.0:
 			tint = Color(1.0, 0.95, 0.55)
+		# Softer for a hit than for a lit fuse, so a crowd under fire keeps its colours.
+		var flash := 0.0 if f.flash <= 0.03 else 0.6 if _is_lit(f) else 0.35
 		var squash := 1.0 + clampf(f.flash, 0.0, 0.1) * 1.6
-		_batches[f.def.id].push(f.ground(), f.size, int(f.phase) % 8, f.row, f.flip, 0.6 if f.flash > 0.03 else 0.0, tint, squash)
+		_batches[f.def.id].push(f.ground(), f.size, int(f.phase) % 8, f.row, f.flip, flash, tint, squash)
 		var wide := f.radius * 1.7 * (1.0 if f.def.brain != Defs.Brain.FLY else 0.7)
 		_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(f.pos.x, 0.035, f.pos.y), 0.0, Vector2(wide, wide * 0.66), Color.BLACK, 0.0)
 		if f.elite or f.brain:

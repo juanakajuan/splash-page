@@ -81,6 +81,7 @@ void fragment() {
 		c = outlined(max(r - at, inner - r), 0.07, paint, step(0.03, body) * step(abs(ang), d.z));
 		float mist = smoothstep(at * 0.35, inner, r) * step(r, inner) * taper;
 		c = mix(vec4(tint.rgb, 0.85 * dots(p, 0.36, mist * 0.55 * (1.0 - t))), c, c.a);
+		c.a *= tint.a;
 	} else if (mode == 2) { // puddle
 		float edge = R * min(t * 9.0, 1.0) * (0.80 + 0.12 * sin(ang * 5.0 + d.w * 20.0 + TIME * 1.3) + 0.08 * sin(ang * 9.0 - TIME * 2.0 + d.w * 7.0));
 		edge *= 1.0 - smoothstep(0.88, 1.0, t);
@@ -108,7 +109,7 @@ void fragment() {
 		float lane = floor((p.y / max(full, 0.01) + 1.0) * 5.0);
 		float streak = step(0.80, noise1(p.x * 0.55 - TIME * 15.0 + lane * 13.7));
 		vec3 paint = y < core ? vec3(1.0, 1.0, 0.95) : (y < core + half_w * 0.18 ? mix(tint.rgb, vec3(1.0, 0.9, 0.6), 0.62) : mix(tint.rgb, vec3(1.0), 0.45 * streak));
-		c = outlined(y - half_w, 0.075, paint, step(0.03, half_w));
+		c = outlined(y - half_w, 0.075, paint, step(0.03, half_w) * tint.a);
 	} else if (mode == 6) { // lightning segment, struck afresh many times a second
 		float roll = floor(TIME * 20.0) + d.w * 50.0;
 		float s = p.x * 0.95 + d.w * 13.0;

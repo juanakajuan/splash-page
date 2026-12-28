@@ -6,6 +6,15 @@ enum Mode { RING, ARC, PUDDLE, DANGER, LANE, BEAM, ZAP, SPLAT, ORB, AURA, CUT, S
 
 const CAP := 900
 const SPLATS := 160
+## Splats share the villains' colours, so they stay faint enough for a villain to stand out on top of one.
+const SPLAT_ALPHA := 0.34
+const SPLAT_LIFE := 4.0
+## The hero's own beams and swooshes let the villains behind them show through.
+const HERO_ALPHA := 0.55
+const NUMBER_LIFE := 0.6
+## Hits on one villain within this long of the first share a number.
+const NUMBER_GATHER := 0.3
+const WORD_WAIT := 1.6
 const STRIDE := 20
 const WORDS: Array[StringName] = [&"pow", &"bam", &"zap", &"krak", &"wham", &"thoom", &"biff", &"splat", &"fwoosh", &"crunch", &"kaboom", &"rescued"]
 
@@ -29,6 +38,9 @@ var _data := PackedFloat32Array()
 var _count := 0
 var _numbers: Array[Label3D] = []
 var _number_age := PackedFloat32Array()
+var _number_foe: Array[Foe] = []
+var _number_sum := PackedFloat32Array()
+var _number_crit: Array[bool] = []
 var _number_next := 0
 var _words: Array[Sprite3D] = []
 var _word_age := PackedFloat32Array()
@@ -72,6 +84,9 @@ func _ready() -> void:
 		add_child(l)
 		_numbers.append(l)
 		_number_age.append(9.0)
+		_number_foe.append(null)
+		_number_sum.append(0.0)
+		_number_crit.append(false)
 	for i: int in 10:
 		var s := Sprite3D.new()
 		s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -119,8 +134,8 @@ func splat(pos: Vector2, size: float, colour: Color) -> void:
 	m.pos = Vector3(pos.x, 0.02, pos.y)
 	m.size = Vector2(size, size)
 	m.colour = colour
-	m.colour.a = 0.92
-	m.life = 9.0
+	m.colour.a = SPLAT_ALPHA
+	m.life = SPLAT_LIFE
 	m.spin = randf()
 	m.angle = randf() * TAU
 	_splats.append(m)
@@ -135,17 +150,29 @@ func debris(pos: Vector3, colour: Color, amount: int, force: float) -> void:
 		_debris.emit_particle(Transform3D(Basis.IDENTITY, pos), v, colour, Color.WHITE, flags)
 
 
-func number(pos: Vector3, amount: float, crit: bool) -> void:
+## Quick hits on the same villain add up in one number instead of piling up on top of each other.
+func number(foe: Foe, amount: float, crit: bool) -> void:
 	if not Settings.now.numbers:
 		return
-	var l := _numbers[_number_next]
-	_number_age[_number_next] = 0.0
-	_number_next = (_number_next + 1) % _numbers.size()
-	l.text = str(maxi(roundi(amount), 1)) + ("!" if crit else "")
+	var i := _number_foe.find(foe)
+	if i < 0 or _number_age[i] >= NUMBER_GATHER:
+		if i >= 0:
+			_number_foe[i] = null
+		i = _number_next
+		_number_next = (_number_next + 1) % _numbers.size()
+		_number_foe[i] = foe
+		_number_age[i] = 0.0
+		_number_sum[i] = 0.0
+		_number_crit[i] = false
+		_numbers[i].position = foe.top() + Vector3(randf_range(-0.4, 0.4), 0.0, 0.0)
+	_number_sum[i] += amount
+	_number_crit[i] = _number_crit[i] or crit
+	crit = _number_crit[i]
+	var l := _numbers[i]
+	l.text = str(maxi(roundi(_number_sum[i]), 1)) + ("!" if crit else "")
 	l.modulate = Defs.YELLOW if crit else Color.WHITE
 	l.outline_modulate = Defs.RED if crit else Defs.INK
-	l.pixel_size = 0.0125 if crit else 0.0082
-	l.position = pos + Vector3(randf_range(-0.4, 0.4), 0.0, 0.0)
+	l.pixel_size = 0.0092 if crit else 0.0074
 	l.visible = true
 
 
@@ -153,7 +180,7 @@ func number(pos: Vector3, amount: float, crit: bool) -> void:
 func word(id: StringName, pos: Vector3, size: float = 1.0, forced: bool = false) -> void:
 	if _word_wait > 0.0 and not forced:
 		return
-	_word_wait = 0.55
+	_word_wait = WORD_WAIT
 	var s := _words[_word_next]
 	_word_age[_word_next] = 0.0
 	_word_size[_word_next] = size
@@ -203,11 +230,12 @@ func finish(delta: float) -> void:
 	_shapes.multimesh.buffer = _data
 	_shapes.multimesh.visible_instance_count = _count
 	for i: int in _numbers.size():
-		if _number_age[i] < 0.6:
+		if _number_age[i] < NUMBER_LIFE:
 			_number_age[i] += delta
-			_numbers[i].position.y += delta * 2.6 * (1.0 - _number_age[i] / 0.6)
-			if _number_age[i] >= 0.6:
+			_numbers[i].position.y += delta * 2.6 * (1.0 - _number_age[i] / NUMBER_LIFE)
+			if _number_age[i] >= NUMBER_LIFE:
 				_numbers[i].visible = false
+				_number_foe[i] = null
 	for i: int in _words.size():
 		if _word_age[i] < 0.75:
 			_word_age[i] += delta

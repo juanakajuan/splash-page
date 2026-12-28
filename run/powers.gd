@@ -141,7 +141,7 @@ func _fan(i: int, total: int, gap: float) -> float:
 
 func _swing(angle: float, reach: float, s: Defs.PowerStats) -> void:
 	var at := _run.hero.pos
-	_run.fx.mark(Fx.Mode.ARC, at, Vector2(reach, reach) * 2.0, Defs.YELLOW, 0.24, angle, 1.15, 0.9)
+	_run.fx.mark(Fx.Mode.ARC, at, Vector2(reach, reach) * 2.0, Color(Defs.YELLOW, Fx.HERO_ALPHA), 0.24, angle, 1.15, 0.9)
 	Sfx.play(&"punch", -6.0, 1.0, 60, 0.1)
 	var d := Vector2.from_angle(angle)
 	for f: Foe in _run.swarm.in_circle(at, reach):
@@ -174,7 +174,7 @@ func _shoot_beam(angle: float, s: Defs.PowerStats) -> void:
 	var from := _run.hero.pos
 	var to := from + Vector2.from_angle(angle) * s.speed
 	var width := s.area * _area()
-	_run.fx.strip(Fx.Mode.BEAM, from, to, width * 1.5, Defs.RED, 0.26, 1.3)
+	_run.fx.strip(Fx.Mode.BEAM, from, to, width * 1.5, Color(Defs.RED, Fx.HERO_ALPHA), 0.26, 1.3)
 	Sfx.play(&"laser", -9.0, 1.0, 60, 0.08)
 	for f: Foe in _run.swarm.in_strip(from, to, width):
 		_run.swarm.hurt(f, s.damage * _might(), Vector2.from_angle(angle) * 3.0)
@@ -313,7 +313,7 @@ func _tick_sweeps(delta: float) -> void:
 		var d := Vector2.from_angle(angle)
 		var from := _run.hero.pos
 		var mid := from + d * w.reach * 0.5
-		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.3, mid.y), angle, Vector2(w.reach, w.width * 1.6), Defs.RED, clampf(0.75 - w.left * 2.0, 0.0, 1.0))
+		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.3, mid.y), angle, Vector2(w.reach, w.width * 1.6), Color(Defs.RED, Fx.HERO_ALPHA), clampf(0.75 - w.left * 2.0, 0.0, 1.0))
 		if w.tick <= 0.0:
 			w.tick = 0.1
 			for f: Foe in _run.swarm.in_strip(from, from + d * w.reach, w.width):
