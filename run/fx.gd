@@ -99,8 +99,8 @@ func mark(mode: Mode, pos: Vector2, size: Vector2, colour: Color, life: float, a
 	return m
 
 
-func ring(pos: Vector2, radius: float, colour: Color, life: float = 0.35) -> void:
-	mark(Mode.RING, pos, Vector2(radius, radius) * 2.0, colour, life)
+func ring(pos: Vector2, radius: float, colour: Color, life: float = 0.35) -> Mark:
+	return mark(Mode.RING, pos, Vector2(radius, radius) * 2.0, colour, life)
 
 
 func pow_burst(pos: Vector2, radius: float, colour: Color, life: float = 0.28) -> void:
