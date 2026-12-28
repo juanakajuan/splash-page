@@ -9,6 +9,7 @@ uniform vec3 colour : source_color = vec3(0.91, 0.19, 0.48);
 uniform float arrow_at = 3.0;
 const vec3 INK = vec3(0.007, 0.006, 0.014);
 const float SPACING = 0.9;
+const float ARROW_SCALE = 0.45;
 
 float arrow(vec2 p) {
 	p.y = abs(p.y);
@@ -18,16 +19,16 @@ float arrow(vec2 p) {
 
 void fragment() {
 	vec2 p = vec2(UV.x * size.x, (UV.y - 0.5) * size.y);
-	float dist = arrow(p - vec2(arrow_at, 0.0));
+	float dist = arrow((p - vec2(arrow_at, 0.0)) / ARROW_SCALE) * ARROW_SCALE;
 	float w = max(fwidth(p.x) + fwidth(p.y), 0.001) * 0.5;
-	float first = arrow_at + 1.5;
+	float first = arrow_at + 0.9;
 	float n = round((p.x - first) / SPACING);
 	float dot_x = first + n * SPACING;
 	// None under the cursor itself.
 	float shown = step(-0.5, n) * step(dot_x, size.x - 1.0);
 	float spot = length(p - vec2(dot_x, 0.0)) - 0.03;
 	dist = min(dist, mix(9.0, spot, shown));
-	vec3 paint = mix(vec3(1.0), INK, smoothstep(-w, w, dist - 0.12));
+	vec3 paint = mix(vec3(1.0), INK, smoothstep(-w, w, dist - 0.07));
 	ALBEDO = mix(colour, paint, smoothstep(-w, w, dist));
-	ALPHA = 1.0 - smoothstep(-w, w, dist - 0.21);
+	ALPHA = 1.0 - smoothstep(-w, w, dist - 0.13);
 }
