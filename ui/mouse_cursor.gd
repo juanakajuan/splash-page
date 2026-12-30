@@ -1,12 +1,12 @@
 extends Node
-## The mouse cursor: a bullseye while the hero is being aimed, a hero's glove in every menu.
+## The mouse cursor: a crosshair while the hero is being aimed, a hero's glove in every menu.
 
 # Paths, not preloads: a fresh checkout compiles this before it has imported the pictures.
 const AIM := "res://assets/brand/cursor_aim.png"
 const GLOVE := "res://assets/brand/cursor_glove.png"
 ## The system draws the cursor in screen pixels, so it is sized to the window to look the same on every monitor.
 ## These are the parts of the window's height at 100%.
-const AIM_SHARE := 48.0 / 900.0
+const AIM_SHARE := 56.0 / 900.0
 const GLOVE_SHARE := 36.0 / 900.0
 const SMALLEST := 16
 const LARGEST := 256
@@ -19,7 +19,7 @@ var aiming := false:
 		if aiming != value:
 			aiming = value
 			refresh()
-## Shows the bullseye in a menu, while the player is choosing its size.
+## Shows the crosshair in a menu, while the player is choosing its size.
 var previewing := false:
 	set(value):
 		if previewing != value:

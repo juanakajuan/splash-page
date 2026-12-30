@@ -42,10 +42,10 @@ var _batches: Dictionary[Kind, PropBatch] = {}
 
 func setup(run: Run) -> void:
 	_run = run
-	_batches[Kind.STAR] = PropBatch.create("star", 200)
-	_batches[Kind.DISC] = PropBatch.create("disc", 120)
-	_batches[Kind.FIST] = PropBatch.create("fist", 60)
-	_batches[Kind.BOTTLE] = PropBatch.create("inkbomb", 40)
+	_batches[Kind.STAR] = PropBatch.create("star", 200, true)
+	_batches[Kind.DISC] = PropBatch.create("disc", 120, true)
+	_batches[Kind.FIST] = PropBatch.create("fist", 60, true)
+	_batches[Kind.BOTTLE] = PropBatch.create("inkbomb", 40, true)
 	for k: Kind in _batches:
 		add_child(_batches[k])
 

@@ -23,9 +23,13 @@ const KO_CHARGE_RATE := 1.0 / 90.0
 const KO_CHARGE_BURST := 0.04
 ## Ultimate charge for a rescue, a beaten boss or a Flash Cell.
 const REWARD_CHARGE := 0.2
+## KOs between Second Wind heals.
+const WIND_KILLS := 8
 const LIVE_WIRE_CHARGE := 0.005
 ## Closer than this, the aim is on top of the hero and points nowhere.
 const AIM_MIN := 0.35
+## Metres from the hero to the arrow that shows the aim. Clears their head when they aim up the screen.
+const AIM_ARROW := 3.0
 ## The atlas has a row for every 15 degrees, turning from facing the camera towards screen right. Along each row,
 ## FRAMES at a time: walk, idle and dash, or for fliers hover and dash.
 const DIRECTIONS := 24
@@ -81,6 +85,8 @@ var _air := 0.0
 var _erase_tick := 0.0
 
 var _ghosts := SpriteBatch.new()
+var _aim_mark := MeshInstance3D.new()
+var _aim_ink := ShaderMaterial.new()
 
 @onready var _batch: SpriteBatch = $Batch
 
@@ -94,6 +100,15 @@ func setup(run: Run, hero: Defs.HeroDef) -> void:
 	_batch.mark_as_hero()
 	_ghosts.setup(atlas, 192, DIRECTIONS, GHOSTS, 2.0, strips() * FRAMES)
 	_ghosts.mark_as_ghost()
+	var quad := PlaneMesh.new()
+	quad.size = Vector2.ONE
+	_aim_ink.shader = preload("res://shaders/aim.gdshader")
+	_aim_ink.set_shader_parameter(&"colour", Defs.MAGENTA)
+	# Above the numbers and sound-effect words.
+	_aim_ink.render_priority = 10
+	quad.material = _aim_ink
+	_aim_mark.mesh = quad
+	add_child(_aim_mark)
 	powers[def.power] = 1
 	recalc()
 	hp = max_hp()
@@ -191,22 +206,22 @@ func pin_description(kind: Pickups.Kind) -> String:
 		Pickups.Kind.AFTERSHOCK:
 			return "Aftershock  -  Wider landings, +%d damage" % (12 * count)
 		Pickups.Kind.SECOND_WIND:
-			return "Second Wind  -  Heal %d HP every 20 KOs" % (2 * count)
+			return "Second Wind  -  Heal %d HP every %d KOs" % [2 * count, WIND_KILLS]
 		Pickups.Kind.LIVE_WIRE:
 			return "Live Wire  -  +%.1f%% ultimate per leap" % (LIVE_WIRE_CHARGE * 100.0 * count)
 	return ""
 
 
-func on_kill() -> void:
+func on_kill(strength: float = 1.0) -> void:
 	if not alive:
 		return
-	var gain := minf(KO_CHARGE, _ko_room)
+	var gain := minf(KO_CHARGE * strength, _ko_room)
 	_ko_room -= gain
 	charge(gain)
 	if not pins.has(Pickups.Kind.SECOND_WIND):
 		return
 	_wind_kills += 1
-	if _wind_kills >= 20:
+	if _wind_kills >= WIND_KILLS:
 		_wind_kills = 0
 		heal(2.0 * pins[Pickups.Kind.SECOND_WIND], &"second_wind")
 		_run.fx.ring(pos, 1.6, Defs.GREEN)
@@ -345,6 +360,15 @@ func _draw(delta: float) -> void:
 				_ghosts.push(Vector3(at.x, y, at.y), size, frame, _view, 1.0, 0.0, Color(def.colour, 0.85 - i * 0.22))
 	_ghosts.finish()
 	_run.fx.draw_shape(Fx.Mode.AURA, Vector3(pos.x, 0.05, pos.y), 0.0, Vector2(1.9, 1.9) * size, Color(1, 1, 1, 0.9), 0.0, 0.0)
-	var tip := pos + facing * 2.1 * size
-	_run.fx.draw_shape(Fx.Mode.AIM, Vector3(tip.x, 0.055, tip.y), facing.angle(), Vector2(1.0, 1.3), Defs.YELLOW, 0.0)
+	_draw_aim()
 	_run.fx.draw_shape(Fx.Mode.SHADOW, Vector3(pos.x, 0.04, pos.y), 0.0, Vector2(0.95, 0.62) * size * (1.0 - y * 0.25), Color.BLACK, 0.0)
+
+
+## At the height shots fly, so the line meets the cursor.
+func _draw_aim() -> void:
+	var arrow_at := AIM_ARROW * size
+	var area := Vector2(maxf(aim.length(), arrow_at + 1.5), 2.6)
+	var middle := pos + facing * area.x * 0.5
+	_aim_mark.transform = Transform3D(Basis(Vector3.UP, -facing.angle()) * Basis.from_scale(Vector3(area.x, 1.0, area.y)), Vector3(middle.x, CameraRig.AIM_HEIGHT, middle.y))
+	_aim_ink.set_shader_parameter(&"size", area)
+	_aim_ink.set_shader_parameter(&"arrow_at", arrow_at)

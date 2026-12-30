@@ -252,7 +252,7 @@ func _beam(delta: float) -> void:
 func _call_help() -> void:
 	_busy = 0.9
 	Sfx.play(&"boss_intro", -6.0, 1.2)
-	for i: int in 6 + stage * 2:
+	for i: int in 3 + stage:
 		_run.after(0.3 + i * 0.08, func() -> void:
 			if not foe.alive:
 				return

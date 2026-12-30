@@ -75,8 +75,8 @@ func open_page(amount: int, with_plate: bool) -> void:
 		_plate.texture = Defs.icon(plate_id)
 		_plate.pixel_size = 2.2 / _plate.texture.get_width()
 		_plate.visible = true
-		for i: int in 5:
-			_run.swarm.spawn(&"goon" if _run.page < 4 else &"robot", plate_pos + Vector2.from_angle(i * TAU / 5.0) * 3.5)
+		for i: int in 3:
+			_run.swarm.spawn(&"goon" if _run.page < 4 else &"robot", plate_pos + Vector2.from_angle(i * TAU / 3.0) * 3.5)
 
 
 ## The panel is closing. Anyone not rescued slips out between the pages.

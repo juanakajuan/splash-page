@@ -53,7 +53,7 @@ var _kid_batch: SpriteBatch
 
 func setup(run: Run) -> void:
 	_run = run
-	_shields = PropBatch.create("shield", 14)
+	_shields = PropBatch.create("shield", 14, true)
 	add_child(_shields)
 	_kid_batch = SpriteBatch.new()
 	add_child(_kid_batch)
@@ -142,7 +142,7 @@ func _fan(i: int, total: int, gap: float) -> float:
 
 func _swing(angle: float, reach: float, s: Defs.PowerStats) -> void:
 	var at := _run.hero.pos
-	_run.fx.mark(Fx.Mode.ARC, at, Vector2(reach, reach) * 2.0, Color(Defs.YELLOW, Fx.HERO_ALPHA), 0.24, angle, 1.15, 0.9)
+	_run.fx.mark(Fx.Mode.ARC, at, Vector2(reach, reach) * 2.0, Color(Defs.YELLOW, Fx.SHOW_ALPHA), 0.24, angle, 1.15, 0.9)
 	Sfx.play(&"punch", -6.0, 1.0, 60, 0.1)
 	var d := Vector2.from_angle(angle)
 	for f: Foe in _run.swarm.in_circle(at, reach):
@@ -175,7 +175,7 @@ func _shoot_beam(angle: float, s: Defs.PowerStats) -> void:
 	var from := _run.hero.pos
 	var to := from + Vector2.from_angle(angle) * s.speed
 	var width := s.area * _area()
-	_run.fx.strip(Fx.Mode.BEAM, from, to, width * 1.5, Color(Defs.RED, Fx.HERO_ALPHA), 0.26, 1.3)
+	_run.fx.strip(Fx.Mode.BEAM, from, to, width * 1.5, Color(Defs.RED, Fx.SHOW_ALPHA), 0.26, 1.3)
 	Sfx.play(&"laser", -9.0, 1.0, 60, 0.08)
 	for f: Foe in _run.swarm.in_strip(from, to, width):
 		_run.swarm.hurt(f, s.damage * _might(), &"laser", Vector2.from_angle(angle) * 3.0)
@@ -188,7 +188,7 @@ func _bolt(s: Defs.PowerStats) -> bool:
 	Sfx.play(&"zap", -7.0, 1.0, 70, 0.1)
 	var picks := _run.swarm.in_cone(hero.pos, hero.facing, BOLT_SPREAD, BOLT_REACH)
 	if picks.is_empty():
-		_run.fx.strip(Fx.Mode.ZAP, hero.pos, hero.pos + hero.facing * BOLT_REACH * 0.6, 1.5, Defs.CYAN, 0.24, 1.2)
+		_run.fx.strip(Fx.Mode.ZAP, hero.pos, hero.pos + hero.facing * BOLT_REACH * 0.6, 1.5, Color(Defs.CYAN, Fx.SHOW_ALPHA), 0.24, 1.2)
 		return true
 	var taken: Dictionary[Foe, bool] = {}
 	for i: int in _count(s):
@@ -205,7 +205,7 @@ func chain(from: Vector2, first: Foe, jumps: int, reach: float, damage: float, t
 		if foe == null:
 			return
 		taken[foe] = true
-		_run.fx.strip(Fx.Mode.ZAP, at, foe.pos, 1.5, Defs.CYAN, 0.24, 1.2)
+		_run.fx.strip(Fx.Mode.ZAP, at, foe.pos, 1.5, Color(Defs.CYAN, Fx.SHOW_ALPHA), 0.24, 1.2)
 		at = foe.pos
 		_run.swarm.hurt(foe, damage, &"bolt")
 		foe.stun = maxf(foe.stun, 0.12) if foe.brain == null else 0.0
@@ -255,7 +255,7 @@ func _tick_pounds() -> void:
 
 ## Returns its rings, for a caller that wants to move them.
 func quake(at: Vector2, reach: float, damage: float, source: StringName, stun: float) -> Array[Fx.Mark]:
-	var rings: Array[Fx.Mark] = [_run.fx.ring(at, reach, Defs.ORANGE, 0.42), _run.fx.ring(at, reach * 0.66, Defs.PAPER, 0.34)]
+	var rings: Array[Fx.Mark] = [_run.fx.ring(at, reach, Defs.ORANGE, 0.42)]
 	_run.rig.shake(0.22)
 	Sfx.play(&"stomp", -5.0, 1.0, 120)
 	if randf() < 0.12:
@@ -296,7 +296,7 @@ func _tick_puddles(delta: float) -> void:
 		p.tick -= delta
 		if p.age >= p.life:
 			continue
-		var colour := Color(Color("2a1f66") if p.pull else Color("4a37a0"), 0.62)
+		var colour := Color(Color("2a1f66") if p.pull else Color("4a37a0"), 0.35)
 		_run.fx.draw_shape(Fx.Mode.PUDDLE, Vector3(p.pos.x, 0.045, p.pos.y), 0.0, Vector2(p.radius, p.radius) * 2.15, colour, p.age / p.life, 0.0, fposmod(p.pos.x, 1.0))
 		if p.tick <= 0.0:
 			p.tick = 0.4
@@ -320,7 +320,7 @@ func _tick_sweeps(delta: float) -> void:
 		var d := Vector2.from_angle(angle)
 		var from := _run.hero.pos
 		var mid := from + d * w.reach * 0.5
-		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.3, mid.y), angle, Vector2(w.reach, w.width * 1.6), Color(Defs.RED, Fx.HERO_ALPHA), clampf(0.75 - w.left * 2.0, 0.0, 1.0))
+		_run.fx.draw_shape(Fx.Mode.BEAM, Vector3(mid.x, 1.3, mid.y), angle, Vector2(w.reach, w.width * 1.6), Color(Defs.RED, Fx.SHOW_ALPHA), clampf(0.75 - w.left * 2.0, 0.0, 1.0))
 		if w.tick <= 0.0:
 			w.tick = 0.1
 			for f: Foe in _run.swarm.in_strip(from, from + d * w.reach, w.width):

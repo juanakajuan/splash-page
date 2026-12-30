@@ -30,7 +30,7 @@ func _ready() -> void:
 	drops.tick(0.01)
 	_check(drops.items.is_empty() and hero.pins.size() == 3, "Each pin should collect once")
 	hero.hp = 50
-	for i: int in 19:
+	for i: int in Hero.WIND_KILLS - 1:
 		hero.on_kill()
 	_check(hero.hp == 50, "Second Wind triggered early")
 	hero.on_kill()

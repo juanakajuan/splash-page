@@ -106,7 +106,10 @@ class FoeDef:
 class PageDef:
 	extends RefCounted
 	var title: String
+	## The most villains at once. Kept low so a page stays readable: raise `strength`, not this, to make a page harder.
 	var quota: int
+	## How many first-page villains each one stands for, in health and in what they drop.
+	var strength: float
 	var shape: Shape
 	var half: Vector2
 	var foes: Dictionary[StringName, float] = {}
@@ -346,31 +349,32 @@ static func _foes() -> Dictionary[StringName, FoeDef]:
 
 static func _pages() -> Array[PageDef]:
 	var out: Array[PageDef] = []
-	var add := func(title: String, quota: int, shape: Shape, half: Vector2, foe_mix: Dictionary[StringName, float], boss: StringName, plate: bool) -> void:
+	var add := func(title: String, quota: int, strength: float, shape: Shape, half: Vector2, foe_mix: Dictionary[StringName, float], boss: StringName, plate: bool) -> void:
 		var d := PageDef.new()
 		d.title = title
 		d.quota = quota
+		d.strength = strength
 		d.shape = shape
 		d.half = half
 		d.foes = foe_mix
 		d.boss = boss
 		d.plate = plate
 		out.append(d)
-	add.call("Trouble Downtown!", 26, Shape.STATIC, Vector2(15, 10),
+	add.call("Trouble Downtown!", 26, 1.0, Shape.STATIC, Vector2(15, 10),
 		{&"goon": 1.0} as Dictionary[StringName, float], &"", false)
-	add.call("The Green Hand Strikes!", 46, Shape.SLIDE, Vector2(14, 9.5),
+	add.call("The Green Hand Strikes!", 32, 1.45, Shape.SLIDE, Vector2(14, 9.5),
 		{&"goon": 1.0, &"ninja": 0.8} as Dictionary[StringName, float], &"", true)
-	add.call("Monkey Business!", 58, Shape.ARENA, Vector2(19, 13),
+	add.call("Monkey Business!", 36, 1.6, Shape.ARENA, Vector2(19, 13),
 		{&"goon": 0.8, &"ninja": 0.7, &"slime": 0.5} as Dictionary[StringName, float], &"primate", false)
-	add.call("The World Turns Against Us!", 92, Shape.TILT, Vector2(15, 9),
+	add.call("The World Turns Against Us!", 44, 2.1, Shape.TILT, Vector2(15, 9),
 		{&"goon": 0.7, &"slime": 0.6, &"robot": 0.35, &"blank": 0.4} as Dictionary[StringName, float], &"", true)
-	add.call("Meanwhile... Meanwhile!", 120, Shape.SPLIT, Vector2(10, 9),
+	add.call("Meanwhile... Meanwhile!", 50, 2.4, Shape.SPLIT, Vector2(10, 9),
 		{&"ninja": 0.9, &"robot": 0.4, &"jetgoon": 0.5, &"fuse": 0.4, &"blank": 0.4} as Dictionary[StringName, float], &"", true)
-	add.call("March of the Tin Tyrant!", 130, Shape.ARENA, Vector2(20, 13.5),
+	add.call("March of the Tin Tyrant!", 52, 2.5, Shape.ARENA, Vector2(20, 13.5),
 		{&"robot": 0.7, &"goon": 0.9, &"fuse": 0.4, &"jetgoon": 0.4} as Dictionary[StringName, float], &"tyrant", false)
-	add.call("Running Out of Room!", 180, Shape.SHRINK, Vector2(17, 11.5),
+	add.call("Running Out of Room!", 60, 3.0, Shape.SHRINK, Vector2(17, 11.5),
 		{&"brute": 0.16, &"ninja": 1.0, &"slime": 0.6, &"jetgoon": 0.5, &"fuse": 0.4, &"blank": 0.6} as Dictionary[StringName, float], &"", true)
-	add.call("The Final Edit!", 150, Shape.ARENA, Vector2(22, 14),
+	add.call("The Final Edit!", 54, 2.8, Shape.ARENA, Vector2(22, 14),
 		{&"blank": 1.0, &"brute": 0.12, &"ninja": 0.6, &"robot": 0.35} as Dictionary[StringName, float], &"editor", false)
 	return out
 

@@ -5,7 +5,8 @@ extends MultiMeshInstance3D
 var _count := 0
 
 
-static func create(id: String, capacity: int) -> PropBatch:
+## `faint` is for the hero's own attacks, which must not hide what they hit.
+static func create(id: String, capacity: int, faint: bool = false) -> PropBatch:
 	var b := PropBatch.new()
 	b.name = id
 	b.multimesh = MultiMesh.new()
@@ -15,8 +16,11 @@ static func create(id: String, capacity: int) -> PropBatch:
 	b.multimesh.visible_instance_count = 0
 	b.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 60, 400))
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/toon.gdshader")
-	mat.set_shader_parameter(&"glow", 0.6)
+	if faint:
+		mat.shader = preload("res://shaders/power.gdshader")
+	else:
+		mat.shader = preload("res://shaders/toon.gdshader")
+		mat.set_shader_parameter(&"glow", 0.6)
 	b.material_override = mat
 	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return b

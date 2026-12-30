@@ -9,11 +9,20 @@ const SIDE := 72
 const HALF := SIDE * CELL * 0.5
 const CAP := 320
 const TOSS_TIME := 0.7
+## Powers that hit a whole crowd find fewer villains to hit, so health grows a little more slowly than strength.
+const STRENGTH_HP := 0.8
+## Damage grows more slowly than strength: the hero can only be hit so often, however many villains there are.
+const STRENGTH_DAMAGE := 0.6
+const FLASH_TIME := 0.09
+## A villain under constant fire blinks this many seconds apart, instead of staying white.
+const FLASH_REST := 0.35
 const VIEW := Vector2(24.0, 17.0)
 
 var foes: Array[Foe] = []
 var kills := 0
 var hp_scale := 1.0
+## See PageDef.strength. Elites and bosses are strong already, and there are no fewer of them.
+var strength := 1.0
 var damage_scale := 1.0
 var speed_scale := 1.0
 var bosses: Array[Foe] = []
@@ -48,10 +57,11 @@ func spawn(id: StringName, at: Vector2, elite: bool = false) -> Foe:
 	var f := Foe.new()
 	f.def = Defs.foes[id]
 	f.pos = at
-	f.max_hp = f.def.hp * hp_scale * (11.0 if elite else 1.0)
+	f.strength = 1.0 if elite or f.def.brain == Defs.Brain.BOSS else strength
+	f.max_hp = f.def.hp * hp_scale * pow(f.strength, STRENGTH_HP) * (11.0 if elite else 1.0)
 	f.hp = f.max_hp
 	f.speed = f.def.speed * randf_range(0.88, 1.12) * (0.92 if elite else 1.0)
-	f.damage = f.def.damage * damage_scale * (1.4 if elite else 1.0)
+	f.damage = f.def.damage * damage_scale * pow(f.strength, STRENGTH_DAMAGE) * (1.4 if elite else 1.0)
 	f.size = 1.65 if elite else randf_range(0.95, 1.06)
 	f.radius = f.def.radius * f.size
 	f.elite = elite
@@ -159,7 +169,8 @@ func hurt(f: Foe, amount: float, source: StringName, knock: Vector2 = Vector2.ZE
 	_run.record.dealt(f, final, source)
 	f.hp -= final
 	_run.damage_dealt += final
-	f.flash = 0.09
+	if f.flash < -FLASH_REST:
+		f.flash = FLASH_TIME
 	if f.brain == null:
 		f.knock += knock * (0.3 if f.elite or f.def.radius > 1.0 else 1.0)
 	_run.fx.number(f, final, crit)
@@ -174,18 +185,18 @@ func _die(f: Foe, knock: Vector2) -> void:
 	kills += 1
 	var colour := f.def.colour
 	_run.fx.splat(f.pos, 2.0 * f.radius / 0.5 * randf_range(0.8, 1.2), colour if f.def.id != &"blank" else Defs.INK)
-	_run.fx.debris(Vector3(f.pos.x, 0.9, f.pos.y), colour, 3 if f.brain == null else 60, 4.0 if f.brain == null else 9.0)
+	_run.fx.debris(Vector3(f.pos.x, 0.9, f.pos.y), colour, 1 if f.brain == null else 30, 4.0 if f.brain == null else 9.0)
 	Sfx.play(&"kill", -7.0, 1.0, 45, 0.15)
 	if randf() < 0.05 or f.elite:
 		var words: Array[StringName] = [&"pow", &"bam", &"wham", &"biff", &"krak", &"crunch"]
 		_run.fx.word(words[randi() % words.size()], f.ground(), 1.3 if f.elite else 0.8, f.elite)
-	_run.pickups.drop_scrap(f.pos, f.def.xp * (8 if f.elite else 1))
-	if randf() < 0.045 or f.elite:
+	_run.pickups.drop_scrap(f.pos, f.def.xp * f.strength * (8 if f.elite else 1))
+	if randf() < 0.045 * f.strength or f.elite:
 		_run.pickups.drop(Pickups.Kind.COIN, f.pos)
-	elif randf() < 0.006:
+	elif randf() < 0.006 * f.strength:
 		_run.pickups.drop(Pickups.Kind.HOTDOG, f.pos)
-	_run.hero.on_kill()
-	_run.pickups.drop_special(f.pos, f.elite, kills)
+	_run.hero.on_kill(f.strength)
+	_run.pickups.drop_special(f.pos, f.elite, kills, f.strength)
 	for i: int in f.boxes:
 		_run.pickups.drop(Pickups.Kind.BOX, f.pos + Vector2.from_angle(i * 2.4) * (i * 1.6))
 	if f.def.brain == Defs.Brain.HOP and not f.small:
@@ -423,7 +434,7 @@ func _draw() -> void:
 		if f.stun > 0.0:
 			tint = Color(1.0, 0.95, 0.55)
 		# Softer for a hit than for a lit fuse, so a crowd under fire keeps its colours.
-		var flash := 0.0 if f.flash <= 0.03 else 0.6 if _is_lit(f) else 0.35
+		var flash := 0.0 if f.flash <= 0.03 else 0.6 if _is_lit(f) else 0.2
 		var squash := 1.0 + clampf(f.flash, 0.0, 0.1) * 1.6
 		_batches[f.def.id].push(f.ground(), f.size, int(f.phase) % 8, f.row, f.flip, flash, tint, squash)
 		var wide := f.radius * 1.7 * (1.0 if f.def.brain != Defs.Brain.FLY else 0.7)
